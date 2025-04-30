@@ -1,0 +1,89 @@
+# app/models/schemas.py
+from pydantic import BaseModel,EmailStr
+from datetime import datetime
+from typing import Optional,Literal
+
+
+class UserRegisterModel(BaseModel):
+    full_name: str
+    email: EmailStr
+    password: str
+    company_name: str
+    designation: str
+    role: Literal["Admin", "Recruiter", "Viewer"]
+
+class CallScheduleRequest(BaseModel):
+    candidate_id: str
+    job_id: str
+    scheduled_at: datetime
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class ProjectCreate(BaseModel):
+    project_name: str
+    recruiter_name: Optional[str]
+    notes: Optional[str]
+    template_id: Optional[str]
+
+class JobSummary(BaseModel):
+    job_id: str
+    job_title: str
+
+class TemplateSummary(BaseModel):
+    template_id: str
+    name: str
+    description: Optional[str]
+
+class TemplateFull(TemplateSummary):
+    template: str
+
+
+class ProjectDetailResponse(BaseModel):
+    project_id: str
+    project_name: str
+    recruiter_email: Optional[EmailStr]
+    recruiter_name: Optional[str]
+    notes: Optional[str]
+    status: str
+    created_at: datetime
+    job: Optional[JobSummary]
+    template: Optional[TemplateFull]
+
+
+class TemplatePreviewRequest(BaseModel):
+    template: str
+
+class JobDescription(BaseModel):
+    job_title: str
+    job_description: str
+    roles_and_responsibilities: str
+    experience_required: str
+    skills_required: str
+    qualification_required: Optional[str] = None
+    certifications: Optional[str] = None
+    job_location: str
+    job_shift: Optional[str] = None
+    work_mode: Optional[str] = None
+    company_name: str
+    company_description: Optional[str] = None
+    company_website: Optional[str] = None
+    interview_process: Optional[str] = None
+    why_join_us: Optional[str] = None
+
+class Candidate(BaseModel):
+    name: str
+    email: str
+    phone_number: str
+    qualification: Optional[str] = None
+    experience: Optional[str] = None
+    job_id: str
+    project_id: str
+
+class ScriptUpdateRequest(BaseModel):
+    script: str
+    tag: Optional[str] = None
+    comment: Optional[str] = None
+
+

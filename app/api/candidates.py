@@ -1,0 +1,74 @@
+# app/api/candidates.py
+
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException
+from app.core.security import get_current_user
+from app.db.client import get_db
+from app.utils.activity_logger import log_candidate_activity
+from bson import ObjectId
+import csv
+from datetime import datetime, timezone
+from io import StringIO
+
+router = APIRouter()
+
+@router.post("/projects/{job_id}/upload-candidates")
+def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
+    db = get_db()
+    contents = file.file.read().decode("utf-8")
+    reader = csv.DictReader(StringIO(contents))
+
+    # Fetch job title
+    job = db["jobs"].find_one({"_id": ObjectId(job_id)})
+    job_title = job.get("job_title", "Unknown Role") if job else "Unknown Role"
+
+    inserted = []
+    for row in reader:
+        if not row.get("name") or not row.get("email") or not row.get("phone_number"):
+            continue
+
+        doc = {
+            "name": row["name"],
+            "email": row["email"],
+            "phone_number": row["phone_number"],
+            "job_id": job_id,
+            "uploaded_by": current_user["email"],
+            "uploaded_at": datetime.now(timezone.utc)
+        }
+        _id = db["candidates"].insert_one(doc).inserted_id
+        inserted.append(str(_id))
+
+        # Log activity
+        log_candidate_activity(
+            db=db,
+            candidate_id=str(_id),
+            job_id=job_id,
+            action_type="shortlisted",
+            message=f"Admin shortlisted {row['name']} for {job_title}",
+            triggered_by=current_user["email"]
+        )
+
+    if not inserted:
+        raise HTTPException(status_code=400, detail="No valid candidate records uploaded.")
+    return {"message": f"{len(inserted)} candidates uploaded", "candidate_ids": inserted}
+
+
+@router.get("/candidates/{candidate_id}/history")
+def get_candidate_history(candidate_id: str, db=Depends(get_db)):
+    try:
+        logs = db.candidate_activity_logs.find(
+            {"candidate_id": candidate_id},
+            {"_id": 0, "message": 1, "timestamp": 1}
+        ).sort("timestamp", 1)
+
+        history = [
+            {
+                "message": log["message"],
+                "date": log["timestamp"].strftime("%Y-%m-%d %H:%M:%S")
+            }
+            for log in logs
+        ]
+
+        return {"candidate_id": candidate_id, "history": history}
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
