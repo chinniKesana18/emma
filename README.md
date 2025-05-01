@@ -23,7 +23,7 @@ Emma is an AI-powered recruitment assistant. This backend is built with **FastAP
 - User Management
 
 ---
-## Env File
+## 📄 .env File
 
 ### MongoDB
     MONGO_URL=mongodb://mongo:27017/emma
