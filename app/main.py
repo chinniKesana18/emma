@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from secure import Secure
 
-from app.api import auth, projects, calls, candidates, templates, users
+from app.api import auth, projects, calls, candidates, templates, users, analytics
 from app.api import webhooks, tools, scripts
 from app.db.client import init_db
 from app.core.logger import logger
@@ -53,3 +53,4 @@ app.include_router(webhooks.router)
 app.include_router(tools.router)
 app.include_router(templates.router)
 app.include_router(users.router)
+app.include_router(analytics.router)
