@@ -8,6 +8,7 @@ twilio==9.5.1
 requests==2.32.3
 python-multipart==0.0.20
 pydantic==2.10.6
+pydantic[email]==2.10.6
 Jinja2==3.1.6
 starlette~=0.46.1
 secure==1.0.1
