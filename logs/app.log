@@ -1025,3 +1025,10 @@ Dheeraj,dheeraonlytest@gmail.com,+919729657506
 2025-04-30 17:15:08,845 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1180.39ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
 2025-04-30 17:15:52,782 | INFO | middleware.http_logger | POST /projects/create | Status: 200 | IP: 127.0.0.1 | Duration: 236.52ms | Body: {'project_name': 'M', 'recruiter_name': 'Mohit', 'notes': 'string', 'template_id': '6804cdb13d7d36b638528300'}
 2025-04-30 17:30:36,862 | INFO | emma | FastAPI app initialized
+2025-05-01 06:58:23,482 | INFO | emma | FastAPI app initialized
+2025-05-01 07:00:31,004 | INFO | middleware.http_logger | GET / | Status: 404 | IP: 127.0.0.1 | Duration: 0.68ms | Body: N/A
+2025-05-01 07:00:47,822 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.81ms | Body: N/A
+2025-05-01 07:00:48,012 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 42.94ms | Body: N/A
+2025-05-01 07:05:31,204 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 401 | IP: 127.0.0.1 | Duration: 0.80ms | Body: N/A
+2025-05-01 07:05:40,617 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1429.47ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-05-01 07:05:46,581 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 203.60ms | Body: N/A
