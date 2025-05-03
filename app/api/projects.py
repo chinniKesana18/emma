@@ -112,7 +112,7 @@ def get_project_by_id(project_id: str, current_user: dict = Depends(get_current_
                 template_id=str(template["_id"]),
                 name=template["name"],
                 description=template.get("description"),
-                template=template["template"]  # ✅ Include the full template string
+                template=template["template"]
             )
 
 

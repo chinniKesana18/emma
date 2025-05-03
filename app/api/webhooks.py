@@ -13,7 +13,7 @@ router = APIRouter()
 async def twilio_status_webhook(request: Request):
     form = await request.form()
     call_sid = form.get("CallSid")
-    call_status = form.get("CallStatus")
+    call_status = form.get("CallStatus")   # initiated, ringing, answered, completed
     call_duration = form.get("CallDuration", "0")
     from_number = form.get("From")
     to_number = form.get("To")
@@ -22,19 +22,32 @@ async def twilio_status_webhook(request: Request):
         raise HTTPException(status_code=400, detail="Missing CallSid")
 
     db = get_db()
-    result = db.call_logs.update_one(
+
+    # Add event to events array
+    db.call_logs.update_one(
         {"call_sid": call_sid},
-        {"$set": {
-            "call_status": call_status,
-            "call_duration": int(call_duration),
-            "from": from_number,
-            "to": to_number,
-            "last_updated": datetime.now(timezone.utc)
-        }}
+        {
+            "$set": {
+                "call_status": call_status,
+                "call_duration": int(call_duration),
+                "from": from_number,
+                "to": to_number,
+                "last_updated": datetime.now(timezone.utc)
+            },
+            "$push": {
+                "events": {
+                    "event_type": call_status,
+                    "timestamp": datetime.now(timezone.utc)
+                }
+            }
+        }
     )
 
-    logger.info(f"Twilio Status Webhook received for Call SID: {call_sid} | Status: {call_status}")
+    logger.info(f"Twilio Status Webhook received for Call SID: {call_sid} | Event: {call_status}")
     return {"message": "Call status updated", "status": call_status}
+
+
+
 
 #To get Call recordings
 @router.post("/webhooks/recording")

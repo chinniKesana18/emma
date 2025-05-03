@@ -1,5 +1,5 @@
 # app/api/tools.py
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from app.db.client import get_db
 from app.core.logger import logger
 from _datetime import datetime, timezone
@@ -77,4 +77,38 @@ async def save_summary(payload: dict):
 
     logger.info(f"Summary saved for Ultravox Call ID: {ultravox_call_id}")
     return {"message": "Summary saved", "ultravox_call_id": ultravox_call_id}
+
+# app/api/calls.py  (same file as /schedule_interview & friends)
+
+@router.post("/calls/save_transcript")
+async def save_transcript(payload: dict, db = Depends(get_db)):
+    call_id  = payload.get("callId")
+    text     = payload.get("text")
+    role     = payload.get("role")
+    medium   = payload.get("medium")
+    is_final = payload.get("final", True)
+    ordinal  = payload.get("ordinal")
+
+    if not all([call_id, text, role, medium, ordinal is not None]):
+        raise HTTPException(status_code=400, detail="Missing transcript fields")
+
+    # store only final utterances to avoid dupes
+    if is_final:
+        db.call_logs.update_one(
+            {"call_sid": call_id},
+            {
+              "$push": { "transcripts": {
+                  "text": text,
+                  "role": role,
+                  "medium": medium,
+                  "ordinal": ordinal,
+                  "ts": datetime.now(timezone.utc)
+              }},
+              "$set": { "last_updated": datetime.now(timezone.utc) }
+            },
+            upsert=True
+        )
+
+    return {"status": "ok"}
+
 

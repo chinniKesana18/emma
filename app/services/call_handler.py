@@ -39,6 +39,12 @@ def trigger_call(call_doc: dict):
     ultravox_config = get_ultravox_config(prompt)
     response = create_ultravox_call(ultravox_config)
     logger.info(f"Creating Ultravox call with payload: {ultravox_config}")
+    logger.info(f"Response form Ultravox is: {response}")
+
+
+    if response is None:
+        raise RuntimeError("Ultravox Failed to, see logs for details")
+
 
     # Step 5: Call Ultravox API to get join URL
     join_url = response.get('joinUrl')

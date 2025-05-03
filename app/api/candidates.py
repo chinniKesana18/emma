@@ -43,7 +43,7 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
             candidate_id=str(_id),
             job_id=job_id,
             action_type="shortlisted",
-            message=f"Admin shortlisted {row['name']} for {job_title}",
+            message=f"{current_user} shortlisted {row['name']} for {job_title}",
             triggered_by=current_user["email"]
         )
 

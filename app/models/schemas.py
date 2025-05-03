@@ -86,4 +86,33 @@ class ScriptUpdateRequest(BaseModel):
     tag: Optional[str] = None
     comment: Optional[str] = None
 
+class UserProfileResponse(BaseModel):
+    full_name: str
+    email: EmailStr
+    company_name: str
+    designation: str
+    role: str
+    created_at: datetime
 
+class UserProfileUpdateRequest(BaseModel):
+    full_name: Optional[str]
+    designation: Optional[str]
+    password: Optional[str]
+
+class TeamMemberResponse(BaseModel):
+    full_name: str
+    email: EmailStr
+    role: str
+    created_at: datetime
+
+class AdminUserUpdateRequest(BaseModel):
+    full_name: Optional[str]
+    designation: Optional[str]
+    role: Optional[str]
+    password: Optional[str]
+
+class DailyCallSummary(BaseModel):
+    date: str
+    total_calls: int
+    received: int
+    not_received: int

@@ -24,11 +24,12 @@ def get_ultravox_config(prompt: str) -> dict:
     Builds the Ultravox call configuration payload with tool function calling (schedule/reschedule).
     """
     return {
-        "systemPrompt": prompt,
+        "systemPrompt": "You are a funny agent who talk with people",
         "model": "fixie-ai/ultravox-70B",
         "voice": "Monika-English-Indian",
         "temperature": 0.2,
         "firstSpeaker": "FIRST_SPEAKER_USER",
+        "languageHint": "en-IN",
         "medium": {"twilio": {}},
         "selectedTools": [
             {
@@ -89,6 +90,38 @@ def get_ultravox_config(prompt: str) -> dict:
                     ],
                     "http": {
                         "baseUrlPattern": f"{NGROK_URL}/calls/save_summary",
+                        "httpMethod": "POST"
+                    }
+                }
+            },
+            {
+                "temporaryTool": {
+                    "modelToolName": "saveTranscript",
+                    "description": (
+                        "Call this tool every time you finish an utterance (agent) or "
+                        "receive one (user) so the backend can persist the transcript."
+                    ),
+                    "automaticParameters": [
+                        {"name": "callId",
+                         "location": "PARAMETER_LOCATION_BODY",
+                         "knownValue": "KNOWN_PARAM_CALL_ID"}
+                    ],
+                    "dynamicParameters": [
+                        {"name": "text", "location": "PARAMETER_LOCATION_BODY",
+                         "schema": {"type": "string"}, "required": True},
+                        {"name": "role", "location": "PARAMETER_LOCATION_BODY",
+                         "schema": {"type": "string",
+                                    "enum": ["user", "agent"]}, "required": True},
+                        {"name": "medium", "location": "PARAMETER_LOCATION_BODY",
+                         "schema": {"type": "string",
+                                    "enum": ["voice", "text"]}, "required": True},
+                        {"name": "final", "location": "PARAMETER_LOCATION_BODY",
+                         "schema": {"type": "boolean"}, "required": True},
+                        {"name": "ordinal", "location": "PARAMETER_LOCATION_BODY",
+                         "schema": {"type": "integer"}, "required": True}
+                    ],
+                    "http": {
+                        "baseUrlPattern": f"{NGROK_URL}/calls/save_transcript",
                         "httpMethod": "POST"
                     }
                 }
