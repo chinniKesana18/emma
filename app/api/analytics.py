@@ -5,8 +5,9 @@ from typing import List
 from app.constants import ALLOWED_OUTCOMES
 from app.db.client import get_db
 from app.core.security import get_current_user
-from app.models.analytics import APIResponse, DailyBreakdownItem, CallSummary, CallSummaryResponseData, DateRange, \
-    CallDurationBreakdownItem, CallDurationSummaryResponseData, APIResponseCallDuration
+from app.models.analytics import APIResponse, DailyBreakdownItem, CallSummary, CallSummaryResponseData, DateRange
+from app.models.callduration_model import CallDurationBreakdownItem, APIResponseCallDuration, \
+    CallDurationSummaryResponseData
 from app.models.schemas import DailyCallSummary, CallDurationSummary, CallOutcomeDistribution
 
 router = APIRouter(

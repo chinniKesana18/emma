@@ -90,7 +90,7 @@ def list_projects(current_user: dict = Depends(get_current_user)):
         response_projects.append(ProjectSummary(
             project_id=str(project["_id"]),
             project_name=project["project_name"],
-            status=project["status"],
+            status=project.get("status", STATUS_DRAFT),
             created_at=project["created_at"]
         ))
 
