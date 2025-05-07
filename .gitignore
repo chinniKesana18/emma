@@ -5,3 +5,4 @@ app/api/__pycache__/analytics.cpython-313.pyc
 app/__pycache__/main.cpython-313.pyc
 *.pyc
 /app/__pycache__
+*.pyc

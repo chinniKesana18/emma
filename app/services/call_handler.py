@@ -6,8 +6,10 @@ from app.services.script_generator import generate_script_text
 from bson import ObjectId
 import datetime
 
+from app.utils.ultravox_stream_pool import ultravox_slot, wait_for_ultravox_slot
 
-def trigger_call(call_doc: dict):
+
+async def trigger_call(call_doc: dict):
     db = get_db()
 
     # Step 1: Fetch candidate, job, and project
@@ -34,23 +36,24 @@ def trigger_call(call_doc: dict):
     template_str = template_doc["template"]
     prompt = generate_script_text(candidate, job, template_str)
     logger.info(f"Generated script prompt for {candidate['name']}")
-
+    await wait_for_ultravox_slot()
     # Step 4: Build Ultravox config
-    ultravox_config = get_ultravox_config(prompt)
-    response = create_ultravox_call(ultravox_config)
-    logger.info(f"Creating Ultravox call with payload: {ultravox_config}")
-    logger.info(f"Response form Ultravox is: {response}")
+    async with ultravox_slot():
+        ultravox_config = get_ultravox_config(prompt)
+        logger.info(f"Creating Ultravox call with payload: {ultravox_config}")
+
+        response = create_ultravox_call(ultravox_config)
+        logger.info(f"Response form Ultravox is: {response}")
 
 
-    if response is None:
-        raise RuntimeError("Ultravox Failed to, see logs for details")
+        if response is None:
+            raise RuntimeError("Ultravox Failed to, see logs for details")
 
-
-    # Step 5: Call Ultravox API to get join URL
-    join_url = response.get('joinUrl')
-    ultravox_call_id = response.get('callId')
+        join_url = response.get('joinUrl')
+        ultravox_call_id = response.get('callId')
     logger.info(f"JoinURl is: {join_url}")
     logger.info(f"Call_Handler Ultravox ID:{ultravox_call_id}")
+
     if not join_url:
         logger.error("Error: Failed to create Ultravox call")
         return

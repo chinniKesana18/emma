@@ -1,10 +1,11 @@
-# app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from secure import Secure
 
-from app.api import auth, projects, calls, candidates, templates, users, analytics, admin_user
-from app.api import webhooks, tools, scripts
+from app.api import auth, projects, calls, candidates, templates, users, analytics, reports, webhooks, tools
+from app.api.admin.admin_user import router as admin_user_router
+from app.api.admin.template_placeholders import router as template_placeholders_router
+
 from app.db.client import init_db
 from app.core.logger import logger
 from app.middleware.http_logger import HTTPLoggerMiddleware
@@ -45,6 +46,8 @@ async def set_secure_headers(request, call_next):
 app.add_middleware(HTTPLoggerMiddleware)
 
 # --- Register API Routers ---
+
+## Normal routes
 app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(calls.router)
@@ -54,4 +57,9 @@ app.include_router(tools.router)
 app.include_router(templates.router)
 app.include_router(users.router)
 app.include_router(analytics.router)
-app.include_router(admin_user.router)
+app.include_router(reports.router)
+
+## Admin routes
+app.include_router(admin_user_router)
+app.include_router(template_placeholders_router)
+

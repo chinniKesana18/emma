@@ -6,7 +6,6 @@ def generate_script_text(candidate: dict, job: dict, template_str: str) -> str:
         candidate_name=candidate["name"],
         candidate_email=candidate["email"],
         candidate_qualification=candidate.get("qualification", "Not provided"),
-
         job_title=job["job_title"],
         job_description=job["job_description"],
         salary_range=job.get("salary_range", "To be discussed"),

@@ -4,8 +4,11 @@ from fastapi import APIRouter, Request, HTTPException
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone
+from redis.asyncio import Redis
+from app.utils.redis_client import safe_decr
 
 router = APIRouter()
+redis = Redis(host="redis", port=6379, decode_responses=True)
 
 
 #To get Status of Twilio Call
@@ -42,6 +45,9 @@ async def twilio_status_webhook(request: Request):
             }
         }
     )
+    if call_status == "completed":
+        await safe_decr("ultravox_active_streams")
+
 
     logger.info(f"Twilio Status Webhook received for Call SID: {call_sid} | Event: {call_status}")
     return {"message": "Call status updated", "status": call_status}

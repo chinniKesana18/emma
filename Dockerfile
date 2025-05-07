@@ -21,5 +21,7 @@ COPY . .
 # Expose port FastAPI runs on
 EXPOSE 8000
 
-# Start FastAPI app using Uvicorn
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+#ENV PYTHONPATH=.
+
+#Start FastAPI app using Uvicorn
+#CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

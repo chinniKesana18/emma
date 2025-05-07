@@ -1,5 +1,3 @@
-# app/api/templates.py
-
 from fastapi import APIRouter, HTTPException, Depends
 from bson import ObjectId
 from datetime import datetime, timezone
@@ -8,22 +6,40 @@ from jinja2 import Template
 from app.core.logger import logger
 from app.db.client import get_db
 from app.core.security import get_current_user
-from app.models.schemas import TemplatePreviewRequest
+from app.models.schemas import TemplatePreviewRequest, TemplateCreateRequest, TemplateUpdateRequest
+from app.utils.placeholder_helper import get_placeholder_sample_data
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/templates",
+    tags=["Templates"]
+)
 
 
-@router.post("/templates/create")
-def create_template(data: dict, current_user: dict = Depends(get_current_user)):
+# ---------------------------
+# Create Template
+# ---------------------------
+@router.post("/create")
+def create_template(data: TemplateCreateRequest, current_user: dict = Depends(get_current_user)):
+    """
+    Create a new template.
+    """
     db = get_db()
-    data["created_by"] = current_user["email"]
-    data["created_at"] = datetime.now(timezone.utc)
-    template_id = db.templates.insert_one(data).inserted_id
+    template_data = data.dict()
+    template_data["created_by"] = current_user["email"]
+    template_data["created_at"] = datetime.now(timezone.utc)
+
+    template_id = db.templates.insert_one(template_data).inserted_id
     return {"message": "Template created", "template_id": str(template_id)}
 
 
-@router.get("/templates")
+# ---------------------------
+# List Templates (without body)
+# ---------------------------
+@router.get("")
 def list_templates():
+    """
+    List all templates (without full template body).
+    """
     db = get_db()
     templates = list(db.templates.find({}, {"template": 0}))
     for t in templates:
@@ -31,103 +47,79 @@ def list_templates():
     return {"templates": templates}
 
 
-@router.get("/templates/{template_id}")
+# ---------------------------
+# Get Template by ID
+# ---------------------------
+@router.get("/{template_id}")
 def get_template(template_id: str):
+    """
+    Get full template details by ID.
+    """
     db = get_db()
-    template = db.templates.find_one({"_id": ObjectId(template_id)})
+
+    try:
+        template = db.templates.find_one({"_id": ObjectId(template_id)})
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid template ID")
+
     if not template:
         raise HTTPException(status_code=404, detail="Template not found")
+
     template["_id"] = str(template["_id"])
     return template
 
 
-@router.put("/templates/{template_id}")
-def update_template(template_id: str, update_data: dict):
+# ---------------------------
+# Update Template
+# ---------------------------
+@router.put("/{template_id}")
+def update_template(template_id: str, update_data: TemplateUpdateRequest):
+    """
+    Update template fields.
+    """
     db = get_db()
-    result = db.templates.update_one(
-        {"_id": ObjectId(template_id)},
-        {"$set": {**update_data, "updated_at": datetime.now(timezone.utc)}}
-    )
+    updates = {k: v for k, v in update_data.dict().items() if v is not None}
+    updates["updated_at"] = datetime.now(timezone.utc)
+
+    result = db.templates.update_one({"_id": ObjectId(template_id)}, {"$set": updates})
     if result.modified_count == 0:
         raise HTTPException(status_code=404, detail="Template not updated")
+
     return {"message": "Template updated"}
 
 
-@router.delete("/templates/{template_id}")
+# ---------------------------
+# Delete Template
+# ---------------------------
+@router.delete("/{template_id}")
 def delete_template(template_id: str):
+    """
+    Delete template by ID.
+    """
     db = get_db()
+
     result = db.templates.delete_one({"_id": ObjectId(template_id)})
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Template not found or already deleted")
+
     return {"message": "Template deleted"}
 
 
-@router.get("/templates/placeholders")
-def get_template_placeholders():
-    return {
-        "placeholders": {
-            "candidate_name": "Full name of the candidate",
-            "candidate_email": "Email of the candidate",
-            "candidate_qualification": "Highest qualification (optional)",
-            "job_title": "Title of the job role",
-            "job_description": "Main job summary or overview",
-            "salary_range": "Expected salary range",
-            "skills_required": "Comma-separated required skills",
-            "qualification_required": "Required educational background",
-            "certifications": "Optional certifications",
-            "job_location": "Job location (city, country)",
-            "job_shift": "Shift details",
-            "company_name": "Name of the company",
-            "company_description": "Overview of the company",
-            "company_website": "Official company website",
-            "why_join_us": "Reasons to join the company"
-        }
-    }
 
-@router.post("/templates/preview")
+# ---------------------------
+# Preview Template (Render with Placeholder Sample Data)
+# ---------------------------
+@router.post("/preview")
 def preview_template(data: TemplatePreviewRequest):
-    fake_candidate = {
-        "name": "Mohit Sharma",
-        "email": "mohit@example.com",
-        "qualification": "B.Tech in Computer Science"
-    }
-    fake_job = {
-        "job_title": "Senior Backend Engineer",
-        "job_description": "Responsible for building scalable backend APIs.",
-        "salary_range": "12-18 LPA",
-        "skills_required": "Python, FastAPI, PostgreSQL",
-        "qualification_required": "Bachelor’s Degree in CS",
-        "certifications": "AWS Certified Solutions Architect",
-        "job_location": "Bangalore",
-        "job_shift": "Day Shift",
-        "company_name": "TechNova Solutions",
-        "company_description": "A fast-growing SaaS company.",
-        "company_website": "https://technova.ai",
-        "why_join_us": "Work on impactful AI-driven projects"
-    }
+    """
+    Preview template using sample data (dynamic placeholders).
+    """
+    sample_data = get_placeholder_sample_data()
 
     try:
         template = Template(data.template)
-        preview = template.render(
-            candidate_name=fake_candidate["name"],
-            candidate_first_name=fake_candidate["name"].split()[0],
-            candidate_email=fake_candidate["email"],
-            candidate_qualification=fake_candidate.get("qualification", "Not provided"),
-
-            job_title=fake_job["job_title"],
-            job_description=fake_job["job_description"],
-            salary_range=fake_job.get("salary_range", "To be discussed"),
-            skills_required=fake_job["skills_required"],
-            qualification_required=fake_job["qualification_required"],
-            certifications=fake_job.get("certifications", "N/A"),
-            job_location=fake_job["job_location"],
-            job_shift=fake_job["job_shift"],
-            company_name=fake_job["company_name"],
-            company_description=fake_job["company_description"],
-            company_website=fake_job["company_website"],
-            why_join_us=fake_job["why_join_us"]
-        )
+        preview = template.render(**sample_data)
         return {"preview": preview}
     except Exception as e:
         logger.exception("Template rendering failed.")
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=400, detail=f"Template rendering error: {str(e)}")

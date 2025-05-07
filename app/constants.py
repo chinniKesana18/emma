@@ -14,3 +14,15 @@ ROLE_VIEWER = "Viewer"
 # Template defaults
 DEFAULT_TEMPLATE_NAME = "Standard Recruitment Flow"
 
+ALLOWED_OUTCOMES = [
+    "Interview Scheduled",
+    "Callback Requested",
+    "Not Interested",
+    "No Result"
+]
+
+#Candidate status
+STATUS_SHORTLISTED = "shortlisted"
+STATUS_IN_CAMPAIGN = "in campaign"
+STATUS_REJECTED ="rejected"
+

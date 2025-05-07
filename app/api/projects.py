@@ -4,18 +4,21 @@ from datetime import datetime, timezone
 import bson
 
 from app.constants import STATUS_READY, STATUS_IN_PROGRESS, STATUS_DRAFT
-from app.models.schemas import ProjectCreate, JobDescription, ProjectDetailResponse, JobSummary, TemplateFull
+from app.models.schemas import ProjectCreate, JobDescription, ProjectDetailResponse, JobSummary, TemplateFull, \
+    ProjectUpdate, ProjectListResponse, ProjectSummary
 
 from app.core.security import get_current_user, require_role
 from app.db.client import get_db
-from app.services.call_handler import trigger_call
+from worker.tasks.call_tasks import make_call_task
 
-router = APIRouter()
-
+router = APIRouter(
+    prefix="/projects",
+    tags=["Projects"]
+)
 
 # Admin-only: Create Project
 
-@router.post("/projects/create")
+@router.post("/create")
 def create_project(data: ProjectCreate, current_user: dict = Depends(require_role(["Admin"]))):
     db = get_db()
 
@@ -38,7 +41,7 @@ def create_project(data: ProjectCreate, current_user: dict = Depends(require_rol
 # -------------------------
 # Add Job to Project
 # -------------------------
-@router.post("/projects/{project_id}/add-job")
+@router.post("/{project_id}/add-job")
 def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(get_current_user)):
     db = get_db()
 
@@ -70,7 +73,7 @@ def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(g
 # -------------------------
 # List All Projects of Current User
 # -------------------------
-@router.get("/projects")
+@router.get("/list", response_model=ProjectListResponse)
 def list_projects(current_user: dict = Depends(get_current_user)):
     db = get_db()
     projects = list(
@@ -79,13 +82,22 @@ def list_projects(current_user: dict = Depends(get_current_user)):
             {"_id": 1, "project_name": 1, "status": 1, "created_at": 1}
         )
     )
+
+    response_projects = []
     for project in projects:
-        project["_id"] = str(project["_id"])
-    return {"projects": projects}
+        response_projects.append(ProjectSummary(
+            project_id=str(project["_id"]),
+            project_name=project["project_name"],
+            status=project["status"],
+            created_at=project["created_at"]
+        ))
+
+    return ProjectListResponse(projects=response_projects)
 
 
 
-@router.get("/projects/{project_id}", response_model=ProjectDetailResponse)
+
+@router.get("/{project_id}", response_model=ProjectDetailResponse)
 def get_project_by_id(project_id: str, current_user: dict = Depends(get_current_user)):
     db = get_db()
 
@@ -130,13 +142,16 @@ def get_project_by_id(project_id: str, current_user: dict = Depends(get_current_
 
 
 
-@router.put("/projects/{project_id}/edit")
-def update_project(project_id: str, update_data: dict, current_user: dict = Depends(require_role(["Admin"]))):
+@router.put("/{project_id}/edit")
+def update_project(project_id: str, update_data: ProjectUpdate, current_user: dict = Depends(require_role(["Admin"]))):
     db = get_db()
+
+    update_payload = {k: v for k, v in update_data.model_dump().items() if v is not None}
+    update_payload["updated_at"] = datetime.now(timezone.utc)
 
     result = db["projects"].update_one(
         {"_id": ObjectId(project_id)},
-        {"$set": {**update_data, "updated_at": datetime.now(timezone.utc)}}
+        {"$set": update_payload}
     )
 
     if result.modified_count == 0:
@@ -146,7 +161,8 @@ def update_project(project_id: str, update_data: dict, current_user: dict = Depe
 
 
 
-@router.delete("/projects/{project_id}")
+
+@router.delete("/{project_id}")
 def delete_project(project_id: str, current_user: dict = Depends(require_role(["Admin"]))):
     db = get_db()
 
@@ -158,7 +174,7 @@ def delete_project(project_id: str, current_user: dict = Depends(require_role(["
 
 
 
-@router.post("/projects/{project_id}/start-campaign")
+@router.post("/{project_id}/start-campaign")
 def start_campaign(project_id: str, current_user: dict = Depends(get_current_user)):
     db = get_db()
 
@@ -178,7 +194,7 @@ def start_campaign(project_id: str, current_user: dict = Depends(get_current_use
 
     for candidate in candidates:
         call_doc = {
-            "_id": bson.ObjectId(),
+            "_id": str(bson.ObjectId()),
             "candidate_id": str(candidate["_id"]),
             "job_id": str(project["job_id"]),
             "project_id": str(project["_id"]),
@@ -189,7 +205,7 @@ def start_campaign(project_id: str, current_user: dict = Depends(get_current_use
             "phone_number": candidate["phone_number"],
             "candidate_name": candidate["name"]
         }
-        trigger_call(call_doc)
+        make_call_task.delay(call_doc)
 
     db["projects"].update_one(
         {"_id": ObjectId(project_id)},

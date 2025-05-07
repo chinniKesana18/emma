@@ -1,7 +1,7 @@
 # app/models/schemas.py
 from pydantic import BaseModel,EmailStr
 from datetime import datetime
-from typing import Optional,Literal
+from typing import Optional, Literal, List
 
 
 class UserRegisterModel(BaseModel):
@@ -27,9 +27,38 @@ class ProjectCreate(BaseModel):
     notes: Optional[str]
     template_id: Optional[str]
 
+class ProjectUpdate(BaseModel):
+    project_name: Optional[str]
+    recruiter_name: Optional[str]
+    notes: Optional[str]
+    template_id: Optional[str]
+
+class ProjectSummary(BaseModel):
+    project_id: str
+    project_name: str
+    status: str
+    created_at: datetime
+
+class ProjectListResponse(BaseModel):
+    projects: List[ProjectSummary]
+
 class JobSummary(BaseModel):
     job_id: str
     job_title: str
+
+##----------------------------------------
+# Template Schema
+#----------------------------------------
+
+class TemplateCreateRequest(BaseModel):
+    name: str
+    description: Optional[str] = None
+    template: str
+
+class TemplateUpdateRequest(BaseModel):
+    name: Optional[str]
+    description: Optional[str]
+    template: Optional[str]
 
 class TemplateSummary(BaseModel):
     template_id: str
@@ -38,6 +67,11 @@ class TemplateSummary(BaseModel):
 
 class TemplateFull(TemplateSummary):
     template: str
+
+class TemplatePreviewRequest(BaseModel):
+    template: str
+
+
 
 
 class ProjectDetailResponse(BaseModel):
@@ -52,8 +86,7 @@ class ProjectDetailResponse(BaseModel):
     template: Optional[TemplateFull]
 
 
-class TemplatePreviewRequest(BaseModel):
-    template: str
+
 
 class JobDescription(BaseModel):
     job_title: str
@@ -116,3 +149,23 @@ class DailyCallSummary(BaseModel):
     total_calls: int
     received: int
     not_received: int
+
+class CallDurationSummary(BaseModel):
+    date: str
+    total_duration: int  # in seconds
+    average_duration: float
+
+
+class CallOutcomeDistribution(BaseModel):
+    outcome: str
+    count: int
+
+#----------------
+class Placeholder(BaseModel):
+    key: str
+    description: str
+
+class PlaceholderResponse(BaseModel):
+    id: str
+    key: str
+    description: str

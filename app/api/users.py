@@ -9,7 +9,7 @@ from bson import ObjectId
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-@router.get("/users/admin-or-recruiter")
+@router.get("/admin-or-recruiter")
 def get_admin_or_recruiter_users(current_user: dict = Depends(get_current_user)):
     db = get_db()
     query = {"role": {"$in": [ROLE_ADMIN, ROLE_RECRUITER]}}

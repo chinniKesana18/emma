@@ -2,13 +2,14 @@
 from fastapi import APIRouter, HTTPException, Depends
 from app.db.client import get_db
 from app.core.logger import logger
-from _datetime import datetime, timezone
+from datetime import datetime, timezone
+from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
+
 
 router = APIRouter()
 
 @router.post("/calls/schedule_interview")
 async def schedule_interview(payload: dict):
-
     call_sid = payload.get("call_sid")
     if not call_sid:
         return {"error": "Missing call_sid"}
@@ -17,7 +18,7 @@ async def schedule_interview(payload: dict):
     db.call_logs.update_one(
         {"call_sid": call_sid},
         {"$set": {
-            "call_outcome": "Interview Scheduled",
+            "call_outcome": get_call_outcome(CallOutcomeEnum.interview_scheduled),
             "updated_at": datetime.now(timezone.utc)
         }}
     )
@@ -29,7 +30,7 @@ async def schedule_interview(payload: dict):
 @router.post("/calls/reschedule_call")
 async def reschedule_call(payload: dict):
     ultravox_call_id = payload.get("call_sid")  # LLM will send this
-    logger.info(f"payload recieved {payload}")
+    logger.info(f"Payload received: {payload}")
 
     if not ultravox_call_id:
         raise HTTPException(status_code=400, detail="Missing call_id")
@@ -43,7 +44,7 @@ async def reschedule_call(payload: dict):
     db.call_logs.update_one(
         {"_id": call_doc["_id"]},
         {"$set": {
-            "call_outcome": "Call Rescheduled",
+            "call_outcome": get_call_outcome(CallOutcomeEnum.call_rescheduled),
             "updated_at": datetime.now(timezone.utc)
         }}
     )
