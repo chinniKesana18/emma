@@ -9,7 +9,9 @@ from app.models.schemas import ProjectCreate, JobDescription, ProjectDetailRespo
 
 from app.core.security import get_current_user, require_role
 from app.db.client import get_db
-from worker.tasks.call_tasks import make_call_task
+from app.services.call_handler import trigger_call
+
+#from worker.tasks.call_tasks import make_call_task
 
 router = APIRouter(
     prefix="/projects",
@@ -205,7 +207,7 @@ def start_campaign(project_id: str, current_user: dict = Depends(get_current_use
             "phone_number": candidate["phone_number"],
             "candidate_name": candidate["name"]
         }
-        make_call_task.delay(call_doc)
+        trigger_call(call_doc)
 
     db["projects"].update_one(
         {"_id": ObjectId(project_id)},
