@@ -24,16 +24,26 @@ router = APIRouter(
 def create_project(data: ProjectCreate, current_user: dict = Depends(require_role(["Admin"]))):
     db = get_db()
 
-
+    # Validate template_id if provided
+    template_id = None
+    if data.template_id:
+        try:
+            template_id = ObjectId(data.template_id)
+            template = db["templates"].find_one({"_id": template_id})
+            if not template:
+                raise HTTPException(status_code=404, detail="Template not found")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid template ID format")
 
     project = {
         "project_name": data.project_name,
         "recruiter_name": data.recruiter_name,
         "notes": data.notes,
-        "template_id": ObjectId(data.template_id) if data.template_id else None,
+        "template_id": template_id,
         "created_by": current_user["email"],
         "status": STATUS_DRAFT,
-        "created_at": datetime.now(timezone.utc)
+        "created_at": datetime.now(timezone.utc),
+        "updated_at": datetime.now(timezone.utc)
     }
 
     project_id = db["projects"].insert_one(project).inserted_id
@@ -43,11 +53,14 @@ def create_project(data: ProjectCreate, current_user: dict = Depends(require_rol
 # -------------------------
 # Add Job to Project
 # -------------------------
-@router.post("/{project_id}/add-job")
+@router.post("/{project_id}/jobs")
 def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(get_current_user)):
     db = get_db()
 
-    project = db["projects"].find_one({"_id": ObjectId(project_id), "created_by": current_user["email"]})
+    # Convert project_id to ObjectId once
+    project_object_id = ObjectId(project_id)
+
+    project = db["projects"].find_one({"_id": project_object_id, "created_by": current_user["email"]})
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
@@ -55,20 +68,23 @@ def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(g
         raise HTTPException(status_code=400, detail="Job already added or campaign already launched")
 
     job_payload = job.model_dump()
-    job_payload["project_id"] = project_id
+    # Store project_id as ObjectId in jobs collection
+    job_payload["project_id"] = project_object_id
     job_payload["created_at"] = datetime.now(timezone.utc)
 
     job_id = db["jobs"].insert_one(job_payload).inserted_id
 
     db["projects"].update_one(
-        {"_id": ObjectId(project_id)},
+        {"_id": project_object_id},
         {"$set": {
-            "job_id": str(job_id),
+            # Store job_id as ObjectId in projects collection
+            "job_id": job_id,
             "status": STATUS_READY,
             "updated_at": datetime.now(timezone.utc)
         }}
     )
 
+    # Only convert to string when returning to client
     return {"message": "Job added to project successfully", "job_id": str(job_id)}
 
 
