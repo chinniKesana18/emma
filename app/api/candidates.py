@@ -12,6 +12,9 @@ from bson import ObjectId
 
 router = APIRouter()
 
+
+
+## To Upload candidate
 @router.post("/projects/{job_id}/upload-candidates")
 def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
     db = get_db()
@@ -68,7 +71,7 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
 
 
 
-
+##
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str, db=Depends(get_db)):
     pass
