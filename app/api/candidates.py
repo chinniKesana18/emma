@@ -160,5 +160,4 @@ async def get_candidates_by_project(
         "total_candidates": total_candidates,
         "candidates": candidates
     }
-
    
