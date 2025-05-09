@@ -71,13 +71,74 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
 
 
 
-##
+## Fetching candidate logs using candidate ID
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str, db=Depends(get_db)):
-    pass
+    try:
+        candidate_obj_id = ObjectId(candidate_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid project_id format")
+    candidates = list(db.candidates.find({"_id": candidate_obj_id}))
+    if not candidates:
+        raise HTTPException(status_code=404, detail= "NO candidates found for this ID")
+    
+    for candidate in candidates:
+        candidate["_id"] = str(candidate["_id"])
+        candidate["project_id"] = str(candidate["project_id"])
+        if "job_id" in candidate:
+            candidate["job_id"] = str(candidate["job_id"])
+
+    return candidates
 
 
-## Write your code here
+## Fetching list of candidates using project ID
 @router.get("/projects/{project_id}/candidates")
-async def get_candidates_by_project(project_id: str, db=Depends(get_db)):
-    pass
+async def get_candidates_by_project(
+    project_id: str,
+    db=Depends(get_db),
+    page: int = Query(1, ge=1),
+    limit: int = Query(2, le=2)  # Max page size = 2
+):
+    projection = {
+        "_id": 1, "name": 1, "email": 1, "phone_number": 1, "job_id": 1
+    }
+
+    try:
+        object_id = ObjectId(project_id)
+        query = {"project_id": object_id}
+    except Exception:
+        query = {"project_id": project_id}
+
+    skip = (page - 1) * limit
+
+    total_candidates = db.candidates.count_documents(query)
+    candidate_list = list(
+        db.candidates.find(query, projection).skip(skip).limit(limit)
+    )
+
+    if not candidate_list:
+        raise HTTPException(status_code=404, detail="No candidates found for this project")
+
+    candidates = []
+    for c in candidate_list:
+        job_id = c.get("job_id")
+        job_title = None
+        if job_id:
+            job = db.jobs.find_one({"_id": job_id}, {"job_title": 1})
+            job_title = job["job_title"] if job else None
+
+        candidates.append({
+            "candidate_id": str(c["_id"]),
+            "candidate_name": c.get("name"),
+            "email": c.get("email"),
+            "phone_number": c.get("phone_number"),
+            "job_id": str(job_id) if job_id else None,
+            "job_title": job_title
+        })
+
+    return {
+        "page": page,
+        "page_limit": limit,
+        "total_candidates": total_candidates,
+        "candidates": candidates
+    }
