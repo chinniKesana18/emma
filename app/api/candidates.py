@@ -9,11 +9,18 @@ import csv
 from datetime import datetime, timezone
 from io import StringIO
 from bson import ObjectId
+from typing import List, Optional
+from enum import Enum
+from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED)
+
+class CandidateStatus(str, Enum):
+    SHORTLISTED = STATUS_SHORTLISTED
+    REJECTED = STATUS_REJECTED
+    PS_PENDING = STATUS_PS_PENDING
+    PS_COMPLETED = STATUS_PS_COMPLETED
+    PS_NOT_COMPLETED = STATUS_PS_NOT_COMPLETED
 
 router = APIRouter()
-
-
-
 ## To Upload candidate
 @router.post("/projects/{job_id}/upload-candidates")
 def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
@@ -97,33 +104,38 @@ async def get_candidates_by_project(
     project_id: str,
     db=Depends(get_db),
     page: int = Query(1, ge=1),
-    limit: int = Query(2, le=2)
+    limit: int = Query(2, le=2),
+    candidate_status: Optional[List[CandidateStatus]] = Query(None)
 ):
     projection = {
         "_id": 1, "name": 1, "email": 1, "phone_number": 1, "job_id": 1
     }
     skip = (page - 1) * limit
 
-    queries = []
+   filters = []
     try:
         object_id = ObjectId(project_id)
-        queries.append({"project_id": object_id})
+        filters.append({"project_id": object_id})
     except Exception:
         pass
-
-    queries.append({"project_id": project_id})
-
-    candidate_list = []
-    total_candidates = 0
-    for query in queries:
-        total_candidates = db.candidates.count_documents(query)
-        if total_candidates > 0:
-            candidate_list = list(db.candidates.find(query, projection).skip(skip).limit(limit))
+    filters.append({"project_id": project_id})
+    project_found = False
+    for f in filters:
+        if db.candidates.count_documents(f) > 0:
+            project_filter = f
+            project_found = True
             break
 
-    if not candidate_list:
-        raise HTTPException(status_code=404, detail="No candidates found for this project")
-
+    if not project_found:
+        raise HTTPException(status_code=404, detail="Candidate not found for this project")
+    if candidate_status:
+        project_filter["candidate_status"] = {"$in": candidate_status}
+    total_candidates = db.candidates.count_documents(project_filter)
+    if total_candidates == 0:
+        raise HTTPException(status_code=404, detail="Candidate not found for this candidate_status")
+    candidate_list = list(
+        db.candidates.find(project_filter, projection).skip(skip).limit(limit)
+    )
     candidates = []
     for c in candidate_list:
         job_id = c.get("job_id")
@@ -136,6 +148,7 @@ async def get_candidates_by_project(
             "id": str(c["_id"]),
             "candidate_name": c.get("name"),
             "email": c.get("email"),
+            "candidate_status": c.get("candidate_status"),
             "phone_number": c.get("phone_number"),
             "job_id": str(job_id) if job_id else None,
             "job_title": job_title
