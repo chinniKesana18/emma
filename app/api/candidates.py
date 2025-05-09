@@ -97,24 +97,29 @@ async def get_candidates_by_project(
     project_id: str,
     db=Depends(get_db),
     page: int = Query(1, ge=1),
-    limit: int = Query(2, le=2)  # Max page size = 2
+    limit: int = Query(2, le=2)
 ):
     projection = {
         "_id": 1, "name": 1, "email": 1, "phone_number": 1, "job_id": 1
     }
-
-    try:
-        object_id = ObjectId(project_id)
-        query = {"project_id": object_id}
-    except Exception:
-        query = {"project_id": project_id}
-
     skip = (page - 1) * limit
 
-    total_candidates = db.candidates.count_documents(query)
-    candidate_list = list(
-        db.candidates.find(query, projection).skip(skip).limit(limit)
-    )
+    queries = []
+    try:
+        object_id = ObjectId(project_id)
+        queries.append({"project_id": object_id})
+    except Exception:
+        pass
+
+    queries.append({"project_id": project_id})
+
+    candidate_list = []
+    total_candidates = 0
+    for query in queries:
+        total_candidates = db.candidates.count_documents(query)
+        if total_candidates > 0:
+            candidate_list = list(db.candidates.find(query, projection).skip(skip).limit(limit))
+            break
 
     if not candidate_list:
         raise HTTPException(status_code=404, detail="No candidates found for this project")
@@ -128,7 +133,7 @@ async def get_candidates_by_project(
             job_title = job["job_title"] if job else None
 
         candidates.append({
-            "candidate_id": str(c["_id"]),
+            "id": str(c["_id"]),
             "candidate_name": c.get("name"),
             "email": c.get("email"),
             "phone_number": c.get("phone_number"),
@@ -142,3 +147,5 @@ async def get_candidates_by_project(
         "total_candidates": total_candidates,
         "candidates": candidates
     }
+
+   
