@@ -22,7 +22,11 @@ ALLOWED_OUTCOMES = [
 ]
 
 #Candidate status
-STATUS_SHORTLISTED = "shortlisted"
-STATUS_IN_CAMPAIGN = "in campaign"
-STATUS_REJECTED ="rejected"
+STATUS_SHORTLISTED = "Shortlisted"  ##Recruiter can mark candidate as shortlisted
+STATUS_REJECTED ="Rejected"  ##Recruiter can mark candidate as Rejected.
+STATUS_PS_PENDING="Pre-Screening Pending"  ##Default: When CSV of candidates will be uploaded in DB
+STATUS_PS_COMPLETED="Pre-Screening Completed" ## Emma Successfully Called the candidate
+STATUS_PS_NOT_COMPLETED="Pre-Screening Not Completed" ## Somehow candidate missed the call or call not completed.
+
+
 
