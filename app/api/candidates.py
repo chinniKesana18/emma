@@ -21,6 +21,7 @@ class CandidateStatus(str, Enum):
     PS_NOT_COMPLETED = STATUS_PS_NOT_COMPLETED
 
 router = APIRouter()
+
 ## To Upload candidate
 @router.post("/projects/{job_id}/upload-candidates")
 def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
@@ -78,7 +79,7 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
 
 
 
-## Fetching candidate logs using candidate ID
+
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str, db=Depends(get_db)):
     try:
@@ -97,8 +98,7 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
 
     return candidates
 
-
-## Fetching list of candidates using project ID
+## Write your code here
 @router.get("/projects/{project_id}/candidates")
 async def get_candidates_by_project(
     project_id: str,
@@ -108,16 +108,18 @@ async def get_candidates_by_project(
     candidate_status: Optional[List[CandidateStatus]] = Query(None)
 ):
     projection = {
-        "_id": 1, "name": 1, "email": 1, "phone_number": 1, "job_id": 1
+        "_id": 1, "name": 1, "email": 1, "phone_number": 1,
+        "candidate_status": 1, "job_id": 1
     }
     skip = (page - 1) * limit
 
-   filters = []
+    filters = []
     try:
         object_id = ObjectId(project_id)
         filters.append({"project_id": object_id})
     except Exception:
         pass
+
     filters.append({"project_id": project_id})
     project_found = False
     for f in filters:
@@ -128,11 +130,14 @@ async def get_candidates_by_project(
 
     if not project_found:
         raise HTTPException(status_code=404, detail="Candidate not found for this project")
+
     if candidate_status:
         project_filter["candidate_status"] = {"$in": candidate_status}
+
     total_candidates = db.candidates.count_documents(project_filter)
     if total_candidates == 0:
         raise HTTPException(status_code=404, detail="Candidate not found for this candidate_status")
+
     candidate_list = list(
         db.candidates.find(project_filter, projection).skip(skip).limit(limit)
     )
@@ -160,4 +165,30 @@ async def get_candidates_by_project(
         "total_candidates": total_candidates,
         "candidates": candidates
     }
-   
+## Updating candidate status 
+@router.get("/candidates/{candidate_id}/edit")
+def update_candidate_status(
+    candidate_id: str,
+    db=Depends(get_db),
+    modify_status: Optional[List[CandidateStatus]] = Query(None)
+    ):
+    try:
+        obj_id = ObjectId(candidate_id)
+    except Exception:
+         raise HTTPException(status_code=400, detail="Invalid candidate_id")
+    
+    if modify_status and len(modify_status) > 0:
+        candidate_status_str = modify_status[0].value
+    else:
+        candidate_status_str = None
+    
+    candidate = db.candidates.find_one({"_id": obj_id})
+    if candidate:
+        status = (candidate["candidate_status"])
+    
+    if candidate_status_str:
+        db.candidates.update_one(
+        {"_id": obj_id},  # Find the candidate by ID
+        {"$set": {"candidate_status": candidate_status_str}}  # Update to string value
+    )
+    return {"Initial_status": status, "Modified_status": modify_status}
