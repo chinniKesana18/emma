@@ -166,7 +166,7 @@ async def get_candidates_by_project(
         "candidates": candidates
     }
 ## Updating candidate status 
-@router.get("/candidates/{candidate_id}/edit")
+@router.patch("/candidates/{candidate_id}/edit")
 def update_candidate_status(
     candidate_id: str,
     db=Depends(get_db),
@@ -184,11 +184,11 @@ def update_candidate_status(
     
     candidate = db.candidates.find_one({"_id": obj_id})
     if candidate:
-        status = (candidate["candidate_status"])
+        status = (candidate.get("candidate_status"))
     
     if candidate_status_str:
         db.candidates.update_one(
-        {"_id": obj_id},  # Find the candidate by ID
-        {"$set": {"candidate_status": candidate_status_str}}  # Update to string value
+        {"_id": obj_id},
+        {"$set": {"candidate_status": candidate_status_str}}
     )
-    return {"Initial_status": status, "Modified_status": modify_status}
+    return {"Initial_status": status, "Modified_status": candidate_status_str}
