@@ -13,6 +13,7 @@ from typing import List, Optional
 from enum import Enum
 from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED)
 import re
+import os
 class CandidateStatus(str, Enum):
     SHORTLISTED = STATUS_SHORTLISTED
     REJECTED = STATUS_REJECTED
@@ -21,6 +22,9 @@ class CandidateStatus(str, Enum):
     PS_NOT_COMPLETED = STATUS_PS_NOT_COMPLETED
 
 router = APIRouter()
+save_directory = os.path.dirname(__file__)
+
+file_path = os.path.join(save_directory, "invalid_candidates.csv")
 
 ## To Upload candidate
 @router.post("/projects/{job_id}/upload-candidates")
@@ -45,14 +49,22 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
     job_title = job.get("job_title", "Unknown Role")
 
     inserted = []
+    invalid_rows = []
     for row in reader:
         if not row.get("name") or not row.get("email") or not row.get("phone_number"):
             print(f"Skipping incomplete row: {row}")
+            row["error"] = "Missing required field{s)"
+            invalid_rows.append(row)
             continue
         try:
+            p_n = row["phone_number"]
+            print(f"Initial Number provided {p_n}") 
             r_n = validate_and_refine_number(row["phone_number"])
+            print(f"Refined number {r_n}")
         except ValueError as e:
             print(f"Skipping due to phone number error: {e}")
+            row["error"] = str(e)
+            invalid_rows.append(row)
             continue
         doc = {
             "name": row["name"],
@@ -81,8 +93,14 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
 
     if not inserted:
         raise HTTPException(status_code=400, detail="No valid candidate records uploaded.")
+    if invalid_rows:
+        with open(file_path, mode="w", newline='') as f:
+            fieldnames = list(invalid_rows[0].keys())
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(invalid_rows)
+        print(f"Invalid rows written to {file_path}")
     return {"message": f"{len(inserted)} candidates uploaded", "candidate_ids": inserted}
-
 
 def validate_and_refine_number(phone_number):
     """
