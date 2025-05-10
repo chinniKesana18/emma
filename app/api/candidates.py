@@ -53,6 +53,8 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
             "name": row["name"],
             "email": row["email"],
             "phone_number": row["phone_number"],
+            "skills": row["skills"] if row.get("skills") else "Not Available",
+            "experience": row["experience"] if row.get("experience") else "Not Available",
             "candidate_status": STATUS_SHORTLISTED,
             "job_id": job_object_id,
             "project_id": project_id,
@@ -77,7 +79,9 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
     return {"message": f"{len(inserted)} candidates uploaded", "candidate_ids": inserted}
 
 
-## To fetch candidate logs from DB
+
+
+
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str, db=Depends(get_db)):
     try:
@@ -96,7 +100,7 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
 
     return candidates
 
-## To get candidates list and filter based on candidate_status
+## Write your code here
 @router.get("/projects/{project_id}/candidates")
 async def get_candidates_by_project(
     project_id: str,
