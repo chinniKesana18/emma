@@ -12,7 +12,7 @@ from bson import ObjectId
 from typing import List, Optional
 from enum import Enum
 from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED)
-
+import re
 class CandidateStatus(str, Enum):
     SHORTLISTED = STATUS_SHORTLISTED
     REJECTED = STATUS_REJECTED
@@ -47,12 +47,20 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
     inserted = []
     for row in reader:
         if not row.get("name") or not row.get("email") or not row.get("phone_number"):
+            print(f"Skipping incomplete row: {row}")
             continue
-
+        try:
+            p_n = row["phone_number"]
+            print(f"Initial Number provided {p_n}") 
+            r_n = validate_and_refine_number(row["phone_number"])
+            print(f"Refined number {r_n}")
+        except ValueError as e:
+            print(f"Skipping due to phone number error: {e}")
+            continue
         doc = {
             "name": row["name"],
             "email": row["email"],
-            "phone_number": row["phone_number"],
+            "phone_number": r_n,
             "skills": row["skills"] if row.get("skills") else "Not Available",
             "experience": row["experience"] if row.get("experience") else "Not Available",
             "candidate_status": STATUS_PS_PENDING,
@@ -79,7 +87,26 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
     return {"message": f"{len(inserted)} candidates uploaded", "candidate_ids": inserted}
 
 
+def validate_and_refine_number(phone_number):
+    """
+    Validates and refines the phone number.
+    Adds '+91' if the number is a valid 10-digit Indian number.
+    """
+    refined_number = re.sub(r"[^\d+]", "", phone_number)  # Remove non-numeric characters
 
+    if refined_number.startswith('+91') and len(refined_number) == 13:
+        return refined_number
+    elif len(refined_number) == 10 and refined_number.isdigit():
+        return '+91' + refined_number
+    elif len(refined_number) == 11 and refined_number.startswith('0'):
+        refined_number = '+91' + refined_number[1:]
+        return refined_number
+    elif refined_number.startswith('91'):
+        return '+' + refined_number
+    elif len(refined_number) in range(8,16) and refined_number.isdigit():
+        return refined_number
+    else:
+        raise ValueError("Invalid phone number. Please provide a valid 10-digit number or one starting with '+91'.")
 
 
 @router.get("/candidates/{candidate_id}")
