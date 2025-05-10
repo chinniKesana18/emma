@@ -50,10 +50,7 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
             print(f"Skipping incomplete row: {row}")
             continue
         try:
-            p_n = row["phone_number"]
-            print(f"Initial Number provided {p_n}") 
             r_n = validate_and_refine_number(row["phone_number"])
-            print(f"Refined number {r_n}")
         except ValueError as e:
             print(f"Skipping due to phone number error: {e}")
             continue
