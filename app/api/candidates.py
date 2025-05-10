@@ -55,7 +55,7 @@ def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: d
             "phone_number": row["phone_number"],
             "skills": row["skills"] if row.get("skills") else "Not Available",
             "experience": row["experience"] if row.get("experience") else "Not Available",
-            "candidate_status": STATUS_SHORTLISTED,
+            "candidate_status": STATUS_PS_PENDING,
             "job_id": job_object_id,
             "project_id": project_id,
             "uploaded_by": current_user["email"],
