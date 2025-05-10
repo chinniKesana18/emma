@@ -168,7 +168,7 @@ async def get_candidates_by_project(
         "candidates": candidates
     }
 ## Updating candidate status 
-@router.patch("/candidates/{candidate_id}/edit")
+@router.patch("/candidates/{candidate_id}/status-update")
 def update_candidate_status(
     candidate_id: str,
     db=Depends(get_db),
