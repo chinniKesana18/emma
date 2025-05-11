@@ -9,7 +9,7 @@ import datetime
 #from app.utils.ultravox_stream_pool import ultravox_slot, wait_for_ultravox_slot
 
 
-async def trigger_call(call_doc: dict):
+def trigger_call(call_doc: dict):
     db = get_db()
 
     # Step 1: Fetch candidate, job, and project

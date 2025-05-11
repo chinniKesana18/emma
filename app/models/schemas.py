@@ -169,3 +169,12 @@ class PlaceholderResponse(BaseModel):
     id: str
     key: str
     description: str
+
+
+class TranscriptPayload(BaseModel):
+    callId: str
+    text: str
+    role: str
+    medium: str
+    final: bool = True
+    ordinal: int

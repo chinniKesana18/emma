@@ -2,7 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from secure import Secure
 
-from app.api import auth, projects, calls, candidates, templates, users, analytics, reports, webhooks, tools
+from app.api import auth, projects, calls, candidates, templates, users, analytics, webhooks, tools, \
+    transcripts, reports
 from app.api.admin.admin_user import router as admin_user_router
 from app.api.admin.template_placeholders import router as template_placeholders_router
 
@@ -57,7 +58,9 @@ app.include_router(tools.router)
 app.include_router(templates.router)
 app.include_router(users.router)
 app.include_router(analytics.router)
+app.include_router(transcripts.router)
 app.include_router(reports.router)
+
 
 ## Admin routes
 app.include_router(admin_user_router)

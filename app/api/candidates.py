@@ -1,7 +1,6 @@
 # app/api/candidates.py
 from bson.errors import InvalidId
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Query
-from app.constants import STATUS_SHORTLISTED
 from app.core.security import get_current_user
 from app.db.client import get_db
 from app.utils.activity_logger import log_candidate_activity
@@ -129,24 +128,64 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     try:
         candidate_obj_id = ObjectId(candidate_id)
     except Exception:
-        raise HTTPException(status_code=400, detail="Invalid project_id format")
+        raise HTTPException(status_code=400, detail="Invalid candidate_id format")
+
+    # Fetch candidate information
     candidates = list(db.candidates.find({"_id": candidate_obj_id}))
     if not candidates:
-        raise HTTPException(status_code=404, detail= "NO candidates found for this ID")
-    
-    for candidate in candidates:
-        candidate["_id"] = str(candidate["_id"])
-        candidate["project_id"] = str(candidate["project_id"])
-        if "job_id" in candidate:
-            candidate["job_id"] = str(candidate["job_id"])
+        raise HTTPException(status_code=404, detail="No candidates found for this ID")
 
-    return candidates
+    candidate_data = candidates[0]
+    candidate_data["_id"] = str(candidate_data["_id"])
+    candidate_data["project_id"] = str(candidate_data["project_id"])
+    if "job_id" in candidate_data:
+        candidate_data["job_id"] = str(candidate_data["job_id"])
+
+    # Fetch call logs with call_summary for this candidate
+    call_logs = list(db.call_logs.find(
+        {"candidate_id": candidate_id},
+        {"call_summary": 1, "call_outcome": 1, "call_duration": 1,"recording_url":1, "created_at": 1, "ultravox_call_id": 1, "_id": 1}
+    ))
+
+    # Convert ObjectId to string for each call log
+    for call_log in call_logs:
+        call_log["_id"] = str(call_log["_id"])
+        if "created_at" in call_log and isinstance(call_log["created_at"], datetime):
+            call_log["created_at"] = call_log["created_at"].isoformat()
+
+    # Add call logs to candidate data
+    candidate_data["call_logs"] = call_logs
+
+    # For each call log, fetch the corresponding call report (exclude specified fields)
+    call_reports = []
+    for call_log in call_logs:
+        call_id = call_log["_id"]
+        report = db.call_reports.find_one(
+            {"call_id": call_id},
+            {
+                "_id": 0,  # Exclude _id
+                "call_id": 0,  # Exclude call_id
+                "ultravox_call_id": 0,  # Exclude ultravox_call_id
+                "generated_at": 0  # Exclude generated_at
+            }
+        )
+
+        if report:
+            # Add call_id reference to link report with log
+            report["related_call_id"] = call_id
+            call_reports.append(report)
+
+    # Add call reports to candidate data
+    candidate_data["call_reports"] = call_reports
+
+    return candidate_data
 
 ## Write your code here
 @router.get("/projects/{project_id}/candidates")
 async def get_candidates_by_project(
     project_id: str,
     db=Depends(get_db),
+
     page: int = Query(1, ge=1),
     limit: int = Query(2, le=2),
     candidate_status: Optional[List[CandidateStatus]] = Query(None)

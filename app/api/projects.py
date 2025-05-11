@@ -235,6 +235,6 @@ def start_campaign(project_id: str, current_user: dict = Depends(get_current_use
 
     return {
         "message": f"Campaign launched. {len(candidates)} candidates will be contacted.",
-        "job_id": project["job_id"],
+        "job_id": str(project["job_id"]),
         "project_status": STATUS_IN_PROGRESS
     }

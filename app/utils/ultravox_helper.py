@@ -11,13 +11,7 @@ ULTRAVOX_API_URL = os.getenv("ULTRAVOX_API_URL")
 ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
 NGROK_URL = os.getenv("NGROK_URL")
 
-SYSTEM_PROMPT = (
-    "You are Emma, an AI recruiter. Your job is to talk to candidates in a polite and friendly manner. "
-    "Your goal is to find out if the candidate is interested in the job opportunity. Based on the conversation, "
-    "you must decide the outcome of the call and take the appropriate action. "
-    "If they are interested, schedule the interview. If not interested, mark as not interested and end the call politely. "
-    "If they want to talk later, mark the call as rescheduled."
-)
+
 # Validation
 if not ULTRAVOX_API_URL or not ULTRAVOX_API_KEY:
     logger.error("ULTRAVOX_API_URL or ULTRAVOX_API_KEY not set in environment!")
@@ -31,7 +25,7 @@ def get_ultravox_config(prompt: str) -> dict:
     Builds the Ultravox call configuration payload with tool function calling (schedule/reschedule).
     """
     return {
-        "systemPrompt": SYSTEM_PROMPT,
+        "systemPrompt": prompt,
         "model": "fixie-ai/ultravox-70B",
         "voice": "Monika-English-Indian",
         "temperature": 0.2,
@@ -39,23 +33,7 @@ def get_ultravox_config(prompt: str) -> dict:
         "languageHint": "en-IN",
         "medium": {"twilio": {}},
         "selectedTools": [
-            {
-                "temporaryTool": {
-                    "modelToolName": "scheduleInterview",
-                    "description": "Schedule interview when candidate agrees.",
-                    "automaticParameters": [
-                        {
-                            "name": "call_sid",
-                            "location": "PARAMETER_LOCATION_BODY",
-                            "knownValue": "KNOWN_PARAM_CALL_ID"
-                        }
-                    ],
-                    "http": {
-                        "baseUrlPattern": f"{NGROK_URL}/calls/schedule_interview",
-                        "httpMethod": "POST"
-                    }
-                }
-            },
+           
             {
                 "temporaryTool": {
                     "modelToolName": "rescheduleCall",

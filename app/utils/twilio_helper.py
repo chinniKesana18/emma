@@ -23,7 +23,7 @@ def initiate_twilio_call(join_url: str, phone_number: str) -> str:
         recording_status_callback=f"{domain_url}/webhooks/recording",
         status_callback_event=["initiated", "ringing", "answered", "completed"],
         status_callback_method="POST",
-        record=False
+        record=True
     )
     return call.sid
 
