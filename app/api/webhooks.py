@@ -1,22 +1,26 @@
 # app/api/webhooks.py
 
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone
-#from redis.asyncio import Redis
-#from app.utils.redis_client import safe_decr
+from app.utils.call_queue_manager import CallQueueManager
+
+# from redis.asyncio import Redis
+# from app.utils.redis_client import safe_decr
 
 router = APIRouter()
-#redis = Redis(host="redis", port=6379, decode_responses=True)
 
 
-#To get Status of Twilio Call
+# redis = Redis(host="redis", port=6379, decode_responses=True)
+
+
+# To get Status of Twilio Call
 @router.post("/webhooks/status")
-async def twilio_status_webhook(request: Request):
+async def twilio_status_webhook(request: Request, background_tasks: BackgroundTasks):
     form = await request.form()
     call_sid = form.get("CallSid")
-    call_status = form.get("CallStatus")   # initiated, ringing, answered, completed
+    call_status = form.get("CallStatus")  # initiated, ringing, answered, completed
     call_duration = form.get("CallDuration", "0")
     from_number = form.get("From")
     to_number = form.get("To")
@@ -43,19 +47,32 @@ async def twilio_status_webhook(request: Request):
                     "timestamp": datetime.now(timezone.utc)
                 }
             }
-        }
+        },
+        upsert=True
     )
-    # if call_status == "completed":
-    #     await safe_decr("ultravox_active_streams")
 
+    # Process the next call only if the current call is completed or failed
+    if call_status in ["completed", "busy", "no-answer", "failed", "canceled"]:
+        # Process the next call in background to avoid delaying response
+        background_tasks.add_task(
+            CallQueueManager.handle_completed_call,
+            call_sid,
+            call_status
+        )
+
+        # Get the call's project ID to check if campaign is complete
+        call_doc = db.call_logs.find_one({"call_sid": call_sid})
+        if call_doc and call_doc.get("project_id"):
+            background_tasks.add_task(
+                CallQueueManager.check_campaign_completion,
+                call_doc["project_id"]
+            )
 
     logger.info(f"Twilio Status Webhook received for Call SID: {call_sid} | Event: {call_status}")
     return {"message": "Call status updated", "status": call_status}
 
 
-
-
-#To get Call recordings
+# To get Call recordings
 @router.post("/webhooks/recording")
 async def twilio_recording_webhook(request: Request):
     form = await request.form()
@@ -76,9 +93,3 @@ async def twilio_recording_webhook(request: Request):
 
     logger.info(f"Twilio Recording Webhook received for Call SID: {call_sid} | Recording URL saved")
     return {"message": "Recording saved", "url": recording_url + ".mp3"}
-
-
-
-
-
-
