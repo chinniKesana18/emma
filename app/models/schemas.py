@@ -178,3 +178,8 @@ class TranscriptPayload(BaseModel):
     medium: str
     final: bool = True
     ordinal: int
+
+class CallbackRequest(BaseModel):
+    call_id: str
+    callback_time: datetime
+    reason: str = "Candidate requested callback"

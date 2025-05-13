@@ -192,49 +192,49 @@ def delete_project(project_id: str, current_user: dict = Depends(require_role(["
 
 
 
-@router.post("/{project_id}/start-campaign")
-def start_campaign(project_id: str, current_user: dict = Depends(get_current_user)):
-    db = get_db()
-
-    project = db["projects"].find_one({"_id": ObjectId(project_id)})
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
-
-    if project.get("status") == STATUS_IN_PROGRESS:
-        raise HTTPException(status_code=400, detail="Campaign already launched")
-
-    if not project.get("job_id"):
-        raise HTTPException(status_code=400, detail="No job added to this project yet")
-
-    candidates = list(db["candidates"].find({"job_id": project["job_id"]}))
-    if not candidates:
-        raise HTTPException(status_code=400, detail="No candidates found for this job")
-
-    for candidate in candidates:
-        call_doc = {
-            "_id": str(bson.ObjectId()),
-            "candidate_id": str(candidate["_id"]),
-            "job_id": str(project["job_id"]),
-            "project_id": str(project["_id"]),
-            "status": "scheduled",
-            "created_by": current_user["email"],
-            "scheduled_at": datetime.now(timezone.utc),
-            "created_at": datetime.now(timezone.utc),
-            "phone_number": candidate["phone_number"],
-            "candidate_name": candidate["name"]
-        }
-        trigger_call(call_doc)
-
-    db["projects"].update_one(
-        {"_id": ObjectId(project_id)},
-        {"$set": {
-            "status": STATUS_IN_PROGRESS,
-            "updated_at": datetime.now(timezone.utc)
-        }}
-    )
-
-    return {
-        "message": f"Campaign launched. {len(candidates)} candidates will be contacted.",
-        "job_id": str(project["job_id"]),
-        "project_status": STATUS_IN_PROGRESS
-    }
+# @router.post("/{project_id}/start-campaign")
+# def start_campaign(project_id: str, current_user: dict = Depends(get_current_user)):
+#     db = get_db()
+#
+#     project = db["projects"].find_one({"_id": ObjectId(project_id)})
+#     if not project:
+#         raise HTTPException(status_code=404, detail="Project not found")
+#
+#     if project.get("status") == STATUS_IN_PROGRESS:
+#         raise HTTPException(status_code=400, detail="Campaign already launched")
+#
+#     if not project.get("job_id"):
+#         raise HTTPException(status_code=400, detail="No job added to this project yet")
+#
+#     candidates = list(db["candidates"].find({"job_id": project["job_id"]}))
+#     if not candidates:
+#         raise HTTPException(status_code=400, detail="No candidates found for this job")
+#
+#     for candidate in candidates:
+#         call_doc = {
+#             "_id": str(bson.ObjectId()),
+#             "candidate_id": str(candidate["_id"]),
+#             "job_id": str(project["job_id"]),
+#             "project_id": str(project["_id"]),
+#             "status": "scheduled",
+#             "created_by": current_user["email"],
+#             "scheduled_at": datetime.now(timezone.utc),
+#             "created_at": datetime.now(timezone.utc),
+#             "phone_number": candidate["phone_number"],
+#             "candidate_name": candidate["name"]
+#         }
+#         trigger_call(call_doc)
+#
+#     db["projects"].update_one(
+#         {"_id": ObjectId(project_id)},
+#         {"$set": {
+#             "status": STATUS_IN_PROGRESS,
+#             "updated_at": datetime.now(timezone.utc)
+#         }}
+#     )
+#
+#     return {
+#         "message": f"Campaign launched. {len(candidates)} candidates will be contacted.",
+#         "job_id": str(project["job_id"]),
+#         "project_status": STATUS_IN_PROGRESS
+#     }

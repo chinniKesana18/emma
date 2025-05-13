@@ -8,13 +8,13 @@ from app.api import auth, projects, calls, candidates, templates, users, analyti
     transcripts, reports, campaign
 from app.api.admin.admin_user import router as admin_user_router
 from app.api.admin.template_placeholders import router as template_placeholders_router
-# Remove this line if you don't want to use the health router:
-# from app.api.health import health_router
 
 from app.db.client import init_db
 from app.core.logger import logger
 from app.middleware.http_logger import HTTPLoggerMiddleware
-from app.utils.call_scheduler import lifespan, get_scheduler_health
+
+# REMOVED: Old scheduler imports
+# from app.utils.call_scheduler import lifespan, get_scheduler_health
 
 app = FastAPI(
     title="Emma Recruitment AI",
@@ -22,7 +22,7 @@ app = FastAPI(
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
-    lifespan=lifespan
+
 )
 
 # --- Init DB and Logging ---
@@ -69,25 +69,42 @@ app.include_router(analytics.router)
 app.include_router(transcripts.router)
 app.include_router(reports.router)
 app.include_router(campaign.router)
-# Remove this line if not using health router:
-# app.include_router(health_router)
 
 ## Admin routes
 app.include_router(admin_user_router)
 app.include_router(template_placeholders_router)
 
 
-# Health check endpoints
-@app.get("/health/scheduler")
-def scheduler_health_check():
-    """Check if the scheduler is running"""
-    return get_scheduler_health()
+# REPLACED: Old scheduler health checks with Celery health checks
+@app.get("/health/celery")
+def celery_health_check():
+    """Check if Celery worker is running"""
+    from app.tasks.call_tasks import get_celery_status
+
+    try:
+        status = get_celery_status()
+        worker_count = len(status.get("worker_stats", {})) if status.get("worker_stats") else 0
+
+        return {
+            "status": "healthy" if worker_count > 0 else "no_workers",
+            "worker_count": worker_count,
+            "active_tasks": status.get("total_active", 0),
+            "scheduled_tasks": status.get("total_scheduled", 0),
+            "timestamp": datetime.now(timezone.utc)
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "error": str(e),
+            "timestamp": datetime.now(timezone.utc)
+        }
 
 
 @app.get("/health/system")
 def system_health_check():
     """Overall system health check"""
-    scheduler_health = get_scheduler_health()
+    # Check Celery
+    celery_health = celery_health_check()
 
     # Check database
     try:
@@ -98,17 +115,31 @@ def system_health_check():
     except Exception as e:
         db_status = f"unhealthy: {str(e)}"
 
+    # Check Redis (Celery broker)
+    try:
+        import redis
+        import os
+        redis_url = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
+        r = redis.from_url(redis_url)
+        r.ping()
+        redis_status = "healthy"
+    except Exception as e:
+        redis_status = f"unhealthy: {str(e)}"
+
     # Overall status
     overall_status = "healthy"
-    if scheduler_health["status"] != "healthy" or db_status != "healthy":
+    if (celery_health["status"] not in ["healthy", "no_workers"] or
+            db_status != "healthy" or
+            redis_status != "healthy"):
         overall_status = "unhealthy"
 
     return {
         "status": overall_status,
         "timestamp": datetime.now(timezone.utc),
         "components": {
-            "scheduler": scheduler_health,
-            "database": db_status
+            "celery": celery_health,
+            "database": db_status,
+            "redis": redis_status
         }
     }
 
@@ -120,8 +151,9 @@ def root():
         "service": "Emma Recruitment AI",
         "version": "1.0.0",
         "status": "running",
+        "system": "celery-based",
         "health_checks": {
-            "scheduler": "/health/scheduler",
+            "celery": "/health/celery",
             "system": "/health/system"
         }
     }

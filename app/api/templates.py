@@ -2,10 +2,9 @@ from fastapi import APIRouter, HTTPException, Depends
 from bson import ObjectId
 from datetime import datetime, timezone
 from jinja2 import Template
-
 from app.core.logger import logger
 from app.db.client import get_db
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_role
 from app.models.schemas import TemplatePreviewRequest, TemplateCreateRequest, TemplateUpdateRequest
 from app.utils.placeholder_helper import get_placeholder_sample_data
 
@@ -24,7 +23,7 @@ def create_template(data: TemplateCreateRequest, current_user: dict = Depends(ge
     Create a new template.
     """
     db = get_db()
-    template_data = data.dict()
+    template_data = data.model_dump()
     template_data["created_by"] = current_user["email"]
     template_data["created_at"] = datetime.now(timezone.utc)
 
@@ -33,10 +32,25 @@ def create_template(data: TemplateCreateRequest, current_user: dict = Depends(ge
 
 
 # ---------------------------
-# List Templates (without body)
+# List Templates (with full body)
 # ---------------------------
 @router.get("")
-def list_templates():
+def list_templates(current_user: dict = Depends(get_current_user)):
+    """
+    List all templates (including full template body).
+    """
+    db = get_db()
+    templates = list(db.templates.find({}))
+    for t in templates:
+        t["_id"] = str(t["_id"])
+    return {"templates": templates}
+
+
+# ---------------------------
+# List Templates (without body)
+# ---------------------------
+@router.get("/list")
+def list_templates_summary(current_user: dict = Depends(get_current_user)):
     """
     List all templates (without full template body).
     """
@@ -51,7 +65,7 @@ def list_templates():
 # Get Template by ID
 # ---------------------------
 @router.get("/{template_id}")
-def get_template(template_id: str):
+def get_template(template_id: str, current_user: dict = Depends(get_current_user)):
     """
     Get full template details by ID.
     """
@@ -73,12 +87,12 @@ def get_template(template_id: str):
 # Update Template
 # ---------------------------
 @router.put("/{template_id}")
-def update_template(template_id: str, update_data: TemplateUpdateRequest):
+def update_template(template_id: str, update_data: TemplateUpdateRequest, current_user: dict = Depends(require_role(["Admin"]))):
     """
-    Update template fields.
+    Update template fields. Only admins can update templates.
     """
     db = get_db()
-    updates = {k: v for k, v in update_data.dict().items() if v is not None}
+    updates = {k: v for k, v in update_data.model_dump().items() if v is not None}
     updates["updated_at"] = datetime.now(timezone.utc)
 
     result = db.templates.update_one({"_id": ObjectId(template_id)}, {"$set": updates})
@@ -92,9 +106,9 @@ def update_template(template_id: str, update_data: TemplateUpdateRequest):
 # Delete Template
 # ---------------------------
 @router.delete("/{template_id}")
-def delete_template(template_id: str):
+def delete_template(template_id: str, current_user: dict = Depends(require_role(["Admin"]))):
     """
-    Delete template by ID.
+    Delete template by ID. Only admins can delete templates.
     """
     db = get_db()
 
@@ -105,12 +119,11 @@ def delete_template(template_id: str):
     return {"message": "Template deleted"}
 
 
-
 # ---------------------------
 # Preview Template (Render with Placeholder Sample Data)
 # ---------------------------
 @router.post("/preview")
-def preview_template(data: TemplatePreviewRequest):
+def preview_template(data: TemplatePreviewRequest, current_user: dict = Depends(get_current_user)):
     """
     Preview template using sample data (dynamic placeholders).
     """

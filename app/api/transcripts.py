@@ -1,17 +1,16 @@
 from datetime import datetime, timezone
 from typing import List, Optional, Literal, Dict, Any, Union
 import json
-import logging
+
 import openai
 from fastapi import APIRouter, Depends, HTTPException, status
-
+from app.core.logger import logger
 from bson import ObjectId, json_util
 
 from app.db.client import get_db
 from app.models.report_model import CandidateReport
 
-# Configure logging
-logger = logging.getLogger(__name__)
+
 
 
 

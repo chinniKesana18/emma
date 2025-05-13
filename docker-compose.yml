@@ -1,13 +1,69 @@
-version: "3.8"
+version: '3.8'
 
 services:
-  api:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: emma_api
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  app:
+    build: .
     ports:
       - "8000:8000"
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      - redis
     env_file:
       - .env
+    environment:
+      # Override for Docker networking
+      REDIS_URL: redis://redis:6379/0
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - .:/app
+      - /app/venv
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+
+  celery_worker:
+    build: .
+    depends_on:
+      - redis
+    env_file:
+      - .env
+    environment:
+      # Override for Docker networking
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      PYTHONPATH: /app
+      PYTHONUNBUFFERED: 1
+    volumes:
+      - .:/app
+      - /app/venv
+    working_dir: /app
+    command: celery -A app.tasks.call_tasks.celery_app worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --concurrency=1 --queues=calls,callbacks,celery
+    restart: unless-stopped
+
+  flower:
+    build: .
+    depends_on:
+      - redis
+      - celery_worker
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+    ports:
+      - "5555:5555"
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: celery -A app.tasks.call_tasks.celery_app flower --port=5555
+    restart: unless-stopped
+
+volumes:
+  redis_data:

@@ -1,5 +1,5 @@
-# Enhanced call_queue_manager.py
-import asyncio
+# File: app/utils/call_queue_manager.py
+
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone, timedelta
@@ -17,34 +17,26 @@ class CallStatus(Enum):
     RINGING = "ringing"
     COMPLETED = "completed"
     FAILED = "failed"
+    SCHEDULED_CALLBACK = "scheduled_callback"
+    CANCELLED = "cancelled"
 
 
-class RetryPolicy:
-    MAX_ATTEMPTS = 3
-    RETRY_DELAYS = [timedelta(minutes=5), timedelta(minutes=30), timedelta(hours=2)]
-
-    @classmethod
-    def get_retry_delay(cls, attempt_count: int) -> Optional[timedelta]:
-        """Get delay for next retry based on attempt count"""
-        if attempt_count >= cls.MAX_ATTEMPTS:
-            return None
-        return cls.RETRY_DELAYS[attempt_count - 1]
+class CallbackPriority:
+    URGENT = 5  # VIP candidates, rescheduled meetings
+    HIGH = 4  # Manager references, repeated requests
+    NORMAL = 3  # Standard callback requests (default)
+    LOW = 2  # Follow-up calls, optional callbacks
+    REMINDER = 1  # Gentle reminders, non-urgent
 
 
 class CallQueueManager:
-    """
-    Enhanced call queue manager with improved retry logic and monitoring
-    """
-
-    # Class-level lock to ensure thread safety
-   # _processing_lock = asyncio.Lock() if asyncio else None
+    """Enhanced call queue manager with callback support"""
 
     @staticmethod
     def enqueue_calls(project_id: str, campaign_id: Optional[str] = None) -> int:
         """Add all candidates for a project to the call queue"""
         db = get_db()
 
-        # Get all calls that are in "scheduled" state and not yet attempted
         calls = list(db.call_logs.find({
             "project_id": project_id,
             "status": CallStatus.SCHEDULED.value,
@@ -58,7 +50,6 @@ class CallQueueManager:
             logger.info(f"No new calls to enqueue for project {project_id}")
             return 0
 
-        # Batch update all calls to queued status
         call_ids = [call["_id"] for call in calls]
         update_result = db.call_logs.update_many(
             {"_id": {"$in": call_ids}},
@@ -74,19 +65,28 @@ class CallQueueManager:
         return update_result.modified_count
 
     @staticmethod
-    def process_next_call() -> Optional[str]:
-        return CallQueueManager._process_next_call_sync()
-        # """Process the next call in the queue if no call is active"""
-        # if CallQueueManager._processing_lock is None:
-        #     return CallQueueManager._process_next_call_sync()
+    def get_due_callbacks() -> List[Dict]:
+        """Get callbacks that are due, ordered by priority and request time"""
+        db = get_db()
+        current_time = datetime.now(timezone.utc)
 
-        # async with CallQueueManager._processing_lock:
-        #     return CallQueueManager._process_next_call_sync()
+        due_callbacks = list(db.call_logs.find({
+            "status": CallStatus.SCHEDULED_CALLBACK.value,
+            "callback_time": {
+                "$lte": current_time + timedelta(minutes=2),
+                "$gte": current_time - timedelta(minutes=5)
+            }
+        }).sort([
+            ("priority_level", -1),
+            ("callback_time", 1),
+            ("requested_at", 1)
+        ]))
 
+        return due_callbacks
 
     @staticmethod
-    def _process_next_call_sync() -> Optional[str]:
-        """Synchronous version of process_next_call"""
+    def process_next_call() -> Optional[str]:
+        """Process the next call with callback priority"""
         db = get_db()
 
         # Check if there's any active call
@@ -102,10 +102,26 @@ class CallQueueManager:
             logger.info(f"Call {active_call['_id']} is still active. Status: {active_call['status']}")
             return None
 
-        # Get the next call from the queue, prioritizing:
-        # 1. Calls with fewer attempts
-        # 2. Calls that have waited enough for retry
-        # 3. Older calls first
+        # Priority 1: Due callbacks
+        due_callbacks = CallQueueManager.get_due_callbacks()
+        if due_callbacks:
+            next_callback = due_callbacks[0]
+            db.call_logs.update_one(
+                {"_id": next_callback["_id"]},
+                {"$set": {"status": CallStatus.QUEUED.value}}
+            )
+            logger.info(f"Processing callback for {next_callback.get('candidate_name', 'Unknown')}")
+            logger.info(f"Remaining callbacks due: {len(due_callbacks) - 1}")
+            return CallQueueManager._process_next_call_sync()
+
+        # Priority 2: Regular campaign calls
+        return CallQueueManager._process_next_call_sync()
+
+    @staticmethod
+    def _process_next_call_sync() -> Optional[str]:
+        """Process next queued call"""
+        db = get_db()
+
         next_call = db.call_logs.find_one({
             "status": CallStatus.QUEUED.value,
             "$or": [
@@ -113,6 +129,7 @@ class CallQueueManager:
                 {"retry_after": {"$lte": datetime.now(timezone.utc)}}
             ]
         }, sort=[
+            ("priority_level", -1),  # Higher priority first
             ("attempt_count", 1),
             ("created_at", 1)
         ])
@@ -140,26 +157,28 @@ class CallQueueManager:
 
         # Trigger the call
         candidate_name = next_call.get('candidate_name', 'Unknown')
-        logger.info(f"Processing call {next_call['_id']} for candidate {candidate_name} (attempt {attempt_count})")
+        is_callback = next_call.get('is_callback', False)
+        call_type = "callback" if is_callback else "campaign call"
+
+        logger.info(f"Processing {call_type} {next_call['_id']} for {candidate_name} (attempt {attempt_count})")
 
         success = trigger_call(next_call)
 
         if not success:
-            # If trigger_call failed, the call is already marked as failed
-            # Schedule retry if possible
             CallQueueManager._schedule_retry(next_call["_id"], attempt_count)
 
         return str(next_call["_id"])
 
     @staticmethod
     def _schedule_retry(call_id: str, attempt_count: int):
-        """Schedule a retry for a failed call if attempts haven't been exhausted"""
-        retry_delay = RetryPolicy.get_retry_delay(attempt_count)
+        """Schedule a retry for a failed call"""
+        retry_delays = [timedelta(minutes=5), timedelta(minutes=30), timedelta(hours=2)]
 
-        if retry_delay is None:
+        if attempt_count >= 3:
             logger.info(f"Call {call_id} exceeded maximum retry attempts")
             return
 
+        retry_delay = retry_delays[attempt_count - 1]
         db = get_db()
         db.call_logs.update_one(
             {"_id": call_id},
@@ -168,15 +187,77 @@ class CallQueueManager:
                 "retry_after": datetime.now(timezone.utc) + retry_delay
             }}
         )
-
         logger.info(f"Call {call_id} scheduled for retry in {retry_delay}")
 
     @staticmethod
-    def handle_completed_call(call_sid: str, call_status: str) -> bool:
-        """Handle when a call completes"""
+    def schedule_callback(
+            call_id: str,
+            callback_time: datetime,
+            reason: str,
+            priority_level: int = CallbackPriority.NORMAL
+    ) -> Dict:
+        """Schedule a callback with conflict detection"""
         db = get_db()
 
-        # Find the call by SID
+        # Get original call info
+        original_call = db.call_logs.find_one({"_id": call_id})
+        if not original_call:
+            return {"success": False, "error": "Call not found"}
+
+        # Check for conflicts
+        existing_callbacks = db.call_logs.count_documents({
+            "status": CallStatus.SCHEDULED_CALLBACK.value,
+            "callback_time": {
+                "$gte": callback_time - timedelta(minutes=5),
+                "$lte": callback_time + timedelta(minutes=5)
+            }
+        })
+
+        # Mark original call as completed
+        db.call_logs.update_one(
+            {"_id": call_id},
+            {"$set": {
+                "status": CallStatus.COMPLETED.value,
+                "completion_reason": "Callback requested",
+                "completed_at": datetime.now(timezone.utc)
+            }}
+        )
+
+        # Create new callback entry
+        new_callback = {
+            "_id": str(ObjectId()),
+            "candidate_id": original_call["candidate_id"],
+            "project_id": original_call["project_id"],
+            "job_id": original_call.get("job_id"),
+            "campaign_id": original_call.get("campaign_id"),
+            "status": CallStatus.SCHEDULED_CALLBACK.value,
+            "callback_time": callback_time,
+            "callback_reason": reason,
+            "is_callback": True,
+            "priority_level": priority_level,
+            "parent_call_id": call_id,
+            "requested_at": datetime.now(timezone.utc),
+            "candidate_name": original_call.get("candidate_name"),
+            "phone_number": original_call.get("phone_number"),
+            "estimated_position": existing_callbacks + 1
+        }
+
+        result = db.call_logs.insert_one(new_callback)
+
+        logger.info(f"Created callback for call {call_id} at {callback_time}")
+
+        return {
+            "success": True,
+            "callback_id": str(result.inserted_id),
+            "estimated_position": existing_callbacks + 1,
+            "conflicts": existing_callbacks
+        }
+
+    @staticmethod
+    def handle_completed_call(call_sid: str, call_status: str) -> bool:
+        """Handle when a call completes and trigger next call"""
+        db = get_db()
+
         call = db.call_logs.find_one({"call_sid": call_sid})
         if not call:
             logger.error(f"Could not find call with SID {call_sid}")
@@ -185,7 +266,6 @@ class CallQueueManager:
         call_id = call["_id"]
         attempt_count = call.get("attempt_count", 1)
 
-        # Update the call status based on Twilio status
         if call_status == "completed":
             db.call_logs.update_one(
                 {"_id": call_id},
@@ -197,10 +277,8 @@ class CallQueueManager:
             logger.info(f"Call {call_id} completed successfully")
 
         elif call_status in ["busy", "no-answer", "failed", "canceled"]:
-            # Check if we should retry
-            retry_delay = RetryPolicy.get_retry_delay(attempt_count)
-
-            if retry_delay:
+            if attempt_count < 3:
+                retry_delay = timedelta(minutes=30)
                 db.call_logs.update_one(
                     {"_id": call_id},
                     {"$set": {
@@ -208,7 +286,7 @@ class CallQueueManager:
                         "retry_after": datetime.now(timezone.utc) + retry_delay
                     }}
                 )
-                logger.info(f"Call {call_id} failed (status: {call_status}), will retry in {retry_delay}")
+                logger.info(f"Call {call_id} failed, will retry in 30 minutes")
             else:
                 db.call_logs.update_one(
                     {"_id": call_id},
@@ -220,15 +298,14 @@ class CallQueueManager:
                 )
                 logger.info(f"Call {call_id} failed permanently after {attempt_count} attempts")
 
-        # Trigger the next call
-        return CallQueueManager._process_next_call_sync()
+        # Trigger the next call (callbacks have priority)
+        return CallQueueManager.process_next_call()
 
     @staticmethod
     def check_campaign_completion(project_id: str) -> bool:
-        """Check if all calls in the campaign are completed or failed"""
+        """Check if campaign is complete"""
         db = get_db()
 
-        # Get statistics about calls for this project
         pipeline = [
             {"$match": {"project_id": project_id}},
             {"$group": {
@@ -240,15 +317,14 @@ class CallQueueManager:
                     CallStatus.QUEUED.value,
                     CallStatus.IN_PROGRESS.value,
                     CallStatus.INITIATED.value,
-                    CallStatus.RINGING.value
+                    CallStatus.RINGING.value,
+                    CallStatus.SCHEDULED_CALLBACK.value
                 ]]}, 1, 0]}}
             }}
         ]
 
         result = list(db.call_logs.aggregate(pipeline))
-
         if not result:
-            logger.warning(f"No calls found for project {project_id}")
             return False
 
         stats = result[0]
@@ -260,67 +336,15 @@ class CallQueueManager:
         logger.info(
             f"Project {project_id} stats - Total: {total}, Completed: {completed}, Failed: {failed}, In progress: {in_progress}")
 
-        # Campaign is complete if no calls are in progress and all are either completed or failed
         if in_progress == 0 and (completed + failed) == total and total > 0:
-            # Update project status to completed
             db.projects.update_one(
                 {"_id": ObjectId(project_id)},
                 {"$set": {
                     "status": "completed",
-                    "completed_at": datetime.now(timezone.utc),
-                    "final_stats": {
-                        "total_calls": total,
-                        "completed_calls": completed,
-                        "failed_calls": failed
-                    }
+                    "completed_at": datetime.now(timezone.utc)
                 }}
             )
-            logger.info(
-                f"Campaign for project {project_id} completed. Stats: {completed} completed, {failed} failed out of {total} total")
+            logger.info(f"Campaign for project {project_id} completed")
             return True
 
         return False
-
-    @staticmethod
-    def get_queue_status(project_id: Optional[str] = None) -> Dict:
-        """Get current status of the call queue"""
-        db = get_db()
-
-        match_filter = {"project_id": project_id} if project_id else {}
-
-        # Count calls by status
-        pipeline = [
-            {"$match": match_filter},
-            {"$group": {
-                "_id": "$status",
-                "count": {"$sum": 1}
-            }}
-        ]
-
-        status_counts = {result["_id"]: result["count"] for result in db.call_logs.aggregate(pipeline)}
-
-        # Get currently active call
-        active_call = db.call_logs.find_one({
-            "status": {"$in": [
-                CallStatus.IN_PROGRESS.value,
-                CallStatus.INITIATED.value,
-                CallStatus.RINGING.value
-            ]},
-            **match_filter
-        })
-
-        return {
-            "status_counts": status_counts,
-            "active_call": {
-                "call_id": str(active_call["_id"]),
-                "candidate_name": active_call.get("candidate_name", "Unknown"),
-                "status": active_call["status"],
-                "attempt_count": active_call.get("attempt_count", 1)
-            } if active_call else None,
-            "total_queued": status_counts.get(CallStatus.QUEUED.value, 0),
-            "calls_waiting_retry": db.call_logs.count_documents({
-                "status": CallStatus.QUEUED.value,
-                "retry_after": {"$exists": True, "$gt": datetime.now(timezone.utc)},
-                **match_filter
-            })
-        }
