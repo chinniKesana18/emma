@@ -86,23 +86,7 @@ class ReportService:
         self.db = db_connection or get_db()
 
     def lookup_call_by_ultravox_id(self, ultravox_call_id: str) -> ObjectId:
-        """
-        Find the ObjectId of a call document given its Ultravox call ID.
 
-        Attempts multiple lookup strategies:
-        1. Direct lookup in call_logs collection
-        2. Lookup via call_transcripts collection
-        3. Direct match in call_transcripts by ultravox_call_id
-
-        Args:
-            ultravox_call_id: The Ultravox call identifier
-
-        Returns:
-            ObjectId: The call document's ObjectId
-
-        Raises:
-            CallNotFoundException: If no matching call is found
-        """
         if not validate_ultravox_call_id(ultravox_call_id):
             logger.warning(f"Invalid ultravox_call_id format: {ultravox_call_id}")
 

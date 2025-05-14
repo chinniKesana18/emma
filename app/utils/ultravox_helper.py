@@ -33,24 +33,46 @@ def get_ultravox_config(prompt: str) -> dict:
         "languageHint": "en-IN",
         "medium": {"twilio": {}},
         "selectedTools": [
-           
+
             {
                 "temporaryTool": {
-                    "modelToolName": "rescheduleCall",
-                    "description": "Reschedule call when candidate asks for later.",
+                    "modelToolName": "scheduleCallback",
+                    "description": "Schedule a callback when the candidate is not available right now. Ask them when they would be available and schedule accordingly.",
                     "automaticParameters": [
                         {
-                            "name": "call_sid",
+                            "name": "call_id",
                             "location": "PARAMETER_LOCATION_BODY",
                             "knownValue": "KNOWN_PARAM_CALL_ID"
                         }
                     ],
+                    "dynamicParameters": [
+                        {
+                            "name": "callback_date",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "Date for callback in YYYY-MM-DD format. If candidate says 'today' use today's date, if 'tomorrow' use tomorrow's date."
+                            },
+                            "required": True
+                        },
+                        {
+                            "name": "callback_time",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "Time for callback in HH:MM format (24-hour). Convert from 12-hour if needed. E.g., '2 PM' becomes '14:00'."
+                            },
+                            "required": True
+                        }
+                    ],
                     "http": {
-                        "baseUrlPattern": f"{NGROK_URL}/calls/reschedule_call",
+                        "baseUrlPattern": f"{NGROK_URL}/calls/schedule-callback",
                         "httpMethod": "POST"
                     }
                 }
             },
+           
+
             {
                 "temporaryTool": {
                     "modelToolName": "sendConversationSummary",
@@ -140,3 +162,4 @@ def create_ultravox_call(payload: dict) -> dict:
         print(f"issue while creating call: {e}")
         logger.error(f" Error creating Ultravox call: {e}")
         return None
+

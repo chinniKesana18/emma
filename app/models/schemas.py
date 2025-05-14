@@ -183,3 +183,5 @@ class CallbackRequest(BaseModel):
     call_id: str
     callback_time: datetime
     reason: str = "Candidate requested callback"
+
+

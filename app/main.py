@@ -66,7 +66,7 @@ app.include_router(tools.router)
 app.include_router(templates.router)
 app.include_router(users.router)
 app.include_router(analytics.router)
-app.include_router(transcripts.router)
+#app.include_router(transcripts.router)
 app.include_router(reports.router)
 app.include_router(campaign.router)
 

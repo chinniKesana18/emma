@@ -44,94 +44,11 @@ celery_app.conf.update(
     task_ignore_result=False,
 )
 
-##Multiple call at a time
-# @celery_app.task(bind=True, max_retries=2)
-# def make_call(self, call_doc):
-#
-#     try:
-#         # Handle both string IDs and ObjectId instances
-#         call_id = call_doc.get('_id')
-#         if isinstance(call_id, str):
-#             call_id = ObjectId(call_id)
-#
-#         candidate_name = call_doc.get('candidate_name', 'Unknown')
-#         phone_number = call_doc.get('phone_number')
-#
-#         if not phone_number:
-#             raise ValueError(f"No phone number found for call {call_id}")
-#
-#         logger.info(f"[CELERY] Starting call {call_id} for {candidate_name} at {phone_number}")
-#
-#         # Update call status
-#         db = get_db()
-#         db.call_logs.update_one(
-#             {"_id": call_id},
-#             {"$set": {
-#                 "status": "in_progress",
-#                 "started_at": datetime.now(timezone.utc),
-#                 "attempt_count": self.request.retries + 1,
-#                 "celery_task_id": self.request.id,
-#                 "last_attempted_at": datetime.now(timezone.utc)
-#             }}
-#         )
-#
-#         # Create a copy with ObjectId for trigger_call
-#         call_doc_copy = call_doc.copy()
-#         call_doc_copy['_id'] = call_id
-#
-#         # Make the call using your existing function
-#         success = trigger_call(call_doc_copy)
-#
-#         if success:
-#             logger.info(f"[CELERY] Call {call_id} initiated successfully")
-#             return {"status": "initiated", "call_id": str(call_id)}
-#         else:
-#             # Trigger retry
-#             if self.request.retries < self.max_retries:
-#                 logger.warning(f"[CELERY] Call {call_id} failed, will retry in 5 minutes")
-#                 # Update status for retry
-#                 db.call_logs.update_one(
-#                     {"_id": call_id},
-#                     {"$set": {
-#                         "status": "queued",
-#                         "retry_after": datetime.now(timezone.utc) + timedelta(minutes=5)
-#                     }}
-#                 )
-#                 raise self.retry(countdown=300)  # Retry in 5 minutes
-#             else:
-#                 raise Exception("Call initiation failed")
-#
-#     except Exception as e:
-#         logger.error(f"[CELERY] Call {call_id} failed: {str(e)}")
-#
-#         # After max retries, mark as permanently failed
-#         if self.request.retries >= self.max_retries:
-#             db = get_db()
-#             db.call_logs.update_one(
-#                 {"_id": call_id},
-#                 {"$set": {
-#                     "status": "failed",
-#                     "failed_at": datetime.now(timezone.utc),
-#                     "failure_reason": str(e),
-#                     "final_attempt": True,
-#                     "attempt_count": self.max_retries + 1
-#                 }}
-#             )
-#             logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
-#
-#         raise
-
-
-# Fixed make_call Function for True Sequential Calling
-
-# More Robust Sequential Check for make_call
-
 @celery_app.task(bind=True, max_retries=2)
 def make_call(self, call_doc):
-    """
-    Make a single call using global flag approach
-    """
+
     try:
+        # Handle both string IDs and ObjectId instances
         call_id = call_doc.get('_id')
         if isinstance(call_id, str):
             call_id = ObjectId(call_id)
@@ -142,40 +59,10 @@ def make_call(self, call_doc):
         if not phone_number:
             raise ValueError(f"No phone number found for call {call_id}")
 
-        db = get_db()
-
-        # *** GLOBAL FLAG APPROACH ***
-        # Try to acquire the "call_in_progress" flag
-        try:
-            result = db.system_flags.update_one(
-                {"flag_name": "call_in_progress", "value": False},
-                {
-                    "$set": {
-                        "value": True,
-                        "call_id": str(call_id),
-                        "started_at": datetime.now(timezone.utc),
-                        "task_id": self.request.id
-                    }
-                },
-                upsert=True
-            )
-
-            if result.matched_count == 0:
-                # Flag already set by another task
-                current_flag = db.system_flags.find_one({"flag_name": "call_in_progress"})
-                logger.info(
-                    f"[CELERY] Call {call_id} waiting - another call in progress: {current_flag.get('call_id')}")
-                raise self.retry(countdown=10)
-
-        except Exception as flag_error:
-            logger.error(f"[CELERY] Flag acquisition failed: {flag_error}")
-            raise self.retry(countdown=5)
-        # *** END FLAG APPROACH ***
-
-        # We have the lock, proceed with the call
-        logger.info(f"[CELERY] Starting call {call_id} for {candidate_name} (acquired lock)")
+        logger.info(f"[CELERY] Starting call {call_id} for {candidate_name} at {phone_number}")
 
         # Update call status
+        db = get_db()
         db.call_logs.update_one(
             {"_id": call_id},
             {"$set": {
@@ -187,69 +74,58 @@ def make_call(self, call_doc):
             }}
         )
 
-        # Create copy for trigger_call
+        # Create a copy with ObjectId for trigger_call
         call_doc_copy = call_doc.copy()
         call_doc_copy['_id'] = call_id
 
-        try:
-            # Make the actual call
-            success = trigger_call(call_doc_copy)
+        # Make the call using your existing function
+        success = trigger_call(call_doc_copy)
 
-            if success:
-                logger.info(f"[CELERY] Call {call_id} initiated successfully")
-                return {"status": "initiated", "call_id": str(call_id)}
-            else:
-                logger.warning(f"[CELERY] Call {call_id} initiation failed")
-                if self.request.retries < self.max_retries:
-                    # Release the flag before retrying
-                    db.system_flags.update_one(
-                        {"flag_name": "call_in_progress"},
-                        {"$set": {"value": False}}
-                    )
-                    db.call_logs.update_one(
-                        {"_id": call_id},
-                        {"$set": {"status": "queued"}}
-                    )
-                    raise self.retry(countdown=300)
-                else:
-                    db.call_logs.update_one(
-                        {"_id": call_id},
-                        {"$set": {"status": "failed", "failure_reason": "Max retries exceeded"}}
-                    )
-                    raise Exception("Call initiation failed")
-
-        finally:
-            # Always release the flag if call fails during initiation
-            if not success or "error" in str(e).lower():
-                db.system_flags.update_one(
-                    {"flag_name": "call_in_progress"},
-                    {"$set": {"value": False}}
+        if success:
+            logger.info(f"[CELERY] Call {call_id} initiated successfully")
+            return {"status": "initiated", "call_id": str(call_id)}
+        else:
+            # Trigger retry
+            if self.request.retries < self.max_retries:
+                logger.warning(f"[CELERY] Call {call_id} failed, will retry in 5 minutes")
+                # Update status for retry
+                db.call_logs.update_one(
+                    {"_id": call_id},
+                    {"$set": {
+                        "status": "queued",
+                        "retry_after": datetime.now(timezone.utc) + timedelta(minutes=5)
+                    }}
                 )
+                raise self.retry(countdown=300)  # Retry in 5 minutes
+            else:
+                raise Exception("Call initiation failed")
 
     except Exception as e:
         logger.error(f"[CELERY] Call {call_id} failed: {str(e)}")
 
-        # Release flag on error
-        try:
-            db = get_db()
-            db.system_flags.update_one(
-                {"flag_name": "call_in_progress"},
-                {"$set": {"value": False}}
-            )
-        except:
-            pass
-
+        # After max retries, mark as permanently failed
         if self.request.retries >= self.max_retries:
+            db = get_db()
             db.call_logs.update_one(
                 {"_id": call_id},
                 {"$set": {
                     "status": "failed",
                     "failed_at": datetime.now(timezone.utc),
                     "failure_reason": str(e),
-                    "final_attempt": True
+                    "final_attempt": True,
+                    "attempt_count": self.max_retries + 1
                 }}
             )
+            logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
+
         raise
+
+
+
+
+
+
+
 
 
 @celery_app.task(bind=True)

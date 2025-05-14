@@ -3,92 +3,18 @@
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from app.db.client import get_db
 from app.core.logger import logger
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from app.tasks.call_tasks import check_campaign_completion
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/webhooks",
+    tags=["Webhooks"]
+)
 
 
-# @router.post("/webhooks/status")
-# async def twilio_status_webhook(request: Request):
-#     """
-#     Handle Twilio status updates - now integrates with Celery queue system
-#     """
-#     form = await request.form()
-#     call_sid = form.get("CallSid")
-#     call_status = form.get("CallStatus")  # initiated, ringing, answered, completed
-#     call_duration = form.get("CallDuration", "0")
-#     from_number = form.get("From")
-#     to_number = form.get("To")
-#
-#     if not call_sid:
-#         raise HTTPException(status_code=400, detail="Missing CallSid")
-#
-#     db = get_db()
-#
-#     # Find the call document
-#     call_doc = db.call_logs.find_one({"call_sid": call_sid})
-#     if not call_doc:
-#         logger.warning(f"[WEBHOOK] Call with SID {call_sid} not found in database")
-#         return {"message": "Call not found", "status": call_status}
-#
-#     # Update call with status and event
-#     update_data = {
-#         "call_status": call_status,
-#         "call_duration": int(call_duration),
-#         "from": from_number,
-#         "to": to_number,
-#         "last_updated": datetime.now(timezone.utc)
-#     }
-#
-#     # Add event to events array
-#     db.call_logs.update_one(
-#         {"call_sid": call_sid},
-#         {
-#             "$set": update_data,
-#             "$push": {
-#                 "events": {
-#                     "event_type": call_status,
-#                     "timestamp": datetime.now(timezone.utc)
-#                 }
-#             }
-#         }
-#     )
-#
-#     # Handle call completion
-#     if call_status in ["completed", "busy", "no-answer", "failed", "canceled"]:
-#         # Determine final status
-#         final_status = "completed" if call_status == "completed" else "failed"
-#
-#         # Update call with final status
-#         db.call_logs.update_one(
-#             {"call_sid": call_sid},
-#             {"$set": {
-#                 "status": final_status,
-#                 "ended_at": datetime.now(timezone.utc),
-#                 "twilio_final_status": call_status
-#             }}
-#         )
-#
-#         # Get project_id for campaign completion check
-#         project_id = call_doc.get("project_id")
-#         if project_id:
-#             # Trigger campaign completion check asynchronously
-#             check_campaign_completion.delay(project_id)
-#             logger.info(f"[WEBHOOK] Triggered campaign completion check for project {project_id}")
-#
-#     logger.info(f"[WEBHOOK] Updated call {call_sid}: {call_status}")
-#     return {"message": "Call status updated", "status": call_status}
-
-# Updated webhook with next-call triggering
-
-# Updated Webhook with Global Flag Release
-
-@router.post("/webhooks/status")
+@router.post("/status")
 async def twilio_status_webhook(request: Request):
-    """
-    Handle Twilio status updates - now integrates with Celery queue system
-    """
+
     form = await request.form()
     call_sid = form.get("CallSid")
     call_status = form.get("CallStatus")  # initiated, ringing, answered, completed
@@ -145,54 +71,10 @@ async def twilio_status_webhook(request: Request):
             }}
         )
 
-        # *** GLOBAL FLAG: Release the call lock ***
-        # This is critical for the global flag approach
-        flag_result = db.system_flags.update_one(
-            {"flag_name": "call_in_progress"},
-            {"$set": {
-                "value": False,
-                "released_at": datetime.now(timezone.utc),
-                "released_by_call": call_sid,
-                "release_reason": call_status
-            }}
-        )
-
-        if flag_result.modified_count > 0:
-            logger.info(f"[WEBHOOK] Released call lock after {call_sid} {call_status}")
-        else:
-            logger.warning(f"[WEBHOOK] Call lock was not found when trying to release after {call_sid}")
-
-        # *** Trigger next queued call immediately ***
-        # This ensures sequential processing (1 call at a time)
-        next_call = db.call_logs.find_one({
-            "status": "queued"
-        }, sort=[("created_at", 1)])  # Get oldest queued call
-
-        if next_call:
-            # Import and trigger the next call
-            from app.tasks.call_tasks import make_call
-            task = make_call.delay(next_call)
-
-            # Update with task ID
-            db.call_logs.update_one(
-                {"_id": next_call["_id"]},
-                {"$set": {
-                    "celery_task_id": task.id,
-                    "triggered_by_webhook": True,
-                    "triggered_after_call": call_sid
-                }}
-            )
-
-            logger.info(
-                f"[WEBHOOK] Triggered next call {next_call['_id']} ({next_call.get('candidate_name', 'Unknown')}) after {call_sid} completed")
-        else:
-            logger.info(f"[WEBHOOK] No queued calls remaining after {call_sid} completed")
-
         # Get project_id for campaign completion check
         project_id = call_doc.get("project_id")
         if project_id:
             # Trigger campaign completion check asynchronously
-            from app.tasks.call_tasks import check_campaign_completion
             check_campaign_completion.delay(project_id)
             logger.info(f"[WEBHOOK] Triggered campaign completion check for project {project_id}")
 
@@ -200,7 +82,8 @@ async def twilio_status_webhook(request: Request):
     return {"message": "Call status updated", "status": call_status}
 
 
-@router.post("/webhooks/recording")
+
+@router.post("/recording")
 async def twilio_recording_webhook(request: Request):
     """
     Handle Twilio recording webhook
@@ -227,3 +110,134 @@ async def twilio_recording_webhook(request: Request):
         logger.info(f"[WEBHOOK] Recording saved for call {call_sid}")
 
     return {"message": "Recording saved", "url": recording_url + ".mp3"}
+
+
+# Add this to your existing app/api/webhooks.py after your current webhook
+
+# @router.post("/webhooks/status-with-callback-priority")
+# async def twilio_status_webhook_with_priority(request: Request):
+#     """
+#     Enhanced webhook that handles callback priorities
+#     """
+#     form = await request.form()
+#     call_sid = form.get("CallSid")
+#     call_status = form.get("CallStatus")
+#     call_duration = form.get("CallDuration", "0")
+#     from_number = form.get("From")
+#     to_number = form.get("To")
+#
+#     if not call_sid:
+#         raise HTTPException(status_code=400, detail="Missing CallSid")
+#
+#     db = get_db()
+#
+#     # Find the call document
+#     call_doc = db.call_logs.find_one({"call_sid": call_sid})
+#     if not call_doc:
+#         logger.warning(f"[WEBHOOK] Call with SID {call_sid} not found in database")
+#         return {"message": "Call not found", "status": call_status}
+#
+#     # Update call with status and event
+#     update_data = {
+#         "call_status": call_status,
+#         "call_duration": int(call_duration),
+#         "from": from_number,
+#         "to": to_number,
+#         "last_updated": datetime.now(timezone.utc)
+#     }
+#
+#     # Add event to events array
+#     db.call_logs.update_one(
+#         {"call_sid": call_sid},
+#         {
+#             "$set": update_data,
+#             "$push": {
+#                 "events": {
+#                     "event_type": call_status,
+#                     "timestamp": datetime.now(timezone.utc)
+#                 }
+#             }
+#         }
+#     )
+#
+#     # Handle call completion
+#     if call_status in ["completed", "busy", "no-answer", "failed", "canceled"]:
+#         # Determine final status
+#         final_status = "completed" if call_status == "completed" else "failed"
+#
+#         # Update call with final status
+#         db.call_logs.update_one(
+#             {"call_sid": call_sid},
+#             {"$set": {
+#                 "status": final_status,
+#                 "ended_at": datetime.now(timezone.utc),
+#                 "twilio_final_status": call_status
+#             }}
+#         )
+#
+#         # Check if this was a callback
+#         is_callback = call_doc.get("is_callback", False)
+#         if is_callback:
+#             logger.info(f"[WEBHOOK] Callback {call_sid} completed with status {call_status}")
+#
+#         # Release the global flag if it was held by this call
+#         flag_result = db.system_flags.update_one(
+#             {"flag_name": "call_in_progress", "call_id": call_sid},
+#             {"$set": {
+#                 "value": False,
+#                 "released_at": datetime.now(timezone.utc),
+#                 "released_by_call": call_sid,
+#                 "release_reason": call_status
+#             }}
+#         )
+#
+#         # Trigger next call - prioritize callbacks
+#         next_call = _get_next_priority_call(db)
+#         if next_call:
+#             from app.tasks.call_tasks import make_call
+#             task = make_call.delay(next_call)
+#
+#             # Update with task ID
+#             db.call_logs.update_one(
+#                 {"_id": next_call["_id"]},
+#                 {"$set": {
+#                     "celery_task_id": task.id,
+#                     "triggered_by_webhook": True,
+#                     "triggered_after_call": call_sid
+#                 }}
+#             )
+#
+#             logger.info(f"[WEBHOOK] Triggered next call {next_call['_id']} after {call_sid}")
+#
+#         # Check campaign completion
+#         project_id = call_doc.get("project_id")
+#         if project_id:
+#             from app.tasks.call_tasks import check_campaign_completion
+#             check_campaign_completion.delay(project_id)
+#             logger.info(f"[WEBHOOK] Triggered campaign completion check for project {project_id}")
+#
+#     logger.info(f"[WEBHOOK] Updated call {call_sid}: {call_status}")
+#     return {"message": "Call status updated", "status": call_status}
+#
+#
+# def _get_next_priority_call(db) -> dict:
+#     """
+#     Get the next call with priority for callbacks
+#     Returns callbacks first, then regular calls
+#     """
+#     # First check for scheduled callbacks
+#     next_callback = db.call_logs.find_one({
+#         "status": "scheduled",
+#         "is_callback": True,
+#         "scheduled_at": {"$lte": datetime.now(timezone.utc) + timedelta(minutes=5)}  # Due within 5 minutes
+#     }, sort=[("scheduled_at", 1)])
+#
+#     if next_callback:
+#         return next_callback
+#
+#     # Then check for regular queued calls
+#     next_call = db.call_logs.find_one({
+#         "status": "queued"
+#     }, sort=[("created_at", 1)])
+#
+#     return next_call
