@@ -22,7 +22,7 @@ def trigger_call(call_doc: dict):
     5. Updates the call log
     """
     db = get_db()
-
+    print("trigger calldocs",call_doc)
     try:
         # If call_doc is just an ID string, fetch the full document
         if isinstance(call_doc, str):
@@ -35,7 +35,7 @@ def trigger_call(call_doc: dict):
         candidate = db.candidates.find_one({"_id": ObjectId(call_doc["candidate_id"])})
         job = db.jobs.find_one({"_id": ObjectId(call_doc["job_id"])})
         project = db.projects.find_one({"_id": ObjectId(call_doc["project_id"])})
-
+        print("trigger candidate",candidate)
         if not candidate or not job or not project:
             logger.error("Invalid candidate, job, or project ID")
             mark_call_failed(call_doc["_id"], "Missing required data")
@@ -91,15 +91,18 @@ def trigger_call(call_doc: dict):
             return False
 
         # Step 7: Update call log with call_sid and ultravox_call_id
-        db.call_logs.update_one(
-            {"_id": call_doc["_id"]},
-            {"$set": {
-                "call_sid": call_sid,
-                "ultravox_call_id": ultravox_call_id,
-                "status": "initiated",  # Update status to initiated
-                "started_at": datetime.datetime.now(timezone.utc)
-            }}
-        )
+        try:
+            db.call_logs.update_one(
+                {"candidate_id": call_doc["candidate_id"]},
+                {"$set": {
+                    "call_sid": call_sid,
+                    "ultravox_call_id": ultravox_call_id,
+                    "status": "initiated",  # Update status to initiated
+                    "started_at": datetime.datetime.now(timezone.utc)
+                }}
+            )
+        except Exception as e:
+            print(f"Error updating DB: {e}")
 
         logger.info(f"Call initiated to {candidate['name']} | Twilio SID: {call_sid}")
         return True

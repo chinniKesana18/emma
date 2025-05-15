@@ -40,6 +40,8 @@ services:
       REDIS_HOST: redis
       PYTHONPATH: /app
       PYTHONUNBUFFERED: 1
+      CELERYD_PREFETCH_MULTIPLIER: 1
+      CELERYD_CONCURRENCY: 1
     volumes:
       - .:/app
       - /app/venv

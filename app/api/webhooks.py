@@ -1,16 +1,33 @@
 # app/api/webhooks.py - Updated to work with Celery
-
+import time
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone, timedelta
-from app.tasks.call_tasks import check_campaign_completion
+from app.tasks.call_tasks import check_campaign_completion,make_call
 
 router = APIRouter(
     prefix="/webhooks",
     tags=["Webhooks"]
 )
 
+
+def process_next_candidate_call(campaign_id, completed_candidate_id,project_id):
+    # Get next candidate in campaign (excluding completed one)
+    db = get_db()
+    next_call = db.call_logs.find_one({
+        'campaign_id': campaign_id,
+        'candidate_id': {'$ne': completed_candidate_id},
+        'status': {'$in': ['scheduled', 'queued']}
+    }, sort=[('created_at', 1)])
+     
+    if next_call:
+        time.sleep(10)
+        make_call.delay(next_call)
+    else:
+        # If no more calls are pending, trigger completion
+        if project_id:
+            check_campaign_completion.delay(project_id)
 
 @router.post("/status")
 async def twilio_status_webhook(request: Request):
@@ -21,7 +38,7 @@ async def twilio_status_webhook(request: Request):
     call_duration = form.get("CallDuration", "0")
     from_number = form.get("From")
     to_number = form.get("To")
-
+    print("call_statuscall_sid",call_sid,call_status)
     if not call_sid:
         raise HTTPException(status_code=400, detail="Missing CallSid")
 
@@ -41,7 +58,9 @@ async def twilio_status_webhook(request: Request):
         "to": to_number,
         "last_updated": datetime.now(timezone.utc)
     }
-
+    candidate_id = call_doc['candidate_id']
+    campaign_id = call_doc['campaign_id']
+    print("candidate_idcampaign_id",candidate_id,campaign_id)
     # Add event to events array
     db.call_logs.update_one(
         {"call_sid": call_sid},
@@ -55,12 +74,11 @@ async def twilio_status_webhook(request: Request):
             }
         }
     )
-
     # Handle call completion
     if call_status in ["completed", "busy", "no-answer", "failed", "canceled"]:
         # Determine final status
         final_status = "completed" if call_status == "completed" else "failed"
-
+        
         # Update call with final status
         db.call_logs.update_one(
             {"call_sid": call_sid},
@@ -70,14 +88,9 @@ async def twilio_status_webhook(request: Request):
                 "twilio_final_status": call_status
             }}
         )
-
-        # Get project_id for campaign completion check
         project_id = call_doc.get("project_id")
-        if project_id:
-            # Trigger campaign completion check asynchronously
-            check_campaign_completion.delay(project_id)
-            logger.info(f"[WEBHOOK] Triggered campaign completion check for project {project_id}")
-
+        process_next_candidate_call(campaign_id, candidate_id,project_id)
+        # Get project_id for campaign completion check
     logger.info(f"[WEBHOOK] Updated call {call_sid}: {call_status}")
     return {"message": "Call status updated", "status": call_status}
 

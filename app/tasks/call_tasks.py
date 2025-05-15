@@ -46,16 +46,18 @@ celery_app.conf.update(
 
 @celery_app.task(bind=True, max_retries=2)
 def make_call(self, call_doc):
-
     try:
+        print("candidate_id in clery234",call_doc)
         # Handle both string IDs and ObjectId instances
         call_id = call_doc.get('_id')
+        print("call_id567777",call_id)
         if isinstance(call_id, str):
             call_id = ObjectId(call_id)
 
         candidate_name = call_doc.get('candidate_name', 'Unknown')
         phone_number = call_doc.get('phone_number')
-
+        candidate_id=call_doc.get('candidate_id')
+        print("candidate_id in clery",candidate_id,candidate_name,phone_number)
         if not phone_number:
             raise ValueError(f"No phone number found for call {call_id}")
 
@@ -64,7 +66,7 @@ def make_call(self, call_doc):
         # Update call status
         db = get_db()
         db.call_logs.update_one(
-            {"_id": call_id},
+            {"candidate_id": candidate_id},
             {"$set": {
                 "status": "in_progress",
                 "started_at": datetime.now(timezone.utc),
@@ -119,13 +121,6 @@ def make_call(self, call_doc):
             logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
 
         raise
-
-
-
-
-
-
-
 
 
 @celery_app.task(bind=True)
@@ -184,7 +179,8 @@ def schedule_callback(self, call_doc, callback_time_iso):
 @celery_app.task
 def start_campaign(project_id):
     """
-    Start a campaign by queuing all calls sequentially
+    Start a campaign by queuing only the first call
+    Subsequent calls will be triggered by webhook upon completion
     """
     try:
         db = get_db()
@@ -196,39 +192,45 @@ def start_campaign(project_id):
             project_object_id = project_id
             project_id = str(project_id)
 
-        # Get all scheduled/queued calls for this project
-        calls = list(db.call_logs.find({
+        # Get campaign_id from project
+        project = db.projects.find_one({"_id": project_object_id})
+        if not project:
+            logger.error(f"Project {project_id} not found")
+            return {"status": "error", "message": "Project not found"}
+            
+        campaign_id = project.get("campaign_id")
+        if not campaign_id:
+            logger.error(f"No campaign_id found for project {project_id}")
+            return {"status": "error", "message": "No campaign_id found"}
+
+        # Get only the FIRST call that's scheduled/queued
+        first_call = db.call_logs.find_one({
             "project_id": project_id,
+            "campaign_id": campaign_id,
             "status": {"$in": ["scheduled", "queued"]},
             "$or": [
                 {"attempt_count": {"$exists": False}},
                 {"attempt_count": {"$lt": 1}}
             ]
-        }).sort("created_at", 1))
+        }, sort=[("created_at", 1)])
 
-        logger.info(f"[CELERY] Starting campaign {project_id} with {len(calls)} calls")
-
-        if not calls:
-            logger.warning(f"[CELERY] No calls found for campaign {project_id}")
+        if not first_call:
+            logger.warning(f"[CELERY] No calls found for campaign {campaign_id}")
             return {"status": "no_calls", "calls_queued": 0}
 
-        # Queue all calls - Celery will process them one by one!
-        task_ids = []
-        for call_data in calls:
-            # Update status to queued
-            db.call_logs.update_one(
-                {"_id": call_data["_id"]},
-                {"$set": {
-                    "status": "queued",
-                    "attempt_count": 0,
-                    "campaign_started_at": datetime.now(timezone.utc)
-                }}
-            )
+        # Update status to queued (only for this first call)
+        db.call_logs.update_one(
+            {"_id": first_call["_id"]},
+            {"$set": {
+                "status": "queued",
+                "attempt_count": 0,
+                "campaign_started_at": datetime.now(timezone.utc)
+            }}
+        )
 
-            # Submit task
-            task = make_call.delay(call_data)
-            task_ids.append(task.id)
-            logger.info(f"[CELERY] Queued call {call_data['_id']} with task {task.id}")
+        # Submit only this first task
+        task = make_call.delay(first_call)
+        logger.info(f"[CELERY] Queued initial call {first_call['_id']} with task {task.id}")
 
         # Update project status
         db.projects.update_one(
@@ -236,13 +238,21 @@ def start_campaign(project_id):
             {"$set": {
                 "status": "in_progress",
                 "campaign_started_at": datetime.now(timezone.utc),
-                "total_calls_queued": len(calls),
-                "celery_task_ids": task_ids
+                "total_calls_queued": db.call_logs.count_documents({
+                    "project_id": project_id,
+                    "status": {"$in": ["scheduled", "queued"]}
+                }),
+                "celery_task_ids": [task.id]  # Only store first task ID
             }}
         )
 
-        logger.info(f"[CELERY] Campaign {project_id} started successfully")
-        return {"status": "success", "calls_queued": len(calls), "task_ids": task_ids}
+        logger.info(f"[CELERY] Campaign {campaign_id} started successfully")
+        return {
+            "status": "success",
+            "calls_queued": 1,  # Only queued the first call
+            "task_id": task.id,
+            "campaign_id": campaign_id
+        }
 
     except Exception as e:
         logger.error(f"[CELERY] Failed to start campaign {project_id}: {str(e)}")
@@ -262,7 +272,6 @@ def start_campaign(project_id):
             logger.error(f"[CELERY] Failed to update project status: {str(db_error)}")
 
         raise
-
 
 @celery_app.task
 def check_campaign_completion(project_id):

@@ -33,6 +33,7 @@ def start_campaign_endpoint(
     db = get_db()
 
     project = db["projects"].find_one({"_id": ObjectId(project_id)})
+    print("project112234545",project)
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
@@ -53,11 +54,12 @@ def start_campaign_endpoint(
     call_docs_created = 0
     for candidate in candidates:
         # Check if call already exists for this candidate in this project
+        can_id=str(candidate["_id"])
         existing_call = db.call_logs.find_one({
             "candidate_id": str(candidate["_id"]),
             "project_id": str(project["_id"])
         })
-
+        print("candidate_id",can_id)
         if existing_call:
             # Update existing call instead of creating new one
             db.call_logs.update_one(
@@ -70,7 +72,7 @@ def start_campaign_endpoint(
                     # Reset attempt count for retry
                     "attempt_count": 0
                 }}
-            )
+            )        
         else:
             # Create new call document
             call_doc = {
@@ -87,8 +89,9 @@ def start_campaign_endpoint(
                 "candidate_name": candidate["name"],
                 "attempt_count": 0
             }
+            print("call_doc123333",call_doc)
             db.call_logs.insert_one(call_doc)
-
+        print("existing_call",existing_call)
         call_docs_created += 1
 
     # Update the project status
