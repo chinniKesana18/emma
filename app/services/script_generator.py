@@ -3,6 +3,7 @@ from jinja2 import Template
 def generate_script_text(candidate: dict, job: dict, template_str: str) -> str:
     template = Template(template_str)
     return template.render(
+        candidate_id=candidate["_id"],
         candidate_name=candidate["name"],
         candidate_email=candidate["email"],
         candidate_qualification=candidate.get("qualification", "Not provided"),

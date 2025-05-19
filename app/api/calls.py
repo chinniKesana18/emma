@@ -20,6 +20,7 @@ router = APIRouter()
 def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)):
     db = get_db()
     candidate = db["candidates"].find_one({"_id": ObjectId(candidate_id)})
+    print("candidate23",candidate)
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
 
@@ -27,8 +28,8 @@ def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    project = db["projects"].find_one({"job_id": str(candidate["job_id"])})
-
+    project = db["projects"].find_one({"job_id": ObjectId(candidate["job_id"])})
+    print("project123",project)
     call_doc = {
         "_id": ObjectId(),
         "candidate_id": str(candidate["_id"]),

@@ -1,12 +1,17 @@
 # app/api/tools.py
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends,Request
 from app.db.client import get_db
 from app.core.logger import logger
-from datetime import datetime, timezone
+from datetime import datetime, timezone,timedelta
 
 from app.models.schemas import TranscriptPayload
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
+import os
+import requests
+from dotenv import load_dotenv
+load_dotenv()
 
+ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
 
 router = APIRouter()
 
@@ -54,6 +59,30 @@ async def reschedule_call(payload: dict):
     logger.info(f"Call Rescheduled for Ultravox Call ID: {ultravox_call_id}")
     return {"message": "Call rescheduled successfully", "ultravox_call_id": ultravox_call_id}
 
+@router.post("/calls/schedule-callback")
+def schedule_callback(payload: dict,db=Depends(get_db)):
+    logger.info(f"Save Summary Function called with Payload of: {payload}")
+    schedule_time = payload.get("schedule_time", "").lower()
+    print("schedule_time",schedule_time)
+    if "today" in schedule_time:
+        time_str = schedule_time.replace("today", "").strip()
+        today = datetime.now().strftime("%Y-%m-%d")
+        full_dt = f"{today} {time_str}"
+        print("full_dt",full_dt)
+        payload["schedule_time"] = full_dt
+
+    elif "tomorrow" in schedule_time:
+        time_str = schedule_time.replace("tomorrow", "").strip()
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        full_dt = f"{tomorrow} {time_str}"
+        print("full_dt",full_dt)
+        payload["schedule_time"] = full_dt
+
+    try:
+        result = db.schedule_callbacks.insert_one(payload)
+        logger.info(f"Inserted document with id: {result.inserted_id}")
+    except Exception as e:
+        logger.error(f"Error inserting into DB: {e}")
 
 @router.post("/calls/save_summary")
 async def save_summary(payload: dict):
@@ -80,6 +109,56 @@ async def save_summary(payload: dict):
 
     logger.info(f"Summary saved for Ultravox Call ID: {ultravox_call_id}")
     return {"message": "Summary saved", "ultravox_call_id": ultravox_call_id}
+
+
+#which is a webhook registered with ultravox so ultravox hits this everytime whenever call is ended
+@router.post("/calls/transcriptions")
+async def call_end_webhook(request: Request, db=Depends(get_db)):
+    """Webhook endpoint triggered when a call ends."""
+    data = await request.json()
+    print("data",data)
+    call_data = data.get("call", {}) 
+    call_id = call_data["callId"]
+    print("call_id",call_id)
+    if not call_id:
+        print("Error: Missing callId in payload")  # Debugging print
+        return {"message": "Invalid payload", "data_received": data}
+    
+     # **Prevent duplicate entries**
+    existing_call = db.call_transcripts.find_one({"callId": call_id})
+    if existing_call:
+        print(f"Duplicate Webhook: Call ID {call_id} already exists. Skipping insert.")
+        return {"message": "Duplicate callId, skipping insert"}
+
+    url = f"https://api.ultravox.ai/api/calls/{call_id}/messages"
+    headers = {"X-API-Key": ULTRAVOX_API_KEY}
+
+    response = requests.get(url, headers=headers)
+    if response.status_code == 200:
+        messages_data = response.json()
+        print("messages_data",messages_data)
+        messages = [
+            f"Role: {msg['role']}\nText: {msg.get("text", "")}\nCall Stage Index: {msg['callStageMessageIndex']}\n\n"
+            for msg in messages_data.get("results", [])
+        ]
+
+        # Insert into MongoDB as a single document
+        call_record = {
+            # "userEmail": user_email,
+            "callId": call_id,
+            "messages": messages
+        }
+        print("call_record",call_record)
+        # db.call_transcripts.insert_one(call_record)
+        try:
+            db.call_transcripts.insert_one(call_record)
+            print("Inserted into DB successfully")
+        except Exception as e:
+            print("MongoDB Insert Error:", str(e))
+
+        return {"message": f"Messages stored for call {call_id}"}
+    
+    return {"message": f"Failed to fetch messages for {call_id}", "status_code": response.status_code}
 
 # app/api/calls.py  (same file as /schedule_interview & friends)
 

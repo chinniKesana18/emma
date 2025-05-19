@@ -47,23 +47,32 @@ def get_ultravox_config(prompt: str) -> dict:
                     ],
                     "dynamicParameters": [
                         {
-                            "name": "callback_date",
+                            "name": "candidate_id",
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "Date for callback in YYYY-MM-DD format. If candidate says 'today' use today's date, if 'tomorrow' use tomorrow's date."
+                                "description": "candidates's id for the getting candidate data"
                             },
                             "required": True
                         },
                         {
-                            "name": "callback_time",
+                            "name": "schedule_time",
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "Time for callback in HH:MM format (24-hour). Convert from 12-hour if needed. E.g., '2 PM' becomes '14:00'."
+                                "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' use today's date along with time in YYYY-MM-DD HH:MM format, if 'tomorrow' use tomorrow's date along with time in YYYY-MM-DD HH:MM format."
                             },
                             "required": True
-                        }
+                        },
+                        # {
+                        #     "name": "callback_time",
+                        #     "location": "PARAMETER_LOCATION_BODY",
+                        #     "schema": {
+                        #         "type": "string",
+                        #         "description": "Time for callback in HH:MM format (24-hour). Convert from 12-hour if needed. E.g., '2 PM' becomes '14:00'."
+                        #     },
+                        #     "required": True
+                        # }
                     ],
                     "http": {
                         "baseUrlPattern": f"{NGROK_URL}/calls/schedule-callback",
