@@ -122,7 +122,6 @@ def validate_and_refine_number(phone_number):
     else:
         raise ValueError("Invalid phone number. Please provide a valid 10-digit number or one starting with '+91'.")
 
-
 @router.get("/candidates/{candidate_id}")
 async def get_candidate(candidate_id: str, db=Depends(get_db)):
     try:
@@ -144,7 +143,7 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     # Fetch call logs with call_summary for this candidate
     call_logs = list(db.call_logs.find(
         {"candidate_id": candidate_id},
-        {"call_summary": 1, "call_outcome": 1, "call_duration": 1,"recording_url":1, "created_at": 1, "ultravox_call_id": 1, "_id": 1}
+        {"call_summary": 1, "call_outcome": 1, "call_duration": 1, "recording_url": 1, "created_at": 1, "ultravox_call_id": 1, "_id": 1}
     ))
 
     # Convert ObjectId to string for each call log
@@ -156,24 +155,31 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     # Add call logs to candidate data
     candidate_data["call_logs"] = call_logs
 
-    # For each call log, fetch the corresponding call report (exclude specified fields)
-    call_reports = []
-    for call_log in call_logs:
-        call_id = call_log["_id"]
-        report = db.call_reports.find_one(
-            {"call_id": call_id},
-            {
-                "_id": 0,  # Exclude _id
-                "call_id": 0,  # Exclude call_id
-                "ultravox_call_id": 0,  # Exclude ultravox_call_id
-                "generated_at": 0  # Exclude generated_at
-            }
-        )
+    # Fetch call reports and convert to list
+    call_reports = list(db.call_reports.find(
+        {"candidate_id": candidate_id},
+        {
+            "_id": 0,
+            "ultravox_call_id": 1,
+            "interest_level": 1,
+            "education_background": 1,
+            "professional_experience": 1,
+            "years_experience": 1,
+            "expected_ctc": 1,
+            "current_ctc": 1,
+            "shift_willingness": 1,
+            "work_preference": 1,
+            "avg_communication_score": 1,
+            "score_justification": 1,
+            "emma_suggestion": 1,
+            "generated_at":1
+        }
+    ))
 
-        if report:
-            # Add call_id reference to link report with log
-            report["related_call_id"] = call_id
-            call_reports.append(report)
+    # Convert any ObjectId or datetime fields in call reports
+    for report in call_reports:
+        if "generated_at" in report and isinstance(report["generated_at"], datetime):
+            report["generated_at"] = report["generated_at"].isoformat()
 
     # Add call reports to candidate data
     candidate_data["call_reports"] = call_reports

@@ -14,6 +14,7 @@ from app.services.exceptions import (
     ReportGenerationException
 )
 from app.utils.report_helpers import log_collection_stats, validate_ultravox_call_id
+from app.services.reports_generator import *
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
@@ -333,3 +334,26 @@ def get_report_statistics(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to generate statistics: {str(e)}"
         )
+    
+
+
+#srinivas return endpoints
+#create the reports by user using call ids
+@router.post("/calls/generate-report")
+async def generate_report_endpoint(call_id: str,db=Depends(get_db)):
+    """Endpoint to manually trigger report generation."""
+    try:
+    
+        report = await generate_report_from_transcript(call_id,db)
+        if report:
+            return {"status": "success", "report": report}
+        else:
+            return {"status": "failed", "message": "Could not generate report"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+#Get reports by users candidate id
+@router.get("/calls/{candidate_id}")
+def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
+    reports = list(db.call_reports.find({"candidate_id": candidate_id}, {"_id": 0}))
+    return reports

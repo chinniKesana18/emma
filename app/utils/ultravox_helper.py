@@ -60,7 +60,7 @@ def get_ultravox_config(prompt: str) -> dict:
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' use today's date along with time in YYYY-MM-DD HH:MM format, if 'tomorrow' use tomorrow's date along with time in YYYY-MM-DD HH:MM format."
+                                "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' then send 'today' along with time in 'today' HH:MM format, if 'tomorrow'then send 'tomorrow'along with time in 'tomorrow' HH:MM format."
                             },
                             "required": True
                         },

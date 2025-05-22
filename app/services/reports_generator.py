@@ -1,83 +1,111 @@
-from typing import List, Optional
+
+from datetime import datetime,timezone
 import openai
-from bson import ObjectId
-from app.models.report_model import CandidateReport
+import ast 
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
-# ---------------------------------------------------------------------------
-# LLM prompt + function spec
-# ---------------------------------------------------------------------------
-SYSTEM_PROMPT = (
-    "You are an expert recruitment assistant. "
-    "Given the transcript of a prescreening phone call, extract a JSON report "
-    "with the keys defined in the schema you will receive. If information is "
-    "missing, output null or an empty string. Use short phrases for values, "
-    "not full sentences. You must follow the JSON schema exactly."
-)
+openai.api_key =os.getenv("OPENAI_API_KEY")
 
-REPORT_FUNC = {
-    "name": "generate_candidate_report",
-    "description": "Creates a structured prescreening report from the transcript.",
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "interest_level": {"type": "string"},
-            "education_background": {"type": ["string", "null"]},
-            "professional_experience": {"type": "string"},
-            "years_experience": {"type": ["number", "null"]},
-            "current_ctc_lpa": {"type": ["number", "null"]},
-            "expected_ctc_lpa": {"type": ["number", "null"]},
-            "shift_willingness": {"type": ["string", "null"]},
-            "work_preference": {"type": ["string", "null"]},
-            "avg_communication_score": {"type": "number"},
-            "score_justification": {"type": "string"},
-        },
-        "required": [
-            "interest_level",
-            "professional_experience",
-            "avg_communication_score",
-            "score_justification",
-        ],
-    },
-}
+async def extract_info_from_conversation(conversation_text):
+    prompt = f"""
+        Given the following candidate-recruiter conversation, extract a structured JSON object in the following dictionary format (no strings surrounding the dictionary):
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
+        {{
+            "interest_level": "string", 
+            "education_background": "string",
+            "professional_experience": "string",
+            "years_experience": number,
+            "expected_ctc": "number LPA",   # e.g., "8 LPA"
+            "current_ctc": "number LPA",    # e.g., "7 LPA"
+            "shift_willingness": "string",
+            "work_preference": "string",
+            "avg_communication_score": float,  # Score between 0.0 to 5.0
+            "score_justification": "string",
+            "emma_suggestion": {{
+                "fit_decision": "Fit for Role" or "Not Fit for Role",
+                "reasoning": [
+                    "bullet point 1",
+                    "bullet point 2",
+                    "bullet point 3"
+                ],
+            ]
+            }}
+        }}
 
-def _fetch_user_segments(call_id: ObjectId, db):
-    """Return text of user/candidate utterances ordered by ordinal."""
-    cursor = db.call_transcripts.find(
-        {"call_id": call_id, "role": {"$in": ["user", "candidate"]}},
-        sort=[("ordinal", 1)],
-        projection={"text": 1},
-    )
-    return [seg["text"] for seg in cursor]
+        Requirements:
+        - Return **only** a valid Python dictionary (no string-wrapped JSON).
+        - Make sure that interest field will be interested or not interested.
+        - Ensure all keys are unique and values are deduplicated.
+        - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
+        - `avg_communication_score` must be a float value between 0.0 and 5.0.
+        - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
+        - Provide a proper justification in `score_justification`.
+        - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role ✅" and "Not Fit for Role ❌" and give reasons for the choosen one in the reasoning field.
+        - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
+
+        Conversation:
+        {conversation_text}
+        """
 
 
-def _generate_report(segments: List[str]) -> CandidateReport:
-    """Generate structured report via OpenAI function calling."""
-    transcript_text = "\n".join(segments)
-
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": transcript_text},
-    ]
-
-    response = openai.chat.completions.create(
+    response = openai.ChatCompletion.create(
         model="gpt-4o-mini",
-        messages=messages,
-        tools=[{"type": "function", "function": REPORT_FUNC}],
-        tool_choice={"type": "function", "function": {"name": REPORT_FUNC["name"]}},
-        temperature=0.2,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.2
     )
+    return response['choices'][0]['message']['content']
 
-    tool_call = response.choices[0].message.tool_calls[0]
-    report_dict = tool_call.function.arguments
-    return CandidateReport(**report_dict)
+async def format_conversation(messages: list) -> str:
+    """Format the conversation with speaker labels"""
+    formatted = []
+    for msg in messages:
+        if "MESSAGE_ROLE_USER" in msg:
+            text = msg.split("Text: ")[1].split("\nCall Stage Index:")[0].strip()
+            formatted.append(f"Candidate: {text}")
+        elif "MESSAGE_ROLE_AGENT" in msg:
+            text = msg.split("Text: ")[1].split("\nCall Stage Index:")[0].strip()
+            formatted.append(f"Recruiter: {text}")
+    return "\n".join(formatted)
 
+async def generate_report_from_transcript(call_id: str,db):
+    """Generate and store report for a call"""
+    transcript = db.call_transcripts.find_one({"ultravox_call_id": call_id})
+    if not transcript:
+        raise ValueError(f"No transcript found for callId: {call_id}")
+    candidate_id = transcript.get("candidate_id")
+    if not candidate_id:
+        raise ValueError(f"No candidate_id in transcript for callId: {call_id}")
+    conversation = await format_conversation(transcript["messages"])
+    print("conversation",conversation)
+    report=await extract_info_from_conversation(conversation)
 
+    # 1. First check if report is a string if string it converts to dictionary
+    if isinstance(report, str):
+        try:
+            report_dict = ast.literal_eval(report)
+        except (ValueError, SyntaxError) as e:
+            print(f"Error converting report string to dictionary: {e}")
+            report_dict = {} 
+    else:
+        report_dict = report
+    print("Converted report dictionary:", report_dict,type(report_dict))
+    data = db.call_reports.insert_one({
+        "ultravox_id": call_id,
+        "candidate_id": candidate_id,
+        "interest_level": report_dict.get("interest_level"),
+        "education_background": report_dict.get("education_background"),
+        "professional_experience": report_dict.get("professional_experience"),
+        "years_experience": report_dict.get("years_experience"),
+        "expected_ctc": report_dict.get("expected_ctc"),
+        "current_ctc": report_dict.get("current_ctc"),
+        "shift_willingness": report_dict.get("shift_willingness"),
+        "work_preference": report_dict.get("work_preference"),
+        "avg_communication_score": report_dict.get("avg_communication_score"),
+        "score_justification": report_dict.get("score_justification"),
+        "emma_suggestion":report_dict.get("emma_suggestion"),
+        "generated_at": datetime.now(timezone.utc), 
+    })
+    return report_dict
 
-def _find_call_id_by_uuid(uuid: str, db) -> Optional[ObjectId]:
-    """Fallback lookup: search call_transcripts if call_logs row is missing."""
-    doc = db.call_transcripts.find_one({"ultravox_call_id": uuid}, {"call_id": 1})
-    return doc["call_id"] if doc else None
