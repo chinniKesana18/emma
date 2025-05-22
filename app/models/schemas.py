@@ -91,7 +91,7 @@ class ProjectDetailResponse(BaseModel):
 class JobDescription(BaseModel):
     job_title: str
     job_description: str
-    roles_and_responsibilities: str
+    roles_and_responsibilities: Optional[str] = None
     experience_required: str
     skills_required: str
     qualification_required: Optional[str] = None
