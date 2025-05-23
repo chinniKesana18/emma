@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from typing import Optional
-
+from bson import ObjectId
 from app.core.logger import logger
 from app.core.security import get_current_user
 from app.db.client import get_db
@@ -338,13 +338,30 @@ def get_report_statistics(
 
 
 #srinivas return endpoints
+
+def convert_objectid_to_str(document):
+    if isinstance(document, dict):
+        for key, value in document.items():
+            if isinstance(value, ObjectId):
+                document[key] = str(value)
+            elif isinstance(value, dict):
+                document[key] = convert_objectid_to_str(value)
+    return document
 #create the reports by user using call ids
 @router.post("/calls/generate-report")
 async def generate_report_endpoint(call_id: str,db=Depends(get_db)):
     """Endpoint to manually trigger report generation."""
     try:
-    
-        report = await generate_report_from_transcript(call_id,db)
+        existing_report = db.call_reports.find_one({"ultravox_id": call_id})
+        print("existing_report",existing_report)
+        doc = convert_objectid_to_str(existing_report)
+        if doc:
+            return {
+                "status": "success",
+                "report": doc
+            }
+        # Step 2: Generate report if it does not exist
+        report = await generate_report_from_transcript(call_id, db)
         if report:
             return {"status": "success", "report": report}
         else:

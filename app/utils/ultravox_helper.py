@@ -97,7 +97,7 @@ def get_ultravox_config(prompt: str) -> dict:
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "A 2-3 sentence summary of the conversation."
+                                "description": "A full summary of the conversation."
                             },
                             "required": True
                         }

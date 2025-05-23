@@ -126,7 +126,7 @@ async def call_end_webhook(request: Request, db=Depends(get_db)):
         print("Error: Missing callId in payload") 
         return {"message": "Invalid payload", "data_received": data}
     
-    existing_call = db.call_transcripts.find_one({"callId": call_id})
+    existing_call = db.call_transcripts.find_one({"ultravox_call_id": call_id})
     if existing_call:
         print(f"Duplicate Webhook: Call ID {call_id} already exists. Skipping insert.")
         return {"message": "Duplicate callId, skipping insert"}
@@ -164,8 +164,7 @@ async def call_end_webhook(request: Request, db=Depends(get_db)):
         "ultravox_call_id": call_id,
         "candidate_id": candidate_id,  # From call_logs
         "messages": messages,
-        "report_generated": False,
-        "created_at": datetime.utcnow()
+        "created_at": datetime.now(timezone.utc)
     }
     
     try:
@@ -176,9 +175,14 @@ async def call_end_webhook(request: Request, db=Depends(get_db)):
         
         # STEP 5: Generate and store report
         try:
+            # for checking user reschedule the call back
+            schedules=db.schedule_callbacks.find_one({"call_id": call_id})
+            if schedules:
+                print(f"user rescheduled the call so it does not provide report for {call_id}")
+                return {"message": "No report for reschedule calls"}
             report = await generate_report_from_transcript(call_id,db)
             if isinstance(report, str):
-                report = json.loads(report)  # Convert string to dict
+                report = json.loads(report) 
 
             print("Successfully generated report:")
             print(json.dumps(report, indent=2)) 
