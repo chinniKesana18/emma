@@ -23,7 +23,7 @@ router = APIRouter(
 
 
 @router.post("/{project_id}/start-campaign")
-def start_campaign_endpoint(
+async def start_campaign_endpoint(
         project_id: str,
         current_user: dict = Depends(get_current_user)
 ):

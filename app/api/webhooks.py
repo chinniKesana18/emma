@@ -22,7 +22,7 @@ def process_next_candidate_call(campaign_id, completed_candidate_id,project_id):
     }, sort=[('created_at', 1)])
      
     if next_call:
-        time.sleep(10)
+        time.sleep(20)
         make_call.delay(next_call)
     else:
         # If no more calls are pending, trigger completion
@@ -46,6 +46,7 @@ async def twilio_status_webhook(request: Request):
 
     # Find the call document
     call_doc = db.call_logs.find_one({"call_sid": call_sid})
+    print("call_doc",call_doc)
     if not call_doc:
         logger.warning(f"[WEBHOOK] Call with SID {call_sid} not found in database")
         return {"message": "Call not found", "status": call_status}
@@ -59,8 +60,8 @@ async def twilio_status_webhook(request: Request):
         "last_updated": datetime.now(timezone.utc)
     }
     candidate_id = call_doc['candidate_id']
-    campaign_id = call_doc['campaign_id']
-    print("candidate_idcampaign_id",candidate_id,campaign_id)
+    campaign_id=call_doc['campaign_id']
+    print("candidate_idcampaign_id",candidate_id)
     # Add event to events array
     db.call_logs.update_one(
         {"call_sid": call_sid},
@@ -95,13 +96,13 @@ async def twilio_status_webhook(request: Request):
     return {"message": "Call status updated", "status": call_status}
 
 
-
-@router.post("/recording")
+@router.post("/exotel/recording")
 async def twilio_recording_webhook(request: Request):
     """
     Handle Twilio recording webhook
     """
     form = await request.form()
+    print("form data of recording555",form)
     call_sid = form.get("CallSid")
     recording_url = form.get("RecordingUrl")
 
@@ -124,6 +125,65 @@ async def twilio_recording_webhook(request: Request):
 
     return {"message": "Recording saved", "url": recording_url + ".mp3"}
 
+
+
+@router.post("/exotel/status")
+async def twilio_status_webhook(request: Request, background_tasks: BackgroundTasks):
+    form = await request.form()
+    print(f"Exotel Webhook Form: {form}")
+    exotel_call_sid = form.get('CallSid')
+    exotel_status = form.get('Status')  # initiated, ringing, answered, completed
+    # exotel_recording = form.get('RecordingUrl')
+    
+    # if not exotel_recording or exotel_recording is None:
+    #             print("Warning: RecordingUrl is None or not included in callback")
+    if not exotel_call_sid:
+        raise HTTPException(status_code=400, detail="Missing CallSid")
+ 
+    db = get_db()
+    # Find the call document
+    call_doc = db.call_logs.find_one({"call_sid": exotel_call_sid})
+    print("call_doc",call_doc)
+    if not call_doc:
+        logger.warning(f"[WEBHOOK] Call with SID {exotel_call_sid} not found in database")
+        return {"message": "Call not found", "status": exotel_status}
+    candidate_id = call_doc.get('candidate_id')
+    campaign_id = call_doc.get('campaign_id')  
+    project_id = call_doc.get('project_id')
+    print("candidate_idcampaign_id",candidate_id)
+    db.call_logs.update_one(
+        {"call_sid": exotel_call_sid},
+        {
+            "$set": {
+                "call_status": exotel_status,
+                "completed_at": datetime.now(timezone.utc),
+                # "recording_url": exotel_recording,
+            },
+            "$push": {
+                "events": {
+                    "event_type": exotel_status,
+                    "timestamp": datetime.now(timezone.utc)
+                }
+            }
+        }
+    )
+    if exotel_status in ["completed", "busy", "no-answer", "failed"]:
+        # Determine final status
+        final_status = "completed" if exotel_status == "completed" else "failed"
+        
+        # Update call with final status
+        db.call_logs.update_one(
+            {"call_sid": exotel_call_sid},
+            {"$set": {
+                "status": final_status,
+                "ended_at": datetime.now(timezone.utc)
+            }}
+        )
+        if campaign_id:
+            process_next_candidate_call(campaign_id, candidate_id,project_id)
+    logger.info(f"Exotel Status Webhook received for Call SID: {exotel_call_sid} | Event: { exotel_status}")
+    return {"message": "Call Status updated"}
+ 
 
 # Add this to your existing app/api/webhooks.py after your current webhook
 
@@ -254,3 +314,6 @@ async def twilio_recording_webhook(request: Request):
 #     }, sort=[("created_at", 1)])
 #
 #     return next_call
+
+
+

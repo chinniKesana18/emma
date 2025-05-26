@@ -1,12 +1,16 @@
 # app/api/tools.py
-from fastapi import APIRouter, HTTPException, Depends,Request
+from fastapi import APIRouter, HTTPException, Depends,Request,Query
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
+from pydantic import BaseModel
 
 from app.models.schemas import TranscriptPayload
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
 from app.services.reports_generator import *
+from bson import ObjectId
+from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
+from app.services.script_generator import generate_script_text
 import os
 import json
 import requests
@@ -199,6 +203,98 @@ async def call_end_webhook(request: Request, db=Depends(get_db)):
         print(f"Database error: {str(e)}")
         raise HTTPException(status_code=500, detail="Database operation failed")
 
-   
+
+class CallResponse(BaseModel):
+    url: str | None = None
+    error: str | None = None
+    status_code: int | None = None
+    details: str | None = None
+
+@router.get("/connect-call")
+async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
+    # data=await req.json()
+    db = get_db()
+    print("ProjectID12333",CustomField,type(CustomField))
+    print(f"CallSid: {CallSid}")
+
+    # Step 1: Fetch candidate, job, and project
+    candidate = db.candidates.find_one({"_id": ObjectId(CustomField)})
+    job = db.jobs.find_one({"_id": ObjectId(candidate['job_id'])})
+    project = db.projects.find_one({"_id": ObjectId(candidate['project_id'])})
+    if not candidate or not job or not project:
+        logger.error("Invalid candidate, job, or project ID")
+        mark_call_failed(candidate["_id"], "Missing required data")
+        return False
+    
+    # Step 2: Fetch the associated script template from the project
+    template_id = project.get("template_id")
+    if not template_id:
+        logger.error("No template_id found in project")
+        mark_call_failed(candidate["_id"], "No template found")
+        return False
+
+    template_doc = db.templates.find_one({"_id": ObjectId(template_id)})
+    if not template_doc:
+        logger.error(f"Template with ID {template_id} not found")
+        mark_call_failed(candidate["_id"], "Template not found")
+        return False
+
+    # Step 3: Render the prompt from template + data
+    template_str = template_doc["template"]
+    prompt = generate_script_text(candidate,job,template_str)
+    logger.info(f"Generated script prompt for {candidate['name']}")
+    # print("prompt12344455",prompt)
+    # Step 4: Create config
+    ultravox_config = get_ultravox_config(prompt)
+    logger.info(f"Creating Ultravox call with payload: {ultravox_config}")
+    
+    response = create_ultravox_call(ultravox_config)
+    logger.info(f"Response from Ultravox is: {response}")
+    
+    if response is None:
+        logger.error("Ultravox failed to create call")
+        mark_call_failed(candidate["_id"], "Ultravox API failure")
+        return False
+
+    join_url = response.get('joinUrl')
+    ultravox_call_id = response.get('callId')
+
+    logger.info(f"JoinURL is: {join_url}")
+    logger.info(f"Call_Handler Ultravox ID: {ultravox_call_id}")
+
+    if not join_url:
+        logger.error("Error: Failed to create Ultravox call")
+        mark_call_failed(candidate["_id"], "No join URL")
+        return False
+ 
+    ultravox_call_id = response.get('callId')
+    print("ultravox_call_id",ultravox_call_id)
+    result = db.call_logs.update_one(
+        {"call_sid": CallSid},
+        {"$set": {"ultravox_call_id": ultravox_call_id}}
+    )
+    join_url = response.get("joinUrl")
+    if not join_url:
+        raise HTTPException(status_code=500, detail="joinUrl not found in response")
+ 
+    return CallResponse(url=join_url)
+
+
+
+def mark_call_failed(call_id, reason="Unknown error"):
+    """Mark a call as failed in the database"""
+    db = get_db()
+
+    db.call_logs.update_one(
+        {"_id": call_id},
+        {"$set": {
+            "status": "failed",
+            "failure_reason": reason,
+            "failed_at": datetime.datetime.now(timezone.utc)
+        }}
+    )
+
+    logger.error(f"Call {call_id} marked as failed: {reason}")
+ 
     
 

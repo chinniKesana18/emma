@@ -31,17 +31,22 @@ def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)
     project = db["projects"].find_one({"job_id": ObjectId(candidate["job_id"])})
     print("project123",project)
     call_doc = {
-        "_id": ObjectId(),
         "candidate_id": str(candidate["_id"]),
         "job_id": str(candidate["job_id"]),
         "project_id": str(project["_id"]) if project else None,
-        "status": "scheduled",
+        "status": "Initiated",
         "created_by": current_user["email"],
         "scheduled_at": datetime.now(timezone.utc),
         "created_at": datetime.now(timezone.utc),
         "phone_number": candidate["phone_number"]
     }
 
+    # Insert the call_doc into the call_logs collection
+    result = db.call_logs.insert_one(call_doc)
+    
+    # Add the inserted ID to the call_doc so it can be used or returned if needed
+    call_doc["_id"] = result.inserted_id
+    print("call_doc",call_doc)
     trigger_call(call_doc)
     return {"message": "Call started", "call_id": str(call_doc["_id"])}
 
