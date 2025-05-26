@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from bson import ObjectId
+import bson
 from pydantic import BaseModel
 
 from app.core.logger import logger
@@ -10,7 +11,7 @@ from app.db.client import get_db
 from app.core.security import get_current_user, require_role
 from app.models.schemas import CallbackRequest
 from app.services.call_handler import trigger_call
-from _datetime import datetime, timezone
+from datetime import datetime, timezone
 #from app.utils.call_queue_manager import CallQueueManager
 
 
@@ -31,6 +32,7 @@ def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)
     project = db["projects"].find_one({"job_id": ObjectId(candidate["job_id"])})
     print("project123",project)
     call_doc = {
+        "_id": str(bson.ObjectId()),
         "candidate_id": str(candidate["_id"]),
         "job_id": str(candidate["job_id"]),
         "project_id": str(project["_id"]) if project else None,
@@ -45,7 +47,7 @@ def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)
     result = db.call_logs.insert_one(call_doc)
     
     # Add the inserted ID to the call_doc so it can be used or returned if needed
-    call_doc["_id"] = result.inserted_id
+    # call_doc["_id"] = result.inserted_id
     print("call_doc",call_doc)
     trigger_call(call_doc)
     return {"message": "Call started", "call_id": str(call_doc["_id"])}

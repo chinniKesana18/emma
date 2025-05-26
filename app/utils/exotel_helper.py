@@ -22,7 +22,7 @@ NGROK_URL = os.getenv("NGROK_URL")
 
 
 # Make the POST request to Exotel
-def initiate_exotel_call(phone_number: str,candidate_id:str,call_id):
+def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
     db=get_db()
     data = {
         "From": phone_number,
@@ -61,19 +61,18 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id):
     from_match = re.search(r'From>(.*?)</From>', response_data)
     to_match = re.search(r'<To>(.*?)</To>', response_data)
     duration_match = re.search(r'<Duration>(.*?)</Duration>', response_data)
-    print("call_id33333",call_id)
+    print("call_id33333",call_id,type(call_id))
     call_from = from_match.group(1)
     if duration_match:
         call_duration = duration_match.group(1)
     else:
         call_duration=0
     call_to = to_match.group(1)
-    if isinstance(call_id, ObjectId):
-        call_id = str(call_id)
+    
     try:
-        print("566666",call_sid,call_to,call_from,call_duration)
-        db.call_logs.update_one(
-            {"_id":call_id},
+        print("566666",call_sid,call_to,call_from,call_duration,call_id)
+        result=db.call_logs.update_one(
+            {"_id":str(call_id)},
             {"$set":{
                 "To":call_to,
                 "From":call_from,
@@ -83,6 +82,10 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id):
                 "started_at": datetime.datetime.now(timezone.utc)
             }}
         )
+        if result.matched_count > 0:
+            print("✅ Call log updated successfully.")
+        else:
+            print("⚠️ No document found with the given _id.")
     except Exception as e:
         print(f"error is {e}")
     
