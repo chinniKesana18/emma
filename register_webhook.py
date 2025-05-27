@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 ULTRAVOX_API_KEY = os.getenv('ULTRAVOX_API_KEY')
-WEBHOOK_URL = "https://4403-103-140-18-66.ngrok-free.app/calls/transcriptions"  # Update with your ngrok/public URL
+WEBHOOK_URL = "https://adapted-especially-liger.ngrok-free.app/calls/transcriptions"  # Update with your ngrok/public URL
 
 def register_webhook():
     url = "https://api.ultravox.ai/api/webhooks"
