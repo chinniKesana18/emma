@@ -46,7 +46,7 @@ celery_app.conf.update(
 )
 
 @celery_app.task
-def process_next_candidate_call(campaign_id, completed_candidate_id, project_id,exotel_call_sid):
+def process_next_candidate_call(campaign_id, completed_candidate_id, project_id):
     # Get next candidate in campaign (excluding completed one)
     logger.info(f"Processing next call in campaign {campaign_id}")
     db = get_db()
@@ -406,8 +406,7 @@ __all__ = [
     'start_campaign',
     'check_campaign_completion',
     'cleanup_old_tasks',
-    'get_celery_status',
-    'process_next_candidate_call'
+    'get_celery_status'
 ]
 
 # Log when module loads
