@@ -111,7 +111,8 @@ def get_ultravox_config(prompt: str) -> dict:
 def create_ultravox_call(payload: dict) -> dict:
 
     try:
-        logger.info(f"Creating Ultravox call with payload: {payload}")
+        # logger.info(f"Creating Ultravox call with payload: {payload}")
+        logger.info(f"Creating Ultravox call with payload: in helpers" )
 
         response = requests.post(
             ULTRAVOX_API_URL,
@@ -125,7 +126,7 @@ def create_ultravox_call(payload: dict) -> dict:
         response.raise_for_status()
 
         data = response.json()
-        logger.info(f"Ultravox call created successfully. Response: {data}")
+        logger.info(f"Ultravox call created successfully. Response: data response from ultravox in helpers response")
         return data
 
     except requests.RequestException as e:

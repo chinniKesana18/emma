@@ -2,13 +2,9 @@
 
 from app.db.client import get_db
 from app.core.logger import logger
-from app.utils.twilio_helper import initiate_twilio_call
-from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
-from app.services.script_generator import generate_script_text
 from bson import ObjectId
-import datetime
-from datetime import timezone
 
+from app.utils.helpers import mark_call_failed
 from app.utils.exotel_helper import *
 
 def trigger_call(call_doc: dict):
@@ -51,84 +47,10 @@ def trigger_call(call_doc: dict):
             mark_call_failed(call_doc["_id"], "Twilio API failure")
             return False
 
-        # Step 7: Update call log with call_sid and ultravox_call_id
-        # try:
-        #     db.call_logs.update_one(
-        #         {"_id": call_doc["_id"]},
-        #         {"$set": {
-        #             "call_sid": call_sid,
-        #             "status": "initiated",  # Update status to initiated
-        #             "started_at": datetime.datetime.now(timezone.utc)
-        #         }}
-        #     )
-        # except Exception as e:
-        #     print(f"Error updating DB: {e}")
-
         logger.info(f"Call initiated to {candidate['name']} | Twilio SID: {call_sid}")
         return True
-
-        # # Step 2: Fetch the associated script template from the project
-        # template_id = project.get("template_id")
-        # if not template_id:
-        #     logger.error("No template_id found in project")
-        #     mark_call_failed(call_doc["_id"], "No template found")
-        #     return False
-
-        # template_doc = db.templates.find_one({"_id": ObjectId(template_id)})
-        # if not template_doc:
-        #     logger.error(f"Template with ID {template_id} not found")
-        #     mark_call_failed(call_doc["_id"], "Template not found")
-        #     return False
-
-        # # Step 3: Render the prompt from template + data
-        # template_str = template_doc["template"]
-        # prompt = generate_script_text(candidate, job, template_str)
-        # logger.info(f"Generated script prompt for {candidate['name']}")
-
-        # # Step 4: Create config
-        # ultravox_config = get_ultravox_config(prompt)
-        # logger.info(f"Creating Ultravox call with payload: {ultravox_config}")
-
-        # response = create_ultravox_call(ultravox_config)
-        # logger.info(f"Response from Ultravox is: {response}")
-
-        # if response is None:
-        #     logger.error("Ultravox failed to create call")
-        #     mark_call_failed(call_doc["_id"], "Ultravox API failure")
-        #     return False
-
-        # join_url = response.get('joinUrl')
-        # ultravox_call_id = response.get('callId')
-
-        # logger.info(f"JoinURL is: {join_url}")
-        # logger.info(f"Call_Handler Ultravox ID: {ultravox_call_id}")
-
-        # if not join_url:
-        #     logger.error("Error: Failed to create Ultravox call")
-        #     mark_call_failed(call_doc["_id"], "No join URL")
-        #     return False
-        
-        # Step 6: Initiate Twilio outbound call
-        # call_sid = initiate_twilio_call(join_url, call_doc["phone_number"])
-        
-
     except Exception as e:
         logger.error(f"Error triggering call: {str(e)}")
         mark_call_failed(call_doc["_id"], f"Error: {str(e)}")
         return False
 
-
-def mark_call_failed(call_id, reason="Unknown error"):
-    """Mark a call as failed in the database"""
-    db = get_db()
-
-    db.call_logs.update_one(
-        {"_id": call_id},
-        {"$set": {
-            "status": "failed",
-            "failure_reason": reason,
-            "failed_at": datetime.datetime.now(timezone.utc)
-        }}
-    )
-
-    logger.error(f"Call {call_id} marked as failed: {reason}")

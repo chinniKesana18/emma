@@ -254,7 +254,8 @@ async def get_candidates_by_project(
         "total_candidates": total_candidates,
         "candidates": candidates
     }
-## Updating candidate status 
+
+# Updating candidate status 
 @router.patch("/candidates/{candidate_id}/status-update")
 def update_candidate_status(
     candidate_id: str,

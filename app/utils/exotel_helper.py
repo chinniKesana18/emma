@@ -29,7 +29,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
         "CallerId": os.getenv("EXOTEL_PHONE_NUMBER"),
         "Url": FLOW_URL,
         "Record": "true",
-        "StatusCallback": f"{NGROK_URL}/webhooks/exotel/status",
+        "StatusCallback": f"{NGROK_URL}/webhooks/status",
         "CustomField":candidate_id
 }
     # Validate configuration
@@ -43,7 +43,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
         data=data,
         timeout=60
     )
-    print(f"Jonyy response {response}")
+    print(f"Exotel initial response {response}")
     response_data = response.text
     print("Exotel call initiated successfully", response_data)
     sid_match = re.search(r'<Sid>(.*?)</Sid>', response_data)
@@ -60,44 +60,32 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
         print("Exotel Call Status not found")
     from_match = re.search(r'From>(.*?)</From>', response_data)
     to_match = re.search(r'<To>(.*?)</To>', response_data)
-    duration_match = re.search(r'<Duration>(.*?)</Duration>', response_data)
     print("call_id33333",call_id,type(call_id))
     call_from = from_match.group(1)
-    if duration_match:
-        call_duration = duration_match.group(1)
-    else:
-        call_duration=0
     call_to = to_match.group(1)
     
     try:
-        print("566666",call_sid,call_to,call_from,call_duration,call_id)
+        print("566666",call_sid,call_to,call_from,call_id)
         result=db.call_logs.update_one(
             {"_id":str(call_id)},
             {"$set":{
                 "To":call_to,
                 "From":call_from,
-                "Call_Duration":call_duration,
                 "call_sid": call_sid,
-                "status": call_status,  # Update status to initiated
+                "status": call_status, 
                 "started_at": datetime.datetime.now(timezone.utc)
             }}
         )
         if result.matched_count > 0:
-            print("✅ Call log updated successfully.")
+            print("Call log updated successfully.")
         else:
-            print("⚠️ No document found with the given _id.")
+            print("No document found with the given _id.")
     except Exception as e:
-        print(f"error is {e}")
-    
-        
-    # recording_match = re.search(r'<RecordingUrl>(.*?)</RecordingUrl>', response_data)
-   
+        print(f"error is {e}")   
     return {
         "call_sid":call_sid,
         "call_status": call_status,
         "call_from": call_from,
-        "call_to": call_to,
-        "call_duration": call_duration,
-        
+        "call_to": call_to, 
     }
 
