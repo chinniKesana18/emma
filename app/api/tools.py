@@ -85,7 +85,7 @@ async def save_summary(payload: dict):
 
 
 #which is a webhook registered with ultravox so ultravox hits this everytime whenever call is ended
-@router.post("/calls/transcriptions_data")
+@router.post("/calls/transcriptions")
 async def call_end_webhook(
     request: Request, 
     background_tasks: BackgroundTasks,
