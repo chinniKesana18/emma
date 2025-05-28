@@ -1,25 +1,15 @@
 version: '3.8'
 
 services:
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    restart: unless-stopped
-
   app:
     build: .
     ports:
-      - "8000:8000"
-    depends_on:
-      - redis
+      - "8020:8000"   # app exposed on host port 8020
     env_file:
       - .env
     environment:
-      # Override for Docker networking
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://host.docker.internal:6379/0
+      REDIS_HOST: host.docker.internal
       PYTHONPATH: /app
       PYTHONUNBUFFERED: 1
     volumes:
@@ -27,38 +17,34 @@ services:
       - /app/venv
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   celery_worker:
     build: .
-    depends_on:
-      - redis
     env_file:
       - .env
     environment:
-      # Override for Docker networking
-      REDIS_URL: redis://redis:6379/0
-      REDIS_HOST: redis
+      REDIS_URL: redis://host.docker.internal:6379/0
+      REDIS_HOST: host.docker.internal
       PYTHONPATH: /app
       PYTHONUNBUFFERED: 1
-      CELERYD_PREFETCH_MULTIPLIER: 1
-      CELERYD_CONCURRENCY: 1
     volumes:
       - .:/app
       - /app/venv
     working_dir: /app
     command: celery -A app.tasks.call_tasks.celery_app worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --concurrency=1 --queues=calls,callbacks,celery
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   flower:
     build: .
-    depends_on:
-      - redis
-      - celery_worker
     env_file:
       - .env
     environment:
-      REDIS_URL: redis://redis:6379/0
-      REDIS_HOST: redis
+      REDIS_URL: redis://host.docker.internal:6379/0
+      REDIS_HOST: host.docker.internal
     ports:
       - "5555:5555"
     volumes:
@@ -66,6 +52,5 @@ services:
     working_dir: /app
     command: celery -A app.tasks.call_tasks.celery_app flower --port=5555
     restart: unless-stopped
-
-volumes:
-  redis_data:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
