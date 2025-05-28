@@ -14,7 +14,8 @@ deploy:
 
     - cd /home/ubuntu/emma/emma
     - git config --global --add safe.directory /home/ubuntu/emma/emma
-    - git remote set-url origin git@gitlab.nimbleio.ai/nimble-dev/emma.git
+    - git remote set-url origin git@gitlab.nimbleio.ai:nimble-dev/emma.git
+
     - git pull origin main
 
     - docker image prune -f
