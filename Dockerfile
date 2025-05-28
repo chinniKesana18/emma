@@ -1,9 +1,6 @@
-# Dockerfile
 
 # Base Python image
 FROM python:3.13.3-slim
-
-
 
 # Set working directory
 WORKDIR /app
@@ -22,10 +19,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code
 COPY . .
 
-# Create non-root user for security
+# Create non-root user and set permissions
 RUN adduser --disabled-password --gecos '' appuser && \
-    chown -R appuser:appuser /app
+    mkdir -p /app/logs && \
+    chown -R appuser:appuser /app && \
+    chmod 755 /app/logs
+
 USER appuser
 
-# Default command (can be overridden in docker-compose)
+# Default command
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
