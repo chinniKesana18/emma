@@ -184,4 +184,10 @@ class CallbackRequest(BaseModel):
     callback_time: datetime
     reason: str = "Candidate requested callback"
 
+#srinivas added classes
+class CallResponse(BaseModel):
+    url: str | None = None
+    error: str | None = None
+    status_code: int | None = None
+    details: str | None = None
 

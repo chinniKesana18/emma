@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from typing import Optional
-
 from app.core.logger import logger
 from app.core.security import get_current_user
 from app.db.client import get_db
@@ -13,141 +12,141 @@ from app.services.exceptions import (
     TranscriptNotFoundException,
     ReportGenerationException
 )
-from app.utils.report_helpers import log_collection_stats, validate_ultravox_call_id
+from app.utils.helpers import convert_objectid_to_str
 from app.services.reports_generator import *
 
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
-@router.post("/{ultravox_call_id}", response_model=ReportResponse)
-def create_report(
-        ultravox_call_id: str,
-        force_regenerate: bool = Query(False, description="Force regeneration even if report exists"),
-        current_user: dict = Depends(get_current_user),
-        db=Depends(get_db)
-):
-    """
-    Generate and persist a candidate report for the specified Ultravox call ID.
+# @router.post("/{ultravox_call_id}", response_model=ReportResponse)
+# def create_report(
+#         ultravox_call_id: str,
+#         force_regenerate: bool = Query(False, description="Force regeneration even if report exists"),
+#         current_user: dict = Depends(get_current_user),
+#         db=Depends(get_db)
+# ):
+#     """
+#     Generate and persist a candidate report for the specified Ultravox call ID.
 
-    This endpoint:
-    1. Validates the ultravox_call_id format
-    2. Looks up the call by ultravox_call_id
-    3. Fetches all user/candidate transcript segments
-    4. Generates a structured report using OpenAI
-    5. Saves or updates the report in the database
+#     This endpoint:
+#     1. Validates the ultravox_call_id format
+#     2. Looks up the call by ultravox_call_id
+#     3. Fetches all user/candidate transcript segments
+#     4. Generates a structured report using OpenAI
+#     5. Saves or updates the report in the database
 
-    Args:
-        ultravox_call_id: The Ultravox call identifier
-        force_regenerate: Whether to regenerate report if it already exists
-        current_user: Current authenticated user (dependency injection)
-        db: Database dependency injection
+#     Args:
+#         ultravox_call_id: The Ultravox call identifier
+#         force_regenerate: Whether to regenerate report if it already exists
+#         current_user: Current authenticated user (dependency injection)
+#         db: Database dependency injection
 
-    Returns:
-        ReportResponse: The generated report with metadata
+#     Returns:
+#         ReportResponse: The generated report with metadata
 
-    Raises:
-        HTTPException: Various status codes based on error type
-    """
-    # Log initial request
-    logger.info(f"Report creation request from user: {current_user.get('email', 'unknown')}")
-    logger.info(f"Processing report request for ultravox_call_id: {ultravox_call_id}")
-    logger.info(f"Force regenerate: {force_regenerate}")
+#     Raises:
+#         HTTPException: Various status codes based on error type
+#     """
+#     # Log initial request
+#     logger.info(f"Report creation request from user: {current_user.get('email', 'unknown')}")
+#     logger.info(f"Processing report request for ultravox_call_id: {ultravox_call_id}")
+#     logger.info(f"Force regenerate: {force_regenerate}")
 
-    # Log database state for debugging
-    log_collection_stats(db)
+#     # Log database state for debugging
+#     log_collection_stats(db)
 
-    try:
-        # Initialize report service
-        report_service = ReportService(db)
+#     try:
+#         # Initialize report service
+#         report_service = ReportService(db)
 
-        # Generate the report
-        report, metadata = report_service.generate_report(
-            ultravox_call_id=ultravox_call_id,
-            force_regenerate=force_regenerate
-        )
+#         # Generate the report
+#         report, metadata = report_service.generate_report(
+#             ultravox_call_id=ultravox_call_id,
+#             force_regenerate=force_regenerate
+#         )
 
-        logger.info(f"Report successfully generated for ultravox_call_id: {ultravox_call_id}")
+#         logger.info(f"Report successfully generated for ultravox_call_id: {ultravox_call_id}")
 
-        return ReportResponse(
-            report=report,
-            metadata=metadata
-        )
+#         return ReportResponse(
+#             report=report,
+#             metadata=metadata
+#         )
 
-    except (CallNotFoundException, TranscriptNotFoundException, ReportGenerationException) as e:
-        # Re-raise known HTTP exceptions without modification
-        logger.error(f"Known error creating report: {str(e)}")
-        raise
-    except Exception as e:
-        logger.error(f"Unexpected error creating report: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Unexpected error: {str(e)}"
-        )
+#     except (CallNotFoundException, TranscriptNotFoundException, ReportGenerationException) as e:
+#         # Re-raise known HTTP exceptions without modification
+#         logger.error(f"Known error creating report: {str(e)}")
+#         raise
+#     except Exception as e:
+#         logger.error(f"Unexpected error creating report: {str(e)}")
+#         raise HTTPException(
+#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+#             detail=f"Unexpected error: {str(e)}"
+#         )
 
 
-@router.get("/{ultravox_call_id}", response_model=ReportResponse)
-def get_report(
-        ultravox_call_id: str,
-        current_user: dict = Depends(get_current_user),
-        db=Depends(get_db)
-):
-    """
-    Retrieve an existing candidate report by ultravox_call_id.
+# @router.get("/{ultravox_call_id}", response_model=ReportResponse)
+# def get_report(
+#         ultravox_call_id: str,
+#         current_user: dict = Depends(get_current_user),
+#         db=Depends(get_db)
+# ):
+#     """
+#     Retrieve an existing candidate report by ultravox_call_id.
 
-    Args:
-        ultravox_call_id: The Ultravox call identifier
-        current_user: Current authenticated user (dependency injection)
-        db: Database dependency injection
+#     Args:
+#         ultravox_call_id: The Ultravox call identifier
+#         current_user: Current authenticated user (dependency injection)
+#         db: Database dependency injection
 
-    Returns:
-        ReportResponse: The existing report with metadata
+#     Returns:
+#         ReportResponse: The existing report with metadata
 
-    Raises:
-        HTTPException: 404 if report not found, 500 for other errors
-    """
-    logger.info(f"Report retrieval request from user: {current_user.get('email', 'unknown')}")
-    logger.info(f"Retrieving report for ultravox_call_id: {ultravox_call_id}")
+#     Raises:
+#         HTTPException: 404 if report not found, 500 for other errors
+#     """
+#     logger.info(f"Report retrieval request from user: {current_user.get('email', 'unknown')}")
+#     logger.info(f"Retrieving report for ultravox_call_id: {ultravox_call_id}")
 
-    try:
-        # Initialize report service
-        report_service = ReportService(db)
+#     try:
+#         # Initialize report service
+#         report_service = ReportService(db)
 
-        # Look up the call ID
-        call_oid = report_service.lookup_call_by_ultravox_id(ultravox_call_id)
+#         # Look up the call ID
+#         call_oid = report_service.lookup_call_by_ultravox_id(ultravox_call_id)
 
-        # Find the report
-        report_doc = report_service.get_existing_report(call_oid)
+#         # Find the report
+#         report_doc = report_service.get_existing_report(call_oid)
 
-        if not report_doc:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Report not found for ultravox_call_id: {ultravox_call_id}"
-            )
+#         if not report_doc:
+#             raise HTTPException(
+#                 status_code=status.HTTP_404_NOT_FOUND,
+#                 detail=f"Report not found for ultravox_call_id: {ultravox_call_id}"
+#             )
 
-        # Convert to response format
-        report_dict = {k: v for k, v in report_doc.items()
-                       if k not in ["_id", "call_id", "ultravox_call_id", "created_at", "updated_at"]}
-        metadata = report_dict.pop("metadata", {})
-        report = CandidateReport(**report_dict)
+#         # Convert to response format
+#         report_dict = {k: v for k, v in report_doc.items()
+#                        if k not in ["_id", "call_id", "ultravox_call_id", "created_at", "updated_at"]}
+#         metadata = report_dict.pop("metadata", {})
+#         report = CandidateReport(**report_dict)
 
-        logger.info(f"Retrieved report for call_id: {call_oid}")
+#         logger.info(f"Retrieved report for call_id: {call_oid}")
 
-        return ReportResponse(
-            report=report,
-            metadata=metadata
-        )
+#         return ReportResponse(
+#             report=report,
+#             metadata=metadata
+#         )
 
-    except CallNotFoundException as e:
-        logger.error(f"Call not found: {str(e)}")
-        raise
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Unexpected error retrieving report: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to retrieve report: {str(e)}"
-        )
+#     except CallNotFoundException as e:
+#         logger.error(f"Call not found: {str(e)}")
+#         raise
+#     except HTTPException:
+#         raise
+#     except Exception as e:
+#         logger.error(f"Unexpected error retrieving report: {str(e)}")
+#         raise HTTPException(
+#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+#             detail=f"Failed to retrieve report: {str(e)}"
+#         )
 
 
 @router.delete("/{ultravox_call_id}")
@@ -338,13 +337,22 @@ def get_report_statistics(
 
 
 #srinivas return endpoints
+
 #create the reports by user using call ids
 @router.post("/calls/generate-report")
 async def generate_report_endpoint(call_id: str,db=Depends(get_db)):
     """Endpoint to manually trigger report generation."""
     try:
-    
-        report = await generate_report_from_transcript(call_id,db)
+        existing_report = db.call_reports.find_one({"ultravox_id": call_id})
+        print("existing_report",existing_report)
+        doc = convert_objectid_to_str(existing_report)
+        if doc:
+            return {
+                "status": "success",
+                "report": doc
+            }
+        # Step 2: Generate report if it does not exist
+        report = await generate_report_from_transcript(call_id, db)
         if report:
             return {"status": "success", "report": report}
         else:

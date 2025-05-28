@@ -1,19 +1,14 @@
 # app/api/tools.py
-from fastapi import APIRouter, HTTPException, Depends,Request
+from fastapi import APIRouter, HTTPException, Depends,Request,Query,Response,BackgroundTasks
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
-
-from app.models.schemas import TranscriptPayload
+from app.models.schemas import CallResponse
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
-from app.services.reports_generator import *
-import os
-import json
-import requests
-from dotenv import load_dotenv
-load_dotenv()
-
-ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
+from bson import ObjectId
+from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
+from app.services.script_generator import generate_script_text
+from app.utils.helpers import mark_call_failed,process_transcript_and_fetch_exotel
 
 router = APIRouter()
 
@@ -35,31 +30,6 @@ async def schedule_interview(payload: dict):
     logger.info(f"Interview Scheduled for call_sid: {call_sid}")
     return {"message": "Interview scheduled successfully."}
 
-
-@router.post("/calls/reschedule_call")
-async def reschedule_call(payload: dict):
-    ultravox_call_id = payload.get("call_sid")  # LLM will send this
-    logger.info(f"Payload received: {payload}")
-
-    if not ultravox_call_id:
-        raise HTTPException(status_code=400, detail="Missing call_id")
-
-    db = get_db()
-    call_doc = db.call_logs.find_one({"ultravox_call_id": ultravox_call_id})
-
-    if not call_doc:
-        raise HTTPException(status_code=404, detail="Call document not found")
-
-    db.call_logs.update_one(
-        {"_id": call_doc["_id"]},
-        {"$set": {
-            "call_outcome": get_call_outcome(CallOutcomeEnum.call_rescheduled),
-            "updated_at": datetime.now(timezone.utc)
-        }}
-    )
-
-    logger.info(f"Call Rescheduled for Ultravox Call ID: {ultravox_call_id}")
-    return {"message": "Call rescheduled successfully", "ultravox_call_id": ultravox_call_id}
 
 @router.post("/calls/schedule-callback")
 def schedule_callback(payload: dict,db=Depends(get_db)):
@@ -116,85 +86,95 @@ async def save_summary(payload: dict):
 
 #which is a webhook registered with ultravox so ultravox hits this everytime whenever call is ended
 @router.post("/calls/transcriptions")
-async def call_end_webhook(request: Request, db=Depends(get_db)):
-    """Webhook endpoint triggered when a call ends."""
-    data = await request.json()
-    print("data34566",data)
-    call_data = data.get("call", {}) 
-    call_id = call_data["callId"]
-    if not call_id:
-        print("Error: Missing callId in payload") 
-        return {"message": "Invalid payload", "data_received": data}
-    
-    existing_call = db.call_transcripts.find_one({"callId": call_id})
-    if existing_call:
-        print(f"Duplicate Webhook: Call ID {call_id} already exists. Skipping insert.")
-        return {"message": "Duplicate callId, skipping insert"}
-    
-     # STEP 1: Get candidate_id from call_logs
-    call_log = db.call_logs.find_one({"ultravox_call_id": call_id})
-    print("call_log123",call_log)
-    if not call_log:
-        print(f"No call log found for callId: {call_id}")
-        raise HTTPException(status_code=404, detail="Call log not found")
-    
-    candidate_id = call_log.get("candidate_id")
-    print("call_log123",candidate_id)
-    if not candidate_id:
-        print(f"No candidate_id associated with callId: {call_id}")
-        raise HTTPException(status_code=400, detail="No candidate_id in call log")
-
-    url = f"https://api.ultravox.ai/api/calls/{call_id}/messages"
-    headers = {"X-API-Key": ULTRAVOX_API_KEY}
+async def call_end_webhook(
+    request: Request, 
+    background_tasks: BackgroundTasks,
+    db=Depends(get_db)
+):
+    """Webhook endpoint that responds immediately and processes in background"""
     try:
-        response = requests.get(url, headers=headers)
-        response.raise_for_status()
-        messages_data = response.json()
-    except Exception as e:
-        print(f"Error fetching transcript: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to fetch transcript")
-
-    # STEP 3: Process and store transcript
-    messages = [
-        f"Role: {msg['role']}\nText: {msg.get('text', '')}\nCall Stage Index: {msg['callStageMessageIndex']}\n\n"
-        for msg in messages_data.get("results", [])
-    ]
-    print(messages,"messages3333")
-    call_record = {
-        "ultravox_call_id": call_id,
-        "candidate_id": candidate_id,  # From call_logs
-        "messages": messages,
-        "report_generated": False,
-        "created_at": datetime.utcnow()
-    }
-    
-    try:
-        # STEP 4: Store transcript
-        response1=db.call_transcripts.insert_one(call_record)
-        print("response1",response1)
-        print(f"Transcript stored for call {call_id}")
+        data = await request.json()
+        call_data = data.get("call", {}) 
+        call_id = call_data["callId"]
         
-        # STEP 5: Generate and store report
-        try:
-            report = await generate_report_from_transcript(call_id,db)
-            if isinstance(report, str):
-                report = json.loads(report)  # Convert string to dict
-
-            print("Successfully generated report:")
-            print(json.dumps(report, indent=2)) 
-        except Exception as e:
-            print(f"Error generating report: {str(e)}")
-            
-        return {
-            "message": "Transcript and report processed",
-            "ultravox_call_id": call_id,
-            "candidate_id": candidate_id
-        }
-        
-    except Exception as e:
-        print(f"Database error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Database operation failed")
-
-   
+        if not call_id:
+            return {"message": "Invalid payload", "data_received": data}
+        print("data send to the background to process the tasks")
+        # Check if we need to fetch Exotel details
+        background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
+        return Response(status_code=204)
     
+    except Exception as e:
+        print(f"Error in webhook handler: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.get("/connect-call")
+async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
+
+    db = get_db()
+    print("CanID123",CustomField,type(CustomField))
+    print(f"CallSid: {CallSid}")
+
+    # Step 1: Fetch candidate, job, and project
+    candidate = db.candidates.find_one({"_id": ObjectId(CustomField)})
+    job = db.jobs.find_one({"_id": ObjectId(candidate['job_id'])})
+    project = db.projects.find_one({"_id": ObjectId(candidate['project_id'])})
+    if not candidate or not job or not project:
+        logger.error("Invalid candidate, job, or project ID")
+        mark_call_failed(candidate["_id"], "Missing required data")
+        return False
+    
+    # Step 2: Fetch the associated script template from the project
+    template_id = project.get("template_id")
+    if not template_id:
+        logger.error("No template_id found in project")
+        mark_call_failed(candidate["_id"], "No template found")
+        return False
+
+    template_doc = db.templates.find_one({"_id": ObjectId(template_id)})
+    if not template_doc:
+        logger.error(f"Template with ID {template_id} not found")
+        mark_call_failed(candidate["_id"], "Template not found")
+        return False
+
+    # Step 3: Render the prompt from template + data
+    template_str = template_doc["template"]
+    prompt = generate_script_text(candidate,job,template_str)
+    logger.info(f"Generated script prompt for {candidate['name']}")
+    
+    # Step 4: Create config
+    ultravox_config = get_ultravox_config(prompt)
+    logger.info(f"Creating Ultravox call with payload:")
+    
+    response = create_ultravox_call(ultravox_config)
+    logger.info(f"Response from Ultravox is: {response.get('callId')}")
+    
+    if response is None:
+        logger.error("Ultravox failed to create call")
+        mark_call_failed(candidate["_id"], "Ultravox API failure")
+        return False
+
+    join_url = response.get('joinUrl')
+    ultravox_call_id = response.get('callId')
+
+    logger.info(f"JoinURL is: {join_url}")
+    logger.info(f"Call_Handler Ultravox ID: {ultravox_call_id}")
+
+    if not join_url:
+        logger.error("Error: Failed to create Ultravox call")
+        mark_call_failed(candidate["_id"], "No join URL")
+        return False
+ 
+    ultravox_call_id = response.get('callId')
+    print("ultravox_call_id",ultravox_call_id)
+    result = db.call_logs.update_one(
+        {"call_sid": CallSid},
+        {"$set": {"ultravox_call_id": ultravox_call_id}}
+    )
+    join_url = response.get("joinUrl")
+    if not join_url:
+        raise HTTPException(status_code=500, detail="joinUrl not found in response")
+ 
+    return CallResponse(url=join_url)
+
 

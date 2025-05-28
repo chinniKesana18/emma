@@ -9,6 +9,7 @@ from app.core.logger import logger
 from datetime import datetime, timezone, timedelta
 from bson import ObjectId
 import os
+import time
 
 # Create Celery app with proper Redis URL handling
 REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
@@ -44,6 +45,28 @@ celery_app.conf.update(
     task_ignore_result=False,
 )
 
+@celery_app.task
+def process_next_candidate_call(campaign_id, completed_candidate_id, project_id):
+    # Get next candidate in campaign (excluding completed one)
+    logger.info(f"Processing next call in campaign {campaign_id}")
+    db = get_db()
+    next_call = db.call_logs.find_one({
+        'campaign_id': campaign_id,
+        'candidate_id': {'$ne': completed_candidate_id},
+        'status': {'$in': ['scheduled', 'queued']}
+    }, sort=[('created_at', 1)])
+    
+    if next_call:
+        logger.info(f"Found next call candidate: {next_call.get('candidate_id')}")
+        # Add a small delay between calls
+        time.sleep(15)
+        make_call.delay(next_call)
+    else:
+        # If no more calls are pending, trigger completion
+        logger.info(f"No more calls in campaign {campaign_id}")
+        if project_id:
+            check_campaign_completion.delay(project_id)
+            
 @celery_app.task(bind=True, max_retries=2)
 def make_call(self, call_doc):
     try:
@@ -123,59 +146,6 @@ def make_call(self, call_doc):
         raise
 
 
-@celery_app.task(bind=True)
-def schedule_callback(self, call_doc, callback_time_iso):
-    """
-    Execute a scheduled callback
-    """
-    try:
-        call_id = call_doc.get('_id')
-        if isinstance(call_id, str):
-            call_id = ObjectId(call_id)
-
-        candidate_name = call_doc.get('candidate_name', 'Unknown')
-
-        logger.info(f"[CELERY] Executing scheduled callback {call_id} for {candidate_name}")
-
-        # Update status
-        db = get_db()
-        db.call_logs.update_one(
-            {"_id": call_id},
-            {"$set": {
-                "status": "in_progress",
-                "callback_executed_at": datetime.now(timezone.utc),
-                "celery_task_id": self.request.id,
-                "is_callback": True
-            }}
-        )
-
-        # Create proper call doc for trigger_call
-        call_doc_copy = call_doc.copy()
-        call_doc_copy['_id'] = call_id
-
-        # Execute callback
-        success = trigger_call(call_doc_copy)
-
-        if success:
-            logger.info(f"[CELERY] Callback {call_id} completed successfully")
-            return {"status": "success", "call_id": str(call_id), "type": "callback"}
-        else:
-            logger.error(f"[CELERY] Callback {call_id} failed")
-            db.call_logs.update_one(
-                {"_id": call_id},
-                {"$set": {
-                    "status": "failed",
-                    "failed_at": datetime.now(timezone.utc),
-                    "failure_reason": "Callback execution failed"
-                }}
-            )
-            raise Exception("Callback failed")
-
-    except Exception as e:
-        logger.error(f"[CELERY] Callback {call_id} failed: {str(e)}")
-        raise
-
-
 @celery_app.task
 def start_campaign(project_id):
     """
@@ -231,6 +201,8 @@ def start_campaign(project_id):
         # Submit only this first task
         task = make_call.delay(first_call)
         logger.info(f"[CELERY] Queued initial call {first_call['_id']} with task {task.id}")
+        # logger.info(f"[CELERY] Started initial call {first_call['_id']} synchronously with result:")
+
 
         # Update project status
         db.projects.update_one(
@@ -348,6 +320,58 @@ def cleanup_old_tasks(days_old=7):
     except Exception as e:
         logger.error(f"[CELERY] Error cleaning up old tasks: {str(e)}")
         raise
+
+# @celery_app.task(bind=True)
+# def schedule_callback(self, call_doc, callback_time_iso):
+#     """
+#     Execute a scheduled callback
+#     """
+#     try:
+#         call_id = call_doc.get('_id')
+#         if isinstance(call_id, str):
+#             call_id = ObjectId(call_id)
+
+#         candidate_name = call_doc.get('candidate_name', 'Unknown')
+
+#         logger.info(f"[CELERY] Executing scheduled callback {call_id} for {candidate_name}")
+
+#         # Update status
+#         db = get_db()
+#         db.call_logs.update_one(
+#             {"_id": call_id},
+#             {"$set": {
+#                 "status": "in_progress",
+#                 "callback_executed_at": datetime.now(timezone.utc),
+#                 "celery_task_id": self.request.id,
+#                 "is_callback": True
+#             }}
+#         )
+
+#         # Create proper call doc for trigger_call
+#         call_doc_copy = call_doc.copy()
+#         call_doc_copy['_id'] = call_id
+
+#         # Execute callback
+#         success = trigger_call(call_doc_copy)
+
+#         if success:
+#             logger.info(f"[CELERY] Callback {call_id} completed successfully")
+#             return {"status": "success", "call_id": str(call_id), "type": "callback"}
+#         else:
+#             logger.error(f"[CELERY] Callback {call_id} failed")
+#             db.call_logs.update_one(
+#                 {"_id": call_id},
+#                 {"$set": {
+#                     "status": "failed",
+#                     "failed_at": datetime.now(timezone.utc),
+#                     "failure_reason": "Callback execution failed"
+#                 }}
+#             )
+#             raise Exception("Callback failed")
+
+#     except Exception as e:
+#         logger.error(f"[CELERY] Callback {call_id} failed: {str(e)}")
+#         raise
 
 
 # Monitoring and status functions

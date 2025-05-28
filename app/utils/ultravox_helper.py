@@ -31,7 +31,9 @@ def get_ultravox_config(prompt: str) -> dict:
         "temperature": 0.2,
         "firstSpeaker": "FIRST_SPEAKER_USER",
         "languageHint": "en-IN",
-        "medium": {"twilio": {}},
+        "medium": {
+            "exotel": {}
+        },
         "selectedTools": [
 
             {
@@ -63,16 +65,7 @@ def get_ultravox_config(prompt: str) -> dict:
                                 "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' then send 'today' along with time in 'today' HH:MM format, if 'tomorrow'then send 'tomorrow'along with time in 'tomorrow' HH:MM format."
                             },
                             "required": True
-                        },
-                        # {
-                        #     "name": "callback_time",
-                        #     "location": "PARAMETER_LOCATION_BODY",
-                        #     "schema": {
-                        #         "type": "string",
-                        #         "description": "Time for callback in HH:MM format (24-hour). Convert from 12-hour if needed. E.g., '2 PM' becomes '14:00'."
-                        #     },
-                        #     "required": True
-                        # }
+                        }
                     ],
                     "http": {
                         "baseUrlPattern": f"{NGROK_URL}/calls/schedule-callback",
@@ -97,7 +90,7 @@ def get_ultravox_config(prompt: str) -> dict:
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "A 2-3 sentence summary of the conversation."
+                                "description": "A full summary of the conversation."
                             },
                             "required": True
                         }
@@ -118,7 +111,8 @@ def get_ultravox_config(prompt: str) -> dict:
 def create_ultravox_call(payload: dict) -> dict:
 
     try:
-        logger.info(f"Creating Ultravox call with payload: {payload}")
+        # logger.info(f"Creating Ultravox call with payload: {payload}")
+        logger.info(f"Creating Ultravox call with payload: in helpers" )
 
         response = requests.post(
             ULTRAVOX_API_URL,
@@ -132,7 +126,7 @@ def create_ultravox_call(payload: dict) -> dict:
         response.raise_for_status()
 
         data = response.json()
-        logger.info(f"Ultravox call created successfully. Response: {data}")
+        logger.info(f"Ultravox call created successfully. Response: data response from ultravox in helpers response")
         return data
 
     except requests.RequestException as e:

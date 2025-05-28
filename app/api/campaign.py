@@ -19,11 +19,8 @@ router = APIRouter(
 )
 
 # Constants
-
-
-
 @router.post("/{project_id}/start-campaign")
-def start_campaign_endpoint(
+async def start_campaign_endpoint(
         project_id: str,
         current_user: dict = Depends(get_current_user)
 ):
@@ -37,7 +34,7 @@ def start_campaign_endpoint(
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
 
-    if project.get("status") == STATUS_IN_PROGRESS:
+    if project.get("status") in ["in_progress", "completed"]:
         raise HTTPException(status_code=400, detail="Campaign already launched")
 
     if not project.get("job_id"):
@@ -138,73 +135,6 @@ def start_campaign_endpoint(
             {"$set": {"status": "ready"}}
         )
         raise HTTPException(status_code=500, detail=f"Failed to start campaign: {str(e)}")
-
-
-# @router.post("/{project_id}/retry-campaign")
-# def retry_campaign(
-#         project_id: str,
-#         current_user: dict = Depends(get_current_user)
-# ):
-#     """
-#     Retry failed calls in a campaign using Celery
-#     """
-#     db = get_db()
-#
-#     project = db["projects"].find_one({"_id": ObjectId(project_id)})
-#     if not project:
-#         raise HTTPException(status_code=404, detail="Project not found")
-#
-#     # Find calls that can be retried (failed calls with less than max attempts)
-#     retry_calls = list(db.call_logs.find({
-#         "project_id": str(project_id),
-#         "status": "failed",
-#         "$or": [
-#             {"attempt_count": {"$lt": 2}},  # Less than 2 attempts
-#             {"final_attempt": {"$ne": True}}  # Not marked as final attempt
-#         ]
-#     }))
-#
-#     if not retry_calls:
-#         return {
-#             "message": "No calls to retry at this time.",
-#             "project_id": str(project_id)
-#         }
-#
-#     # Reset status of retryable calls
-#     retry_call_ids = [call["_id"] for call in retry_calls]
-#     db.call_logs.update_many(
-#         {"_id": {"$in": retry_call_ids}},
-#         {"$set": {
-#             "status": "scheduled",
-#             "retry_initiated_at": datetime.now(timezone.utc),
-#             "retry_initiated_by": current_user["email"]
-#         }}
-#     )
-#
-#     # Start retry campaign
-#     try:
-#         task = start_campaign.delay(project_id)
-#
-#         db["projects"].update_one(
-#             {"_id": ObjectId(project_id)},
-#             {"$set": {
-#                 "retry_task_id": task.id,
-#                 "retry_started_at": datetime.now(timezone.utc)
-#             }}
-#         )
-#
-#         logger.info(f"[CAMPAIGN] Started retry for project {project_id} with {len(retry_calls)} calls")
-#
-#         return {
-#             "message": f"Retrying {len(retry_calls)} failed calls.",
-#             "project_id": str(project_id),
-#             "task_id": task.id,
-#             "retry_count": len(retry_calls)
-#         }
-#
-#     except Exception as e:
-#         logger.error(f"[CAMPAIGN] Failed to retry campaign: {str(e)}")
-#         raise HTTPException(status_code=500, detail=f"Failed to retry campaign: {str(e)}")
 
 
 @router.get("/{project_id}/campaign-status")
