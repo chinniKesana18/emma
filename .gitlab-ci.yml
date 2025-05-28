@@ -10,21 +10,31 @@ deploy:
     DOCKER_HOST: unix:///var/run/docker.sock
 
   script:
-    - echo "🚀 Starting deploy..."
+    - echo " Starting deploy..."
 
+    
     - cd /home/ubuntu/emma/emma
+
+    
+    - sudo chown -R gitlab-runner:gitlab-runner .
+    - sudo chmod -R 755 .
+    - sudo chmod 755 /home/ubuntu
+
+    
     - git config --global --add safe.directory /home/ubuntu/emma/emma
     - git remote set-url origin git@gitlab.nimbleio.ai:nimble-dev/emma.git
     - git pull origin main
 
-    # Fix logs permissions for container user (typically UID 1000)
+   
     - sudo chown -R 1000:1000 ./logs
     - sudo chmod -R 775 ./logs
 
+    # Clean up old images and rebuild
     - docker image prune -f
     - docker-compose down --remove-orphans || true
     - docker-compose build --no-cache --pull
     - docker-compose up -d
 
+    # Give container some time to start and show logs
     - sleep 10
     - docker-compose logs --tail=20
