@@ -6,3 +6,6 @@ app/__pycache__/main.cpython-313.pyc
 *.pyc
 /app/__pycache__
 *.pyc
+# Ignore Docker-related files
+Dockerfile
+docker-compose.yml
