@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request, HTTPException, BackgroundTasks, Response
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone
+from bson import ObjectId
 from app.tasks.call_tasks import process_next_candidate_call
 router = APIRouter(
     prefix="/webhooks",
@@ -29,7 +30,8 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
     candidate_id = call_doc.get('candidate_id')
     campaign_id = call_doc.get('campaign_id')  
     project_id = call_doc.get('project_id')
-    print("candidate_idcampaign_id",candidate_id)
+    ultravox_id = call_doc.get('ultravox_id')
+    print("candidate_idcampaign_id",candidate_id,ultravox_id)
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
         {
@@ -57,6 +59,20 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
                 "ended_at": datetime.now(timezone.utc)
             }}
         )
+        # 4. Update candidate status
+        if candidate_id:
+            # Check for callback entry
+            callback_exists = db.schedule_callbacks.find_one({"call_id": ultravox_id})
+
+            if exotel_status == "completed" and not callback_exists:
+                candidate_status = "Pre-Screening Completed"
+            else:
+                candidate_status = "Pre-Screening Pending"
+
+            db.candidates.update_one(
+                {"_id": ObjectId(candidate_id)},
+                {"$set": {"candidate_status": candidate_status}}
+            )
         if campaign_id:
             process_next_candidate_call.delay(campaign_id,candidate_id,project_id)
     logger.info(f"Exotel Status Webhook received for Call SID: {exotel_call_sid} | Event: { exotel_status}")
