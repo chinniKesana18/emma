@@ -193,7 +193,7 @@ async def get_candidates_by_project(
     db=Depends(get_db),
 
     page: int = Query(1, ge=1),
-    limit: int = Query(2, le=2),
+    limit: int = Query(30, le=30),
     candidate_status: Optional[List[CandidateStatus]] = Query(None)
 ):
     projection = {
