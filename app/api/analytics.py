@@ -14,195 +14,200 @@ router = APIRouter(
     tags=["Analytics"]
 )
 
-# ----------------------------
-# API Route
-# ----------------------------
-
-@router.get("/daily-call-summary",
-            response_model=APIResponse,
-            summary="Daily Call Summary",
-            description="Provides total calls, received and not received calls on daily basis."
-)
-def daily_call_summary(
-    from_date: date = Query(..., description="Start date (YYYY-MM-DD)"),
-    to_date: date = Query(..., description="End date (YYYY-MM-DD)"),
-    current_user: dict = Depends(get_current_user)
+@router.get("/dashboard",
+            summary="Complete Dashboard Analytics",
+            description="Provides all dashboard metrics and graph data based on date range in a single API call."
+            )
+def complete_dashboard(
+        from_date: date = Query(..., description="Start date (YYYY-MM-DD)"),
+        to_date: date = Query(..., description="End date (YYYY-MM-DD)"),
+        current_user: dict = Depends(get_current_user)
 ):
     db = get_db()
 
     from_datetime = datetime.combine(from_date, time.min)
     to_datetime = datetime.combine(to_date, time.max)
 
-    # Fetch initiated and received calls
-    initiated = list(db.call_logs.aggregate([
-        {"$match": {"events.event_type": "initiated", "created_at": {"$gte": from_datetime, "$lte": to_datetime}}},
-        {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$created_at"}}, "total": {"$sum": 1}}}
-    ]))
+    # ========================================
+    # 1. TOTAL CALLS (Date Range Based)
+    # ========================================
+    total_calls = db.call_logs.count_documents({
+        "created_at": {"$gte": from_datetime, "$lte": to_datetime}
+    })
 
-    received = list(db.call_logs.aggregate([
-        {"$match": {"events.event_type": "in-progress", "created_at": {"$gte": from_datetime, "$lte": to_datetime}}},
-        {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$created_at"}}, "received": {"$sum": 1}}}
-    ]))
+    # ========================================
+    # 2. TOTAL CAMPAIGNS/PROJECTS (Date Range Based)
+    # ========================================
+    total_campaigns = db.projects.count_documents({
+        "created_at": {"$gte": from_datetime, "$lte": to_datetime}
+    })
 
-    # Prepare daily breakdown
-    daily_data = {}
-    for i in initiated:
-        daily_data[i["_id"]] = {"total": i["total"], "received": 0}
+    # ========================================
+    # 3. TOTAL CANDIDATES (Date Range Based)
+    # ========================================
+    total_candidates = db.candidates.count_documents({
+        "uploaded_at": {"$gte": from_datetime, "$lte": to_datetime}
+    })
 
-    for r in received:
-        if r["_id"] in daily_data:
-            daily_data[r["_id"]]["received"] = r["received"]
-
-    daily_breakdown_list = []
-    total_calls = received_calls = missed_calls = 0
-
-    for date_key, values in sorted(daily_data.items()):
-        total = values["total"]
-        received_c = values["received"]
-        missed_c = total - received_c
-        received_pct = round((received_c / total) * 100, 1) if total else 0
-        missed_pct = round((missed_c / total) * 100, 1) if total else 0
-
-        daily_breakdown_list.append(DailyBreakdownItem(
-            date=date_key,
-            totalCalls=total,
-            receivedCalls=received_c,
-            missedCalls=missed_c,
-            receivedPercentage=received_pct,
-            missedPercentage=missed_pct
-        ))
-
-        total_calls += total
-        received_calls += received_c
-        missed_calls += missed_c
-
-    # Prepare summary
-    received_percentage = round((received_calls / total_calls) * 100, 1) if total_calls else 0
-    missed_percentage = round((missed_calls / total_calls) * 100, 1) if total_calls else 0
-
-    summary = CallSummary(
-        totalCalls=total_calls,
-        receivedCalls=received_calls,
-        missedCalls=missed_calls,
-        receivedPercentage=received_percentage,
-        missedPercentage=missed_percentage
-    )
-
-    # Final response
-    return APIResponse(
-        success=True,
-        data=CallSummaryResponseData(
-            summary=summary,
-            dateRange=DateRange(startDate=str(from_date), endDate=str(to_date)),
-            dailyBreakdown=daily_breakdown_list
-        )
-    )
-
-################################################
-
-@router.get("/call-duration-summary",
-            response_model=APIResponseCallDuration,
-            summary="Call Duration Summary",
-            description="Provides total and average call duration on daily basis."
-)
-def call_duration_summary(
-    from_date: date = Query(..., description="Start date (YYYY-MM-DD)"),
-    to_date: date = Query(..., description="End date (YYYY-MM-DD)"),
-    current_user: dict = Depends(get_current_user)
-):
-    db = get_db()
-
-    from_datetime = datetime.combine(from_date, time.min)
-    to_datetime = datetime.combine(to_date, time.max)
-
-    pipeline = [
+    # ========================================
+    # 4. TOTAL CALL MINUTES (Date Range Based) - UPDATED
+    # ========================================
+    call_duration_pipeline = [
         {"$match": {
-            "events.event_type": "completed",
             "created_at": {"$gte": from_datetime, "$lte": to_datetime},
-            "call_duration": {"$exists": True, "$gt": 0}
+            "duration": {"$exists": True, "$gt": 0}  # ✅ Changed from call_duration to duration
         }},
         {"$group": {
-            "_id": {"$dateToString": {"format": "%Y-%m-%d", "date": "$created_at"}},
-            "total_duration": {"$sum": "$call_duration"},
-            "avg_duration": {"$avg": "$call_duration"},
-            "call_count": {"$sum": 1}
-        }},
-        {"$sort": {"_id": 1}}
+            "_id": None,
+            "total_seconds": {"$sum": "$duration"},  # ✅ Changed from call_duration to duration
+            "total_calls_with_duration": {"$sum": 1}
+        }}
     ]
 
-    result = db.call_logs.aggregate(pipeline)
+    duration_result = list(db.call_logs.aggregate(call_duration_pipeline))
+    total_seconds = duration_result[0]["total_seconds"] if duration_result else 0
+    total_minutes = round(total_seconds / 60, 2)
+    calls_with_duration = duration_result[0]["total_calls_with_duration"] if duration_result else 0
 
-    daily_breakdown = []
-    for item in result:
-        daily_breakdown.append(CallDurationBreakdownItem(
-            date=item["_id"],
-            totalDuration=item["total_duration"],
-            averageDuration=round(item["avg_duration"], 2)
-        ))
-
-    total_duration = sum(item.totalDuration for item in daily_breakdown)
-    average_duration = round(total_duration / len(daily_breakdown), 2) if daily_breakdown else 0
-
-    summary=CallDurationSummary(
-                    totalDuration=total_duration,
-                    averageDuration=average_duration
-                )
-    date_range = Daterange(
-                    startDate=from_date.isoformat(),
-                    endDate=to_date.isoformat()
-                )
-    try:
-        return APIResponseCallDuration(
-            success=True,
-            data=CallDurationSummaryResponseData(
-                summary=summary,
-                dateRange=date_range,
-                dailyBreakdown=daily_breakdown
-            )
-        )
-    except Exception as e:
-        print("Error creating response:", e)
-# ----------------------------
-# Call Outcome Distribution API
-# ----------------------------
-
-@router.get(
-    "/call-outcome-distribution",
-    response_model=List[CallOutcomeDistribution],
-    summary="Call Outcome Distribution",
-    description="Provides distribution of valid call outcomes for completed calls."
-)
-def call_outcome_distribution(
-    from_date: date = Query(..., description="Start date (YYYY-MM-DD)"),
-    to_date: date = Query(..., description="End date (YYYY-MM-DD)"),
-    current_user: dict = Depends(get_current_user)
-):
-    db = get_db()
-    from_datetime = datetime.combine(from_date, time.min)
-    to_datetime = datetime.combine(to_date, time.max)
-
-    # Allowed outcomes (business outcomes only)
-
-
-    pipeline = [
+    # ========================================
+    # 5. CALL STATUS GRAPH DATA (Date Range Based)
+    # ========================================
+    call_status_pipeline = [
         {"$match": {
-            "call_outcome": {"$in": ALLOWED_OUTCOMES},
             "created_at": {"$gte": from_datetime, "$lte": to_datetime}
         }},
         {"$group": {
-            "_id": "$call_outcome",
+            "_id": None,
+            "total_calls": {"$sum": 1},
+            "completed_calls": {
+                "$sum": {"$cond": [{"$eq": ["$status", "completed"]}, 1, 0]}
+            },
+            "failed_calls": {
+                "$sum": {"$cond": [{"$eq": ["$status", "failed"]}, 1, 0]}
+            },
+            "in_progress_calls": {
+                "$sum": {"$cond": [{"$in": ["$status", ["in_progress", "initiated", "ringing", "queued"]]}, 1, 0]}
+            }
+        }}
+    ]
+
+    call_status_result = list(db.call_logs.aggregate(call_status_pipeline))
+    if call_status_result:
+        call_stats = call_status_result[0]
+        total_calls_made = call_stats["total_calls"]
+        received_calls = call_stats["completed_calls"]
+        not_received_calls = total_calls_made - received_calls
+        in_progress_calls = call_stats["in_progress_calls"]
+    else:
+        total_calls_made = received_calls = not_received_calls = in_progress_calls = 0
+
+    # Calculate percentages
+    received_percentage = round((received_calls / total_calls_made) * 100, 1) if total_calls_made > 0 else 0
+    not_received_percentage = round((not_received_calls / total_calls_made) * 100, 1) if total_calls_made > 0 else 0
+
+    call_status_graph = {
+        "labels": ["Received", "Not Received", "In Progress"],
+        "data": [received_calls, not_received_calls, in_progress_calls],
+        "percentages": [received_percentage, not_received_percentage,
+                        round((in_progress_calls / total_calls_made) * 100, 1) if total_calls_made > 0 else 0],
+        "colors": ["#10B981", "#EF4444", "#F59E0B"]  # Green, Red, Yellow
+    }
+
+    # ========================================
+    # 6. CANDIDATE STATUS GRAPH DATA (Date Range Based) - UPDATED
+    # ========================================
+    candidate_status_pipeline = [
+        {"$match": {
+            "uploaded_at": {"$gte": from_datetime, "$lte": to_datetime},  # ✅ Added date filter
+            "candidate_status": {"$in": [
+                "Pre-Screening Pending",
+                "Pre-Screening Completed",
+                "Shortlisted",
+                "Rejected"
+            ]}
+        }},
+        {"$group": {
+            "_id": "$candidate_status",
             "count": {"$sum": 1}
         }},
         {"$sort": {"count": -1}}
     ]
 
-    result = db.call_logs.aggregate(pipeline)
+    candidate_status_result = list(db.candidates.aggregate(candidate_status_pipeline))
 
-    outcomes = []
-    for item in result:
-        outcomes.append({
-            "outcome": item["_id"],
-            "count": item["count"]
-        })
+    # Prepare candidate status data
+    status_mapping = {
+        "Pre-Screening Pending": {"color": "#F59E0B", "order": 1},
+        "Pre-Screening Completed": {"color": "#10B981", "order": 2},
+        "Shortlisted": {"color": "#3B82F6", "order": 3},
+        "Rejected": {"color": "#EF4444", "order": 4}
+    }
 
-    return outcomes
+    candidate_status_counts = {item["_id"]: item["count"] for item in candidate_status_result}
+    total_candidates_in_period = sum(candidate_status_counts.values())  # ✅ Updated variable name
+
+    candidate_status_graph = {
+        "labels": [],
+        "data": [],
+        "percentages": [],
+        "colors": []
+    }
+
+    # Sort by predefined order
+    for status in sorted(status_mapping.keys(), key=lambda x: status_mapping[x]["order"]):
+        count = candidate_status_counts.get(status, 0)
+        percentage = round((count / total_candidates_in_period) * 100, 1) if total_candidates_in_period > 0 else 0
+
+        candidate_status_graph["labels"].append(status)
+        candidate_status_graph["data"].append(count)
+        candidate_status_graph["percentages"].append(percentage)
+        candidate_status_graph["colors"].append(status_mapping[status]["color"])
+
+    # ========================================
+    # 7. ADDITIONAL INSIGHTS
+    # ========================================
+    # Average call duration
+    avg_call_duration = round(total_seconds / calls_with_duration, 2) if calls_with_duration > 0 else 0
+
+    # Success rate
+    success_rate = round((received_calls / total_calls_made) * 100, 1) if total_calls_made > 0 else 0
+
+    # ========================================
+    # FINAL RESPONSE
+    # ========================================
+    return {
+        "success": True,
+        "dateRange": {
+            "startDate": str(from_date),
+            "endDate": str(to_date)
+        },
+        "metrics": {
+            "totalCalls": total_calls,
+            "totalCampaigns": total_campaigns,
+            "totalCandidates": total_candidates,
+            "totalCallMinutes": total_minutes,
+            "averageCallDuration": avg_call_duration,  # in seconds
+            "successRate": success_rate
+        },
+        "graphs": {
+            "callStatus": {
+                "title": "Call Status Distribution",
+                "type": "pie",  # or "doughnut"
+                "data": call_status_graph
+            },
+            "candidateStatus": {
+                "title": "Candidate Status Distribution (Date Range)",  # ✅ Updated title
+                "type": "pie",  # or "bar"
+                "data": candidate_status_graph
+            }
+        },
+        "insights": {
+            "totalCallsWithDuration": calls_with_duration,
+            "callsWithoutDuration": total_calls - calls_with_duration,
+            "totalCandidatesInPeriod": total_candidates_in_period,  # ✅ Updated to be date-filtered
+            "activeProjectsInPeriod": db.projects.count_documents({  # ✅ Made date-filtered
+                "created_at": {"$gte": from_datetime, "$lte": to_datetime},
+                "status": "in_progress"
+            })
+        }
+    }
