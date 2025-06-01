@@ -7352,3 +7352,33 @@ Srinivas,sri@kodefast.net,+919306209461
 2025-05-19 09:00:07,203 | INFO | middleware.http_logger | POST /webhooks/status | Status: 200 | IP: 172.20.0.1 | Duration: 193.98ms | Body: Called=%2B919985463506&ToState=Andhra%20Pradesh&CallerCountry=US&Direction=outbound-api&Timestamp=Mon%2C%2019%20May%202025%2009%3A43%3A11%20%2B0000&CallbackSource=call-progress-events&SipResponseCode=480&CallerState=GA&ToZip=&SequenceNumber=2&CallSid=CA0dac501e36107fb2f19476224e73e38b&To=%2B919985463506&CallerZip=31030&ToCountry=IN&CalledZip=&ApiVersion=2010-04-01&CalledCity=&CallStatus=no-answer&Duration=0&From=%2B14788456753&CallDuration=0&AccountSid=ACc132c40e4df3175762a69b39800a7691&CalledCountry=IN&CallerCity=MACON&ToCity=&FromCountry=US&Caller=%2B14788456753&FromCity=MACON&CalledState=Andhra%20Pradesh&FromZip=31030&FromState=GA
 2025-05-19 09:00:07,246 | INFO | emma | [CELERY] Campaign 681edcdecfa0106425770e6e status - Total: 3, Completed: 2, Failed: 1, Pending: 0
 2025-05-19 09:00:07,290 | INFO | emma | [CELERY] Campaign 681edcdecfa0106425770e6e marked as completed!
+2025-06-01 10:53:11,813 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 10:53:11,874 | INFO | emma | FastAPI app initialized
+2025-06-01 10:53:53,286 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 10:53:53,315 | INFO | emma | FastAPI app initialized
+2025-06-01 10:53:55,484 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.43ms | Body: N/A
+2025-06-01 10:53:55,592 | INFO | middleware.http_logger | GET /favicon.ico | Status: 404 | IP: 127.0.0.1 | Duration: 0.40ms | Body: N/A
+2025-06-01 13:00:36,237 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:00:36,275 | INFO | emma | FastAPI app initialized
+2025-06-01 13:00:38,443 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.42ms | Body: N/A
+2025-06-01 13:00:41,336 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.28ms | Body: N/A
+2025-06-01 13:00:41,840 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 56.70ms | Body: N/A
+2025-06-01 13:00:50,805 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 967.65ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23%23
+2025-06-01 13:01:01,550 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 341.88ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:01:28,623 | INFO | middleware.http_logger | GET /analytics/dashboard-totals | Status: 200 | IP: 127.0.0.1 | Duration: 373.22ms | Body: N/A
+2025-06-01 13:02:09,789 | INFO | middleware.http_logger | GET /analytics/dashboard-analytics | Status: 200 | IP: 127.0.0.1 | Duration: 469.76ms | Body: N/A
+2025-06-01 13:14:09,745 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:14:09,773 | INFO | emma | FastAPI app initialized
+2025-06-01 13:14:11,724 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.04ms | Body: N/A
+2025-06-01 13:14:16,459 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.38ms | Body: N/A
+2025-06-01 13:14:16,649 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 52.03ms | Body: N/A
+2025-06-01 13:14:23,394 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 762.62ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:14:53,687 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 848.82ms | Body: N/A
+2025-06-01 13:15:58,428 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 357.82ms | Body: N/A
+2025-06-01 13:23:36,269 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:23:36,295 | INFO | emma | FastAPI app initialized
+2025-06-01 13:23:41,504 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.96ms | Body: N/A
+2025-06-01 13:23:41,620 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 39.28ms | Body: N/A
+2025-06-01 13:23:53,578 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 838.51ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:24:20,770 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 743.78ms | Body: N/A
+2025-06-01 13:25:47,298 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 508.49ms | Body: N/A
