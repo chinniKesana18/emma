@@ -183,25 +183,19 @@ async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Que
  
     return CallResponse(url=join_url)
 
-@router.get("/recordings/{call_sid}")
-async def get_recording(call_sid: str):
-    # First get the recording URL from your database
-    db = get_db()
-    call = db.call_logs.find_one({"call_sid": call_sid})
-    if not call or not call.get("recording_url"):
-        return Response(status_code=404)
-    
+@router.get("/recordings")
+async def get_recording(recording_url: str = Query(...)):
     # Fetch the recording with your auth credentials
     api_key = os.getenv("EXOTEL_API_KEY")
     api_token = os.getenv("EXOTEL_API_TOKEN")
     
     # Stream the response directly from Exotel to client
     response = requests.get(
-        call["recording_url"],
+        recording_url,
         auth=HTTPBasicAuth(api_key, api_token),
         stream=True
     )
-    
+    print("234444",response)
     if response.status_code != 200:
         return Response(status_code=response.status_code)
     
