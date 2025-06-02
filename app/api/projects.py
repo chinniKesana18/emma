@@ -94,11 +94,9 @@ def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(g
 @router.get("/list", response_model=ProjectListResponse)
 def list_projects(current_user: dict = Depends(get_current_user)):
     db = get_db()
+
     projects = list(
-        db["projects"].find(
-            {"created_by": current_user["email"]},
-            {"_id": 1, "project_name": 1, "status": 1, "created_at": 1}
-        )
+        db["projects"].find()
     )
 
     response_projects = []
