@@ -5,10 +5,12 @@ from datetime import datetime, timezone, timedelta
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import OAuth2PasswordRequestForm
 from app.models.schemas import UserRegisterModel
-from app.core.security import create_access_token, authenticate_user, hash_password
+from app.core.security import create_access_token, authenticate_user, hash_password, verify_invite_token
 from app.db.client import get_db
+from app.models.schemas import UserCompleteRegistration
+from app.core.logger import logger
 
-router = APIRouter()
+router = APIRouter(tags=["Registration"])
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
 
 
@@ -30,26 +32,87 @@ def register_user(user: UserRegisterModel):
         "designation": user.designation,
         "role": user.role,  # "Admin", "Recruiter", or "Viewer"
         "password": hashed_password,
+        "is_active": False,
         "created_at": datetime.now(timezone.utc)
     }
 
     db["users"].insert_one(user_doc)
-    return {"message": "User registered successfully"}
+    return {"message": "User registered successfully. Please wait for admin approval to activate your account."}
 
 
 @router.post("/token")
 def login(form_data: OAuth2PasswordRequestForm = Depends()):
-
     email = form_data.username
     password = form_data.password
 
+    # Authenticate user
     user = authenticate_user(email, password)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
+    # Check if user is active
+    if not user.get("is_active", False):
+        raise HTTPException(
+            status_code=403,
+            detail="Your account has been deactivated. Please contact administrator."
+        )
+
+    # Update user's last login time
+    db = get_db()
+    current_time = datetime.now(timezone.utc)
+
+    try:
+        db.users.update_one(
+            {"email": email},
+            {"$set": {"last_login_at": current_time}}
+        )
+        logger.info(f"User {email} logged in successfully")
+    except Exception as e:
+        logger.error(f"Failed to update login time for {email}: {str(e)}")
+        # Continue with login even if update fails
+
+    # Create access token
     access_token = create_access_token(
         data={"sub": user["email"], "role": user["role"]},
         expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
 
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+@router.post("/complete-registration", status_code=201)
+def complete_registration(data: UserCompleteRegistration):
+    db = get_db()
+
+    # 1. Verify token and extract IMMUTABLE fields
+    try:
+        token_data = verify_invite_token(data.token)  # Contains email, company, role
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid or expired token")
+
+    # 2. Check if user already exists
+    if db.users.find_one({"email": token_data["email"]}):
+        raise HTTPException(status_code=400, detail="User already registered")
+
+    # 3. Create user (ONLY allow mutable fields from request)
+    user_data = {
+        # Immutable (from token)
+        "email": token_data["email"],
+        "company_name": token_data["company_name"],
+        "role": token_data["role"],
+
+        # Mutable (from user input)
+        "full_name": data.full_name,
+        "designation": data.designation,
+        "password": hash_password(data.password),
+
+        # System fields
+        "created_at": datetime.now(timezone.utc),
+        "is_active": True
+    }
+
+    result = db["users"].insert_one(user_data)
+
+    return {"message": "Registration complete. Please log in to your account.",
+            "user_id": str(result.inserted_id)
+            }

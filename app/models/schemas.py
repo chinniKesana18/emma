@@ -1,8 +1,7 @@
 # app/models/schemas.py
-from pydantic import BaseModel,EmailStr
+from pydantic import BaseModel,EmailStr, Field
 from datetime import datetime
 from typing import Optional, Literal, List
-
 
 class UserRegisterModel(BaseModel):
     full_name: str
@@ -125,17 +124,20 @@ class UserProfileResponse(BaseModel):
     company_name: str
     designation: str
     role: str
-    created_at: datetime
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
 
 class UserProfileUpdateRequest(BaseModel):
     full_name: Optional[str]
     designation: Optional[str]
     password: Optional[str]
+    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
 
 class TeamMemberResponse(BaseModel):
     full_name: str
     email: EmailStr
     role: str
+    is_active: bool
+    last_login_at: Optional[datetime] = None
     created_at: datetime
 
 class AdminUserUpdateRequest(BaseModel):
@@ -191,3 +193,14 @@ class CallResponse(BaseModel):
     status_code: int | None = None
     details: str | None = None
 
+#classes added by rohan
+class UserInviteRequest(BaseModel):
+    email: EmailStr
+    role: Literal["Admin", "Recruiter", "Viewer"]
+    company_name: str
+
+class UserCompleteRegistration(BaseModel):
+    token: str  # From invitation link
+    full_name: str
+    designation: str
+    password: str
