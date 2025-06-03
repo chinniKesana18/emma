@@ -35,7 +35,8 @@ def mark_call_failed(call_id, reason="Unknown error"):
         {"$set": {
             "status": "failed",
             "failure_reason": reason,
-            "failed_at": datetime.datetime.now(timezone.utc)
+            "failed_at": datetime.now(timezone.utc)
+ 
         }}
     )
 
