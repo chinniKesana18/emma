@@ -10,15 +10,18 @@ from io import StringIO
 from bson import ObjectId
 from typing import List, Optional
 from enum import Enum
-from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED)
+from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED,STATUS_RELEASED)
 import re
 import os
+import requests
+
 class CandidateStatus(str, Enum):
     SHORTLISTED = STATUS_SHORTLISTED
     REJECTED = STATUS_REJECTED
     PS_PENDING = STATUS_PS_PENDING
     PS_COMPLETED = STATUS_PS_COMPLETED
     PS_NOT_COMPLETED = STATUS_PS_NOT_COMPLETED
+    OFFER_LETTER_RELEASED=STATUS_RELEASED
 
 router = APIRouter()
 save_directory = os.path.dirname(__file__)
@@ -261,7 +264,7 @@ def update_candidate_status(
     candidate_id: str,
     db=Depends(get_db),
     modify_status: Optional[List[CandidateStatus]] = Query(None)
-    ):
+):
     try:
         obj_id = ObjectId(candidate_id)
     except Exception:
@@ -273,12 +276,34 @@ def update_candidate_status(
         candidate_status_str = None
     
     candidate = db.candidates.find_one({"_id": obj_id})
-    if candidate:
-        status = (candidate.get("candidate_status"))
+    if not candidate:
+        raise HTTPException(status_code=404, detail="Candidate not found")
     
+    status = candidate.get("candidate_status")
+    candidate_phone_number=candidate.get("phone_number")
     if candidate_status_str:
+        update_data = {"candidate_status": candidate_status_str}
+        
+        # Check if the new status is "offer_letter_released"
+        if candidate_status_str == "offer_letter_released":
+            # Add pofu_status to the update
+            update_data["pofu_status"] = "started"
+            
+            try:
+                # Make a POST request to the external endpoint with the candidate_id
+                response = requests.post(
+                    "https://pofu.kodefast.com/initiate-stage-call",
+                    json={"candidate_id": candidate_id,"phone_number":candidate_phone_number},
+                    timeout=10
+                )
+                response.raise_for_status()
+            except requests.RequestException as e:
+                print(f"Error calling initiate-stage-call endpoint: {str(e)}")
+        
+        # Perform a single update operation
         db.candidates.update_one(
-        {"_id": obj_id},
-        {"$set": {"candidate_status": candidate_status_str}}
-    )
+            {"_id": obj_id},
+            {"$set": update_data}
+        )
+    
     return {"Initial_status": status, "Modified_status": candidate_status_str}
