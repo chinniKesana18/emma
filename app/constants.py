@@ -28,5 +28,7 @@ STATUS_PS_PENDING="Pre-Screening Pending"  ##Default: When CSV of candidates wil
 STATUS_PS_COMPLETED="Pre-Screening Completed" ## Emma Successfully Called the candidate
 STATUS_PS_NOT_COMPLETED="Pre-Screening Not Completed" ## Somehow candidate missed the call or call not completed.
 
+STATUS_RELEASED="offer_letter_released"
+
 
 

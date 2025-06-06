@@ -203,3 +203,116 @@ async def get_recording(recording_url: str = Query(...)):
         response.iter_content(chunk_size=8192),
         media_type="audio/mpeg"
     )
+    
+@router.get("/{candidate_id}/full-profile")
+async def get_candidate_full_profile(candidate_id: str):
+    db = get_db()
+    try:
+        # Validate candidate_id format
+        candidate_oid = ObjectId(candidate_id)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid candidate ID format")
+
+    pipeline = [
+        # Stage 1: Match the candidate
+        {
+            "$match": {
+                "_id": candidate_oid
+            }
+        },
+        # Stage 2: Lookup the job
+        {
+            "$lookup": {
+                "from": "jobs",
+                "localField": "job_id",
+                "foreignField": "_id",
+                "as": "job"
+            }
+        },
+        # Stage 3: Unwind the job array
+        {
+            "$unwind": {
+                "path": "$job",
+                "preserveNullAndEmptyArrays": True
+            }
+        },
+        # Stage 4: Lookup the project
+        {
+            "$lookup": {
+                "from": "projects",
+                "localField": "job.project_id",
+                "foreignField": "_id",
+                "as": "project"
+            }
+        },
+        # Stage 5: Unwind the project array
+        {
+            "$unwind": {
+                "path": "$project",
+                "preserveNullAndEmptyArrays": True
+            }
+        },
+        # Stage 6: Project the final structure
+        {
+            "$project": {
+                "_id": 0,
+                "candidate": {
+                    "_id": {"$toString": "$_id"},
+                    "name": "$name",
+                    "email": "$email",
+                    "phone_number": "$phone_number",
+                    "job_id": {"$toString": "$job_id"}
+                },
+                "job": {
+                    "_id": {"$toString": "$job._id"},
+                    "job_title": "$job.job_title",
+                    "job_description": "$job.job_description",
+                    "roles_and_responsibilities": "$job.roles_and_responsibilities",
+                    "experience_required": "$job.experience_required",
+                    "skills_required": "$job.skills_required",
+                    "qualification_required": "$job.qualification_required",
+                    "certifications": "$job.certifications",
+                    "job_location": "$job.job_location",
+                    "job_shift": "$job.job_shift",
+                    "work_mode": "$job.work_mode",
+                    "company_name": "$job.company_name",
+                    "company_description": "$job.company_description",
+                    "company_website": "$job.company_website",
+                    "interview_process": "$job.interview_process",
+                    "why_join_us": "$job.why_join_us",
+                    "project_id": {"$toString": "$job.project_id"}
+                },
+                "project": {
+                    "$cond": {
+                        "if": {"$eq": [{"$type": "$project"}, "object"]},
+                        "then": {
+                            "_id": {"$toString": "$project._id"},
+                            "project_name": "$project.project_name",
+                            "created_by": "$project.created_by",
+                            "is_complete": "$project.is_complete",
+                            # "is_campaign_launched": "$project.is_campaign_launched",
+                            "created_at": "$project.created_at",
+                            "job_id": {"$toString": "$project.job_id"},
+                            "recruiter_name": "$project.recruiter_name",
+                            "updated_at": "$project.updated_at"
+                        },
+                        "else": None
+                    }
+                }
+            }
+        }
+    ]
+
+    try:
+        result = list(db.candidates.aggregate(pipeline))
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        return {
+            "success": True,
+            "data": result[0]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
