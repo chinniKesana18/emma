@@ -14,7 +14,8 @@ import requests
 import os
 from requests.auth import HTTPBasicAuth
 from starlette.responses import StreamingResponse
-
+from pydantic import BaseModel
+from typing import Optional
 
 router = APIRouter()
 
@@ -203,7 +204,82 @@ async def get_recording(recording_url: str = Query(...)):
         response.iter_content(chunk_size=8192),
         media_type="audio/mpeg"
     )
+
+@router.post("/verify-candidate")
+async def verify_candidate(request: Request):
+    db = get_db()
+    try:
+        data = await request.json()
+        candidate_id = data.get("candidate_id")
+        if not candidate_id:
+            raise HTTPException(status_code=400, detail="Candidate ID is required")
+
+        # Find candidate in EMMA's collection
+        candidate = db.candidates.find_one({"_id": ObjectId(candidate_id)})
+        if not candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+
+        return {"status": "success", "message": "Candidate found"}
     
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# class CandidateLWDUpdate(BaseModel):
+#     candidate_id: str
+#     candidate_lwd: Optional[str] = None 
+#     onboarding_completion_date: Optional[str] = None  # optional
+#     candidate_onboarding_status: Optional[str] = None  # optional
+
+@router.post("/update_candidate_lwd")
+async def update_candidate_lwd(req:Request):
+    try:
+        data=req.json()
+        print("updated data12333",data)
+        db = get_db()
+        candidate_id = data.candidate_id
+
+        update_fields = {}
+
+        if data.candidate_lwd:
+            try:
+                datetime.strptime(data.candidate_lwd, "%Y-%m-%d")
+                update_fields["candidate_lwd"] = data.candidate_lwd
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid format for candidate_lwd. Use YYYY-MM-DD.")
+
+        if data.onboarding_completion_date:
+            try:
+                datetime.strptime(data.onboarding_completion_date, "%Y-%m-%d")
+                update_fields["onboarding_completion_date"] = data.onboarding_completion_date
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid format for onboarding_completion_date. Use YYYY-MM-DD.")
+
+        if data.candidate_onboarding_status:
+            update_fields["candidate_onboarding_status"] = data.candidate_onboarding_status
+        
+        if data.candidate_status:
+            update_fields["candidate_status"]=data.candidate_status
+
+        if not update_fields:
+            raise HTTPException(status_code=400, detail="No update fields provided")
+
+        result = db.candidates.update_one(
+            {"_id": ObjectId(candidate_id)},
+            {"$set": update_fields}
+        )
+
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Candidate not found in collection")
+
+        return {
+            "status": "success",
+            "message": "Candidate updated successfully",
+            "updated_fields": update_fields
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+           
 @router.get("/{candidate_id}/full-profile")
 async def get_candidate_full_profile(candidate_id: str):
     db = get_db()
