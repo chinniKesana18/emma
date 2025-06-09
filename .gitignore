@@ -9,3 +9,4 @@ app/__pycache__/main.cpython-313.pyc
 # Ignore Docker-related files
 Dockerfile
 docker-compose.yml
+logs
