@@ -233,8 +233,8 @@ async def verify_candidate(request: Request):
 @router.post("/update_candidate_lwd")
 async def update_candidate_lwd(req:Request):
     try:
-        data=req.json()
-        print("updated data12333",data)
+        data= await req.json()
+        print("updated data1233323444",data)
         db = get_db()
         candidate_id = data.candidate_id
 
