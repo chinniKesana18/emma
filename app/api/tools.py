@@ -337,9 +337,7 @@ async def get_candidate_full_profile(candidate_id: str):
                     "name": "$name",
                     "email": "$email",
                     "phone_number": "$phone_number",
-                    "joining_date":"$joining_date",
-                    "candidate_lwd":"$candidate_lwd",
-                    "job_id": {"$toString": "$job_id"}
+                    "joining_date":"$joining_date"
                 },
                 "job": {
                     "_id": {"$toString": "$job._id"},
@@ -357,8 +355,7 @@ async def get_candidate_full_profile(candidate_id: str):
                     "company_description": "$job.company_description",
                     "company_website": "$job.company_website",
                     "interview_process": "$job.interview_process",
-                    "why_join_us": "$job.why_join_us",
-                    "project_id": {"$toString": "$job.project_id"}
+                    "why_join_us": "$job.why_join_us"
                 },
                 "project": {
                     "$cond": {
@@ -370,7 +367,6 @@ async def get_candidate_full_profile(candidate_id: str):
                             "is_complete": "$project.is_complete",
                             # "is_campaign_launched": "$project.is_campaign_launched",
                             "created_at": "$project.created_at",
-                            "job_id": {"$toString": "$project.job_id"},
                             "recruiter_name": "$project.recruiter_name",
                             "updated_at": "$project.updated_at"
                         },

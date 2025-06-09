@@ -7,6 +7,7 @@ from jose import jwt, JWTError
 from fastapi import HTTPException, Depends
 from fastapi.security import OAuth2PasswordBearer
 from app.db.client import get_db
+from itsdangerous import URLSafeTimedSerializer
 
 # Config
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
@@ -60,3 +61,16 @@ def require_role(allowed_roles: list[str]):
             raise HTTPException(status_code=403, detail="Access forbidden: insufficient role")
         return current_user
     return _role_checker
+
+# Generating Token
+def generate_invite_token(email: str, company_name: str, role: str) -> str:
+    serializer = URLSafeTimedSerializer(SECRET_KEY)
+    return serializer.dumps(
+        {"email": email, "company_name": company_name, "role": role},
+        salt="invite"
+    )
+
+# Verifying Token
+def verify_invite_token(token: str, max_age: int = 86400) -> dict:
+    serializer = URLSafeTimedSerializer(SECRET_KEY)
+    return serializer.loads(token, salt="invite", max_age=max_age)  # Expires in 24h

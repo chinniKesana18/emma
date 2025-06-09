@@ -7352,3 +7352,314 @@ Srinivas,sri@kodefast.net,+919306209461
 2025-05-19 09:00:07,203 | INFO | middleware.http_logger | POST /webhooks/status | Status: 200 | IP: 172.20.0.1 | Duration: 193.98ms | Body: Called=%2B919985463506&ToState=Andhra%20Pradesh&CallerCountry=US&Direction=outbound-api&Timestamp=Mon%2C%2019%20May%202025%2009%3A43%3A11%20%2B0000&CallbackSource=call-progress-events&SipResponseCode=480&CallerState=GA&ToZip=&SequenceNumber=2&CallSid=CA0dac501e36107fb2f19476224e73e38b&To=%2B919985463506&CallerZip=31030&ToCountry=IN&CalledZip=&ApiVersion=2010-04-01&CalledCity=&CallStatus=no-answer&Duration=0&From=%2B14788456753&CallDuration=0&AccountSid=ACc132c40e4df3175762a69b39800a7691&CalledCountry=IN&CallerCity=MACON&ToCity=&FromCountry=US&Caller=%2B14788456753&FromCity=MACON&CalledState=Andhra%20Pradesh&FromZip=31030&FromState=GA
 2025-05-19 09:00:07,246 | INFO | emma | [CELERY] Campaign 681edcdecfa0106425770e6e status - Total: 3, Completed: 2, Failed: 1, Pending: 0
 2025-05-19 09:00:07,290 | INFO | emma | [CELERY] Campaign 681edcdecfa0106425770e6e marked as completed!
+2025-06-01 10:53:11,813 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 10:53:11,874 | INFO | emma | FastAPI app initialized
+2025-06-01 10:53:53,286 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 10:53:53,315 | INFO | emma | FastAPI app initialized
+2025-06-01 10:53:55,484 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.43ms | Body: N/A
+2025-06-01 10:53:55,592 | INFO | middleware.http_logger | GET /favicon.ico | Status: 404 | IP: 127.0.0.1 | Duration: 0.40ms | Body: N/A
+2025-06-01 13:00:36,237 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:00:36,275 | INFO | emma | FastAPI app initialized
+2025-06-01 13:00:38,443 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.42ms | Body: N/A
+2025-06-01 13:00:41,336 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.28ms | Body: N/A
+2025-06-01 13:00:41,840 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 56.70ms | Body: N/A
+2025-06-01 13:00:50,805 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 967.65ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23%23
+2025-06-01 13:01:01,550 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 341.88ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:01:28,623 | INFO | middleware.http_logger | GET /analytics/dashboard-totals | Status: 200 | IP: 127.0.0.1 | Duration: 373.22ms | Body: N/A
+2025-06-01 13:02:09,789 | INFO | middleware.http_logger | GET /analytics/dashboard-analytics | Status: 200 | IP: 127.0.0.1 | Duration: 469.76ms | Body: N/A
+2025-06-01 13:14:09,745 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:14:09,773 | INFO | emma | FastAPI app initialized
+2025-06-01 13:14:11,724 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.04ms | Body: N/A
+2025-06-01 13:14:16,459 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.38ms | Body: N/A
+2025-06-01 13:14:16,649 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 52.03ms | Body: N/A
+2025-06-01 13:14:23,394 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 762.62ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:14:53,687 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 848.82ms | Body: N/A
+2025-06-01 13:15:58,428 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 357.82ms | Body: N/A
+2025-06-01 13:23:36,269 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 13:23:36,295 | INFO | emma | FastAPI app initialized
+2025-06-01 13:23:41,504 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.96ms | Body: N/A
+2025-06-01 13:23:41,620 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 39.28ms | Body: N/A
+2025-06-01 13:23:53,578 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 838.51ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 13:24:20,770 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 743.78ms | Body: N/A
+2025-06-01 13:25:47,298 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 508.49ms | Body: N/A
+2025-06-01 14:30:32,856 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 14:30:32,889 | INFO | emma | FastAPI app initialized
+2025-06-01 14:30:50,154 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 1.10ms | Body: N/A
+2025-06-01 14:30:50,498 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 39.57ms | Body: N/A
+2025-06-01 14:32:17,206 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 401 | IP: 127.0.0.1 | Duration: 3.89ms | Body: {'email': 'mohitsharma.analyst@outlook.com', 'role': 'Admin', 'company_name': 'Scalene'}
+2025-06-01 14:32:27,936 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 944.85ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23%23
+2025-06-01 14:32:39,897 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 390.12ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 14:38:26,081 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 14:38:26,107 | INFO | emma | FastAPI app initialized
+2025-06-01 14:38:54,967 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.85ms | Body: N/A
+2025-06-01 14:38:55,118 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 41.01ms | Body: N/A
+2025-06-01 14:39:04,994 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 758.12ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 14:39:39,857 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 205.20ms | Body: {'email': 'mohitsharma.analyst@outlook.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 14:42:51,120 | INFO | middleware.http_logger | POST /complete-registration | Status: 201 | IP: 127.0.0.1 | Duration: 432.28ms | Body: {'token': 'eyJlbWFpbCI6Im1vaGl0c2hhcm1hLmFuYWx5c3RAb3V0bG9vay5jb20iLCJjb21wYW55X25hbWUiOiJIYWxsbWFyayIsInJvbGUiOiJBZG1pbiJ9.aDwY0w.cIeG4IeL5XE8QSpz-9wKdTGAwNE', 'full_name': 'Mohit Sharma', 'designation': 'PM', 'password': 'P@55w0rd##'}
+2025-06-01 15:57:38,944 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 11.15ms | Body: N/A
+2025-06-01 15:57:39,091 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 12.64ms | Body: N/A
+2025-06-01 16:19:55,472 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 401 | IP: 127.0.0.1 | Duration: 47.80ms | Body: {'email': 'mohitsharma.analyst@outlook.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 16:21:57,666 | INFO | middleware.http_logger | POST /complete-registration | Status: 400 | IP: 127.0.0.1 | Duration: 11.36ms | Body: {'token': 'JWT-Token', 'full_name': 'Mohit Sharma', 'designation': 'Manager', 'password': 'MyP@55w0rd'}
+2025-06-01 16:25:24,541 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 450.95ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 16:25:36,975 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 400 | IP: 127.0.0.1 | Duration: 248.30ms | Body: {'email': 'mohitsharma.analyst@outlook.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 16:25:54,484 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 202.53ms | Body: {'email': 'mohitsharma.analysttest123@outlook.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 17:13:04,590 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 363.22ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:13:07,890 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 3.28ms | Body: N/A
+2025-06-01 17:13:07,892 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 2.24ms | Body: N/A
+2025-06-01 17:13:07,977 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 82.57ms | Body: N/A
+2025-06-01 17:13:08,072 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 93.44ms | Body: N/A
+2025-06-01 17:13:09,551 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 0.54ms | Body: N/A
+2025-06-01 17:13:09,554 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 1.09ms | Body: N/A
+2025-06-01 17:13:09,747 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 191.28ms | Body: N/A
+2025-06-01 17:13:09,912 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 163.38ms | Body: N/A
+2025-06-01 17:13:51,422 | INFO | middleware.http_logger | OPTIONS /admin/users/invite | Status: 200 | IP: 127.0.0.1 | Duration: 0.38ms | Body: N/A
+2025-06-01 17:13:51,590 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 164.30ms | Body: {'email': 'mohitsharma.codes@gmail.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 17:14:14,084 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 86.86ms | Body: {'email': 'mohitsharma.codes@gmail.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 17:16:12,701 | INFO | middleware.http_logger | GET /register | Status: 405 | IP: 127.0.0.1 | Duration: 3.49ms | Body: N/A
+2025-06-01 17:16:53,516 | INFO | middleware.http_logger | OPTIONS /complete-registration | Status: 200 | IP: 127.0.0.1 | Duration: 0.38ms | Body: N/A
+2025-06-01 17:16:53,860 | INFO | middleware.http_logger | POST /complete-registration | Status: 201 | IP: 127.0.0.1 | Duration: 341.46ms | Body: {'token': 'eyJlbWFpbCI6Im1vaGl0c2hhcm1hLmNvZGVzQGdtYWlsLmNvbSIsImNvbXBhbnlfbmFtZSI6IkhhbGxtYXJrIiwicm9sZSI6IkFkbWluIn0.aDw89w.kpflUuLSpoE8myfDUPnrfjduI0c', 'full_name': 'Mohit Sharma', 'designation': 'AI Manager', 'password': 'P@55w0rd#'}
+2025-06-01 17:17:07,454 | INFO | middleware.http_logger | POST /complete-registration | Status: 400 | IP: 127.0.0.1 | Duration: 29.44ms | Body: {'token': 'eyJlbWFpbCI6Im1vaGl0c2hhcm1hLmNvZGVzQGdtYWlsLmNvbSIsImNvbXBhbnlfbmFtZSI6IkhhbGxtYXJrIiwicm9sZSI6IkFkbWluIn0.aDw89w.kpflUuLSpoE8myfDUPnrfjduI0c', 'full_name': 'Mohit Sharma', 'designation': 'AI Manager', 'password': 'P@55w0rd#'}
+2025-06-01 17:18:25,349 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 1.48ms | Body: N/A
+2025-06-01 17:18:25,688 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 2.02ms | Body: N/A
+2025-06-01 17:18:38,851 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 221.97ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:29:07,174 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 0.26ms | Body: N/A
+2025-06-01 17:29:07,177 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.74ms | Body: N/A
+2025-06-01 17:29:07,185 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.34ms | Body: N/A
+2025-06-01 17:29:10,116 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.58ms | Body: N/A
+2025-06-01 17:29:10,146 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.71ms | Body: N/A
+2025-06-01 17:29:23,544 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 320.35ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:29:26,196 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 1.45ms | Body: N/A
+2025-06-01 17:29:26,199 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 1.37ms | Body: N/A
+2025-06-01 17:29:26,239 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 37.03ms | Body: N/A
+2025-06-01 17:29:26,295 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 52.30ms | Body: N/A
+2025-06-01 17:29:27,739 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 0.86ms | Body: N/A
+2025-06-01 17:29:27,741 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 2.76ms | Body: N/A
+2025-06-01 17:29:27,925 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 181.68ms | Body: N/A
+2025-06-01 17:29:28,131 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 203.57ms | Body: N/A
+2025-06-01 17:30:27,171 | INFO | middleware.http_logger | DELETE /admin/users/683c3daddd19cf390f96e2bf | Status: 401 | IP: 127.0.0.1 | Duration: 2.33ms | Body: N/A
+2025-06-01 17:30:37,559 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.57ms | Body: N/A
+2025-06-01 17:30:37,708 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 0.82ms | Body: N/A
+2025-06-01 17:30:46,023 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 224.59ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:30:56,809 | INFO | middleware.http_logger | DELETE /admin/users/683c3daddd19cf390f96e2bf | Status: 200 | IP: 127.0.0.1 | Duration: 210.69ms | Body: N/A
+2025-06-01 17:31:23,257 | INFO | middleware.http_logger | DELETE /admin/users/683c1993dd19cf390f96e2be | Status: 200 | IP: 127.0.0.1 | Duration: 149.44ms | Body: N/A
+2025-06-01 17:31:38,400 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 151.00ms | Body: N/A
+2025-06-01 17:31:38,433 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 31.19ms | Body: N/A
+2025-06-01 17:31:39,946 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 84.78ms | Body: N/A
+2025-06-01 17:31:40,057 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 109.35ms | Body: N/A
+2025-06-01 17:33:11,850 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 291.37ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:33:13,566 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 34.09ms | Body: N/A
+2025-06-01 17:33:13,601 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 33.26ms | Body: N/A
+2025-06-01 17:33:15,559 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 155.72ms | Body: N/A
+2025-06-01 17:33:15,763 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 199.18ms | Body: N/A
+2025-06-01 17:33:26,828 | INFO | middleware.http_logger | OPTIONS /admin/users/invite | Status: 200 | IP: 127.0.0.1 | Duration: 0.31ms | Body: N/A
+2025-06-01 17:33:27,027 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 195.02ms | Body: {'email': 'mohitsharma.codes@gmail.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 17:37:35,024 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 257.53ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 17:37:36,879 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 103.21ms | Body: N/A
+2025-06-01 17:37:36,982 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 100.20ms | Body: N/A
+2025-06-01 17:37:38,620 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 240.24ms | Body: N/A
+2025-06-01 17:37:38,815 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 190.26ms | Body: N/A
+2025-06-01 17:37:52,647 | INFO | middleware.http_logger | POST /admin/users/invite | Status: 201 | IP: 127.0.0.1 | Duration: 158.86ms | Body: {'email': 'mohitsharma.codes@gmail.com', 'role': 'Admin', 'company_name': 'Hallmark'}
+2025-06-01 17:38:11,126 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 43.03ms | Body: N/A
+2025-06-01 17:38:11,188 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 57.00ms | Body: N/A
+2025-06-01 17:38:13,270 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 66.48ms | Body: N/A
+2025-06-01 17:38:13,437 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 165.22ms | Body: N/A
+2025-06-01 17:42:01,720 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 0.29ms | Body: N/A
+2025-06-01 17:42:01,723 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.46ms | Body: N/A
+2025-06-01 17:42:01,733 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.33ms | Body: N/A
+2025-06-01 17:52:47,104 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 755.81ms | Body: N/A
+2025-06-01 18:15:59,807 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 20.27ms | Body: N/A
+2025-06-01 18:15:59,810 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.57ms | Body: N/A
+2025-06-01 18:17:44,818 | INFO | middleware.http_logger | OPTIONS /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 0.36ms | Body: N/A
+2025-06-01 18:17:45,407 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 586.02ms | Body: N/A
+2025-06-01 18:17:46,081 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 669.82ms | Body: N/A
+2025-06-01 18:18:42,649 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 469.71ms | Body: N/A
+2025-06-01 18:18:43,265 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 614.78ms | Body: N/A
+2025-06-01 18:19:03,217 | INFO | middleware.http_logger | OPTIONS /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 0.39ms | Body: N/A
+2025-06-01 18:19:04,045 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 824.90ms | Body: N/A
+2025-06-01 18:20:07,457 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 0.70ms | Body: N/A
+2025-06-01 18:20:07,458 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 1.58ms | Body: N/A
+2025-06-01 18:20:07,657 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 196.08ms | Body: N/A
+2025-06-01 18:20:07,852 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 192.45ms | Body: N/A
+2025-06-01 18:20:20,448 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 796.01ms | Body: N/A
+2025-06-01 18:20:20,952 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 501.65ms | Body: N/A
+2025-06-01 18:20:25,032 | INFO | middleware.http_logger | OPTIONS /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 0.32ms | Body: N/A
+2025-06-01 18:20:25,867 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 832.05ms | Body: N/A
+2025-06-01 19:06:14,787 | INFO | middleware.http_logger | OPTIONS /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 1.69ms | Body: N/A
+2025-06-01 19:06:14,795 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 401 | IP: 127.0.0.1 | Duration: 3.41ms | Body: N/A
+2025-06-01 19:06:28,107 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 401 | IP: 127.0.0.1 | Duration: 1.83ms | Body: N/A
+2025-06-01 19:06:28,145 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 401 | IP: 127.0.0.1 | Duration: 1.09ms | Body: N/A
+2025-06-01 19:06:43,827 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 250.11ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 19:06:47,023 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 697.56ms | Body: N/A
+2025-06-01 19:06:47,737 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 712.19ms | Body: N/A
+2025-06-01 19:07:02,468 | INFO | middleware.http_logger | OPTIONS /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 0.32ms | Body: N/A
+2025-06-01 19:07:03,098 | INFO | middleware.http_logger | GET /analytics/dashboard | Status: 200 | IP: 127.0.0.1 | Duration: 626.48ms | Body: N/A
+2025-06-01 19:08:39,812 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 0.25ms | Body: N/A
+2025-06-01 19:08:39,816 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.61ms | Body: N/A
+2025-06-01 19:08:39,827 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.36ms | Body: N/A
+2025-06-01 19:09:05,780 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.83ms | Body: N/A
+2025-06-01 19:09:05,807 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.67ms | Body: N/A
+2025-06-01 19:09:26,846 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 255.74ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 19:09:29,577 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.39ms | Body: N/A
+2025-06-01 19:09:29,588 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.36ms | Body: N/A
+2025-06-01 19:11:02,784 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 0.55ms | Body: N/A
+2025-06-01 19:11:02,785 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 0.31ms | Body: N/A
+2025-06-01 19:11:03,054 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 266.95ms | Body: N/A
+2025-06-01 19:11:03,140 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 84.76ms | Body: N/A
+2025-06-01 19:11:05,053 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 0.58ms | Body: N/A
+2025-06-01 19:11:05,076 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 23.47ms | Body: N/A
+2025-06-01 19:11:05,497 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 416.38ms | Body: N/A
+2025-06-01 19:11:05,908 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 408.14ms | Body: N/A
+2025-06-01 21:33:37,411 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 21:33:37,446 | INFO | emma | FastAPI app initialized
+2025-06-01 21:33:43,810 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 14.60ms | Body: N/A
+2025-06-01 21:33:48,570 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.60ms | Body: N/A
+2025-06-01 21:33:48,777 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 29.98ms | Body: N/A
+2025-06-01 21:33:56,779 | INFO | middleware.http_logger | POST /token | Status: 403 | IP: 127.0.0.1 | Duration: 1138.06ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-01 21:36:43,756 | INFO | middleware.http_logger | POST /register | Status: 200 | IP: 127.0.0.1 | Duration: 1028.58ms | Body: {'full_name': 'Mohit Sharma', 'email': 'mohit@kodefast.net', 'password': 'Emma#1234', 'company_name': 'Hallmark Global', 'designation': 'AI Project Manager', 'role': 'Admin'}
+2025-06-01 21:37:12,537 | INFO | middleware.http_logger | POST /token | Status: 403 | IP: 127.0.0.1 | Duration: 685.21ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-01 21:37:55,288 | INFO | middleware.http_logger | POST /token | Status: 403 | IP: 127.0.0.1 | Duration: 867.65ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234&scope=&client_id=string&client_secret=string
+2025-06-01 21:45:34,550 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-01 21:45:34,602 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 621.66ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-01 22:14:27,725 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-01 22:14:27,757 | INFO | emma | FastAPI app initialized
+2025-06-01 22:14:34,514 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-01 22:14:34,522 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 876.03ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-01 22:14:45,374 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 1.67ms | Body: N/A
+2025-06-01 22:14:45,395 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 21.71ms | Body: N/A
+2025-06-01 22:14:45,509 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 98.91ms | Body: N/A
+2025-06-01 22:14:45,575 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 61.82ms | Body: N/A
+2025-06-01 22:14:49,925 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 0.67ms | Body: N/A
+2025-06-01 22:14:49,959 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 34.12ms | Body: N/A
+2025-06-01 22:14:50,182 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 220.07ms | Body: N/A
+2025-06-01 22:14:50,391 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 198.04ms | Body: N/A
+2025-06-01 22:15:45,045 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 0.79ms | Body: N/A
+2025-06-01 22:15:45,054 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 9.03ms | Body: N/A
+2025-06-01 22:15:45,176 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 112.05ms | Body: N/A
+2025-06-01 22:15:45,394 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 213.57ms | Body: N/A
+2025-06-01 22:19:08,013 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 46.49ms | Body: N/A
+2025-06-01 22:19:08,056 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 32.81ms | Body: N/A
+2025-06-01 22:19:11,819 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 132.14ms | Body: N/A
+2025-06-01 22:19:12,019 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 195.25ms | Body: N/A
+2025-06-01 22:19:14,271 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 223.38ms | Body: N/A
+2025-06-01 22:19:14,402 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 126.70ms | Body: N/A
+2025-06-02 02:47:56,441 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 8.36ms | Body: N/A
+2025-06-02 02:47:56,444 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 5.28ms | Body: N/A
+2025-06-02 02:47:56,455 | INFO | middleware.http_logger | GET /users/me | Status: 401 | IP: 127.0.0.1 | Duration: 7.65ms | Body: N/A
+2025-06-02 02:47:56,473 | INFO | middleware.http_logger | GET /users/me | Status: 401 | IP: 127.0.0.1 | Duration: 1.42ms | Body: N/A
+2025-06-02 02:48:11,198 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 1058.75ms | Body: username=mohit%40kodefast.net&password=P%4055w0rd%23
+2025-06-02 02:48:21,585 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 533.71ms | Body: username=mohit%40kodefast.net&password=Emma%23123
+2025-06-02 02:48:27,786 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 02:48:27,790 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 752.75ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 02:48:30,637 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 83.20ms | Body: N/A
+2025-06-02 02:48:30,761 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 116.90ms | Body: N/A
+2025-06-02 02:48:32,851 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 0.66ms | Body: N/A
+2025-06-02 02:48:32,869 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 18.30ms | Body: N/A
+2025-06-02 02:48:33,116 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 220.26ms | Body: N/A
+2025-06-02 02:48:33,319 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 193.66ms | Body: N/A
+2025-06-02 02:55:56,521 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 02:55:56,558 | INFO | emma | FastAPI app initialized
+2025-06-02 02:56:19,270 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.41ms | Body: N/A
+2025-06-02 02:56:19,494 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 71.01ms | Body: N/A
+2025-06-02 02:56:28,241 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 02:56:28,272 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1089.35ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 02:56:54,482 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 153.31ms | Body: N/A
+2025-06-02 02:58:22,391 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 02:58:22,420 | INFO | emma | FastAPI app initialized
+2025-06-02 02:58:28,943 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.66ms | Body: N/A
+2025-06-02 02:58:29,069 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 46.64ms | Body: N/A
+2025-06-02 02:58:37,616 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 02:58:37,626 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1160.45ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 02:59:30,784 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 02:59:30,862 | INFO | emma | FastAPI app initialized
+2025-06-02 03:00:29,727 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 03:00:29,768 | INFO | emma | FastAPI app initialized
+2025-06-02 03:00:32,243 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 1.35ms | Body: N/A
+2025-06-02 03:00:32,350 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 34.71ms | Body: N/A
+2025-06-02 03:00:40,531 | INFO | middleware.http_logger | GET /users/team/relative-time | Status: 401 | IP: 127.0.0.1 | Duration: 0.69ms | Body: N/A
+2025-06-02 03:00:49,885 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 03:00:49,900 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1771.22ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:00:55,358 | INFO | middleware.http_logger | GET /users/team/relative-time | Status: 200 | IP: 127.0.0.1 | Duration: 132.56ms | Body: N/A
+2025-06-02 03:05:09,246 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 03:05:09,277 | INFO | emma | FastAPI app initialized
+2025-06-02 03:05:15,078 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 1.70ms | Body: N/A
+2025-06-02 03:05:15,236 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 69.58ms | Body: N/A
+2025-06-02 03:05:24,609 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 03:05:24,624 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1184.03ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:05:47,135 | INFO | middleware.http_logger | PATCH /users/team/mohit@kodefast.net/status | Status: 200 | IP: 127.0.0.1 | Duration: 293.61ms | Body: N/A
+2025-06-02 03:06:17,821 | INFO | middleware.http_logger | POST /token | Status: 403 | IP: 127.0.0.1 | Duration: 632.59ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:06:36,781 | INFO | middleware.http_logger | POST /token | Status: 403 | IP: 127.0.0.1 | Duration: 585.72ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:07:00,406 | INFO | middleware.http_logger | PATCH /users/team/mohit@kodefast.net/status | Status: 200 | IP: 127.0.0.1 | Duration: 216.26ms | Body: N/A
+2025-06-02 03:07:10,391 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 03:07:10,429 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1550.61ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:08:01,082 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 0.45ms | Body: N/A
+2025-06-02 03:08:01,086 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.67ms | Body: N/A
+2025-06-02 03:08:01,100 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.85ms | Body: N/A
+2025-06-02 03:08:04,970 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.59ms | Body: N/A
+2025-06-02 03:08:05,020 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.92ms | Body: N/A
+2025-06-02 03:08:22,048 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 03:08:22,067 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 746.78ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:08:23,848 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 1.15ms | Body: N/A
+2025-06-02 03:08:23,864 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.80ms | Body: N/A
+2025-06-02 03:08:25,507 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 1.28ms | Body: N/A
+2025-06-02 03:08:25,601 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 7.12ms | Body: N/A
+2025-06-02 03:08:25,861 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 260.90ms | Body: N/A
+2025-06-02 03:08:26,077 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 211.83ms | Body: N/A
+2025-06-02 03:08:27,060 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.54ms | Body: N/A
+2025-06-02 03:08:27,073 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.52ms | Body: N/A
+2025-06-02 03:08:29,154 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 194.62ms | Body: N/A
+2025-06-02 03:08:29,357 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 195.72ms | Body: N/A
+2025-06-02 03:08:30,212 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 3.51ms | Body: N/A
+2025-06-02 03:08:30,221 | INFO | middleware.http_logger | OPTIONS /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 12.49ms | Body: N/A
+2025-06-02 03:08:30,288 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 57.00ms | Body: N/A
+2025-06-02 03:08:30,362 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 65.47ms | Body: N/A
+2025-06-02 03:08:32,402 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 2.36ms | Body: N/A
+2025-06-02 03:08:32,406 | INFO | middleware.http_logger | OPTIONS /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 3.92ms | Body: N/A
+2025-06-02 03:08:32,410 | INFO | middleware.http_logger | GET /users/team | Status: 404 | IP: 127.0.0.1 | Duration: 0.84ms | Body: N/A
+2025-06-02 03:08:32,414 | INFO | middleware.http_logger | GET /users/team | Status: 404 | IP: 127.0.0.1 | Duration: 0.63ms | Body: N/A
+2025-06-02 03:08:37,838 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 250.91ms | Body: N/A
+2025-06-02 03:08:38,050 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 207.18ms | Body: N/A
+2025-06-02 03:08:38,905 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.92ms | Body: N/A
+2025-06-02 03:08:38,917 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.90ms | Body: N/A
+2025-06-02 03:08:42,791 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 152.08ms | Body: N/A
+2025-06-02 03:08:43,070 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 268.33ms | Body: N/A
+2025-06-02 03:08:44,690 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 1.02ms | Body: N/A
+2025-06-02 03:08:44,709 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 1.81ms | Body: N/A
+2025-06-02 03:08:48,692 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 1.04ms | Body: N/A
+2025-06-02 03:08:48,711 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.87ms | Body: N/A
+2025-06-02 03:08:50,304 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 191.02ms | Body: N/A
+2025-06-02 03:08:50,536 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 226.38ms | Body: N/A
+2025-06-02 03:08:52,423 | INFO | middleware.http_logger | OPTIONS /projects/683951f9b64636738dfa1bbe/candidates | Status: 200 | IP: 127.0.0.1 | Duration: 0.73ms | Body: N/A
+2025-06-02 03:08:52,436 | INFO | middleware.http_logger | OPTIONS /projects/683951f9b64636738dfa1bbe/candidates | Status: 200 | IP: 127.0.0.1 | Duration: 13.17ms | Body: N/A
+2025-06-02 03:08:52,888 | INFO | middleware.http_logger | GET /projects/683951f9b64636738dfa1bbe/candidates | Status: 200 | IP: 127.0.0.1 | Duration: 440.62ms | Body: N/A
+2025-06-02 03:08:53,106 | INFO | middleware.http_logger | GET /projects/683951f9b64636738dfa1bbe/candidates | Status: 200 | IP: 127.0.0.1 | Duration: 207.18ms | Body: N/A
+2025-06-02 03:08:55,027 | INFO | middleware.http_logger | OPTIONS /candidates/68395240b64636738dfa1bc0 | Status: 200 | IP: 127.0.0.1 | Duration: 1.04ms | Body: N/A
+2025-06-02 03:08:55,348 | INFO | middleware.http_logger | GET /candidates/68395240b64636738dfa1bc0 | Status: 200 | IP: 127.0.0.1 | Duration: 282.94ms | Body: N/A
+2025-06-02 03:09:02,632 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 172.24ms | Body: N/A
+2025-06-02 03:09:02,829 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 176.11ms | Body: N/A
+2025-06-02 03:09:04,151 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 122.52ms | Body: N/A
+2025-06-02 03:09:04,257 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 102.47ms | Body: N/A
+2025-06-02 03:09:06,335 | INFO | middleware.http_logger | GET /users/team | Status: 404 | IP: 127.0.0.1 | Duration: 1.26ms | Body: N/A
+2025-06-02 03:09:06,352 | INFO | middleware.http_logger | GET /users/team | Status: 404 | IP: 127.0.0.1 | Duration: 2.24ms | Body: N/A
+2025-06-02 03:10:59,598 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-02 03:10:59,634 | INFO | emma | FastAPI app initialized
+2025-06-02 03:11:07,252 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 380.45ms | Body: N/A
+2025-06-02 03:11:07,340 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 80.71ms | Body: N/A
+2025-06-02 03:11:08,976 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 245.97ms | Body: N/A
+2025-06-02 03:11:09,106 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 121.48ms | Body: N/A
+2025-06-02 03:11:35,168 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 37.11ms | Body: N/A
+2025-06-02 03:11:35,297 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 109.69ms | Body: N/A
+2025-06-02 03:11:37,648 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 173.49ms | Body: N/A
+2025-06-02 03:11:37,852 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 194.67ms | Body: N/A
+2025-06-02 03:12:32,736 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-02 03:12:32,738 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 1045.31ms | Body: username=mohit%40kodefast.net&password=Emma%231234
+2025-06-02 03:12:37,011 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 46.09ms | Body: N/A
+2025-06-02 03:12:37,146 | INFO | middleware.http_logger | GET /users/me | Status: 200 | IP: 127.0.0.1 | Duration: 129.99ms | Body: N/A
+2025-06-02 03:12:39,935 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 232.14ms | Body: N/A
+2025-06-02 03:12:40,112 | INFO | middleware.http_logger | GET /users/team | Status: 200 | IP: 127.0.0.1 | Duration: 170.06ms | Body: N/A
+2025-06-02 08:32:50,184 | INFO | middleware.http_logger | OPTIONS /analytics/daily-call-summary | Status: 200 | IP: 127.0.0.1 | Duration: 1.16ms | Body: N/A
+2025-06-02 08:32:50,191 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 3.05ms | Body: N/A
+2025-06-02 08:32:50,194 | INFO | middleware.http_logger | GET /analytics/daily-call-summary | Status: 404 | IP: 127.0.0.1 | Duration: 0.64ms | Body: N/A
+2025-06-02 08:49:06,095 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 6.69ms | Body: N/A
+2025-06-02 08:49:06,097 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 8.06ms | Body: N/A
+2025-06-02 08:49:06,107 | INFO | middleware.http_logger | GET /projects/list | Status: 401 | IP: 127.0.0.1 | Duration: 4.09ms | Body: N/A
+2025-06-02 08:49:06,111 | INFO | middleware.http_logger | GET /projects/list | Status: 401 | IP: 127.0.0.1 | Duration: 1.42ms | Body: N/A
