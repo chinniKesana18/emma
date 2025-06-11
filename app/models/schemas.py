@@ -11,6 +11,20 @@ class UserRegisterModel(BaseModel):
     designation: str
     role: Literal["Admin", "Recruiter", "Viewer"]
 
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+class PasswordResetOTP(BaseModel):
+    email: EmailStr
+    otp: str
+    new_password: str
+
+class PasswordResetToken(BaseModel):
+    token: str
+    new_password: str
+
+
 class CallScheduleRequest(BaseModel):
     candidate_id: str
     job_id: str

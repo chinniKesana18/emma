@@ -2,13 +2,22 @@
 
 import os
 from datetime import datetime, timezone, timedelta
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
 from fastapi.security import OAuth2PasswordRequestForm
-from app.models.schemas import UserRegisterModel
+from app.models.schemas import UserRegisterModel, PasswordResetRequest, PasswordResetOTP
+
 from app.core.security import create_access_token, authenticate_user, hash_password, verify_invite_token
 from app.db.client import get_db
 from app.models.schemas import UserCompleteRegistration
 from app.core.logger import logger
+
+from app.services.connectorio import send_connectorio_email
+
+import random
+import string
+reset_otp_store = {}
+reset_token_store = {}
+
 
 router = APIRouter(tags=["Registration"])
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
@@ -79,7 +88,7 @@ def login(form_data: OAuth2PasswordRequestForm = Depends()):
 
     return {"access_token": access_token, "token_type": "bearer"}
 
-
+## Registeration for Invited candidates
 @router.post("/complete-registration", status_code=201)
 def complete_registration(data: UserCompleteRegistration):
     db = get_db()
@@ -116,3 +125,40 @@ def complete_registration(data: UserCompleteRegistration):
     return {"message": "Registration complete. Please log in to your account.",
             "user_id": str(result.inserted_id)
             }
+
+
+@router.post("/forgot-password/otp")
+def send_otp(request: PasswordResetRequest, background_tasks: BackgroundTasks):
+    db = get_db()
+    user = db["users"].find_one({"email": request.email})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    otp = ''.join(random.choices(string.digits, k=6))
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=10)
+    reset_otp_store[request.email] = {"otp": otp, "expires_at": expiry}
+
+    # send_email(to=request.email, subject="Your OTP Code", body=f"Your OTP is: {otp}")
+    # Send email via ConnectorIO
+    background_tasks.add_task(
+        send_connectorio_email,
+        subject="Your OTP Code",
+        body=f"Your OTP is: {otp}",
+        toRecieptents=[request.email]
+    )
+
+    return {"message": "OTP sent successfully to your email"}
+
+
+@router.post("/reset-password/otp")
+def reset_password_otp(data: PasswordResetOTP):
+    entry = reset_otp_store.get(data.email)
+    if not entry or entry["otp"] != data.otp or datetime.now(timezone.utc) > entry["expires_at"]:
+        raise HTTPException(status_code=400, detail="Invalid or expired OTP")
+
+    db = get_db()
+    hashed_pw = hash_password(data.new_password)
+    db["users"].update_one({"email": data.email}, {"$set": {"password": hashed_pw}})
+    del reset_otp_store[data.email]
+
+    return {"message": "Password reset successful using OTP"}

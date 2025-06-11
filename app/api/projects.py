@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+import re
+
+from fastapi import APIRouter, Depends, HTTPException,Query
 from bson import ObjectId
 from datetime import datetime, timezone
 import bson
@@ -10,6 +12,8 @@ from app.models.schemas import ProjectCreate, JobDescription, ProjectDetailRespo
 from app.core.security import get_current_user, require_role
 from app.db.client import get_db
 from app.services.call_handler import trigger_call
+from typing import Optional
+
 
 #from worker.tasks.call_tasks import make_call_task
 
@@ -92,13 +96,48 @@ def add_job(project_id: str, job: JobDescription, current_user: dict = Depends(g
 # List All Projects of Current User
 # -------------------------
 @router.get("/list", response_model=ProjectListResponse)
-def list_projects(current_user: dict = Depends(get_current_user)):
+def list_projects(
+        current_user: dict = Depends(get_current_user),
+        page: int = Query(1, ge=1, description="Page number starting from 1"),
+        limit: int = Query(10, ge=1, le=100, description="Number of items per page (max 100)"),
+        search: Optional[str] = Query(None, description="Search in project name, recruiter name, or notes"),
+        status: Optional[str] = Query(None, description="Filter by project status")
+):
     db = get_db()
 
+    # Build search query
+    query = {}
+
+    # Add search functionality
+    if search:
+        # Create case-insensitive regex pattern
+        search_pattern = re.compile(re.escape(search), re.IGNORECASE)
+        query["$or"] = [
+            {"project_name": {"$regex": search_pattern}},
+            {"recruiter_name": {"$regex": search_pattern}},
+            {"notes": {"$regex": search_pattern}}
+        ]
+
+    # Add status filter
+    if status:
+        query["status"] = status
+
+    # Calculate pagination
+    skip = (page - 1) * limit
+
+    # Get total count for pagination metadata
+    total_count = db["projects"].count_documents(query)
+
+    # Get paginated projects
     projects = list(
-        db["projects"].find()
+        db["projects"]
+        .find(query)
+        .sort("created_at", -1)  # Sort by newest first
+        .skip(skip)
+        .limit(limit)
     )
 
+    # Build response projects
     response_projects = []
     for project in projects:
         response_projects.append(ProjectSummary(
@@ -108,7 +147,22 @@ def list_projects(current_user: dict = Depends(get_current_user)):
             created_at=project["created_at"]
         ))
 
-    return ProjectListResponse(projects=response_projects)
+    # Calculate pagination metadata
+    total_pages = (total_count + limit - 1) // limit  # Ceiling division
+    has_next = page < total_pages
+    has_previous = page > 1
+
+    return ProjectListResponse(
+        projects=response_projects,
+        pagination={
+            "current_page": page,
+            "total_pages": total_pages,
+            "total_items": total_count,
+            "items_per_page": limit,
+            "has_next": has_next,
+            "has_previous": has_previous
+        }
+    )
 
 
 

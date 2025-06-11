@@ -163,7 +163,6 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
         {"candidate_id": candidate_id},
         {
             "_id": 0,
-            "ultravox_id": 1,
             "interest_level": 1,
             "education_background": 1,
             "professional_experience": 1,
