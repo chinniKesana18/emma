@@ -7663,3 +7663,37 @@ Srinivas,sri@kodefast.net,+919306209461
 2025-06-02 08:49:06,097 | INFO | middleware.http_logger | OPTIONS /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 8.06ms | Body: N/A
 2025-06-02 08:49:06,107 | INFO | middleware.http_logger | GET /projects/list | Status: 401 | IP: 127.0.0.1 | Duration: 4.09ms | Body: N/A
 2025-06-02 08:49:06,111 | INFO | middleware.http_logger | GET /projects/list | Status: 401 | IP: 127.0.0.1 | Duration: 1.42ms | Body: N/A
+2025-06-10 16:04:12,677 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-10 16:04:12,721 | INFO | emma | FastAPI app initialized
+2025-06-10 16:04:15,652 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 1.84ms | Body: N/A
+2025-06-10 16:04:15,755 | INFO | middleware.http_logger | GET /favicon.ico | Status: 404 | IP: 127.0.0.1 | Duration: 0.76ms | Body: N/A
+2025-06-10 16:05:24,918 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.35ms | Body: N/A
+2025-06-10 16:05:25,565 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 44.70ms | Body: N/A
+2025-06-10 16:06:29,033 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-10 16:06:29,057 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 824.24ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-10 16:06:35,722 | INFO | middleware.http_logger | POST /forgot-password/otp | Status: 200 | IP: 127.0.0.1 | Duration: 180.76ms | Body: {'email': 'mohit@kodefast.net'}
+2025-06-10 16:11:16,056 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-10 16:11:16,087 | INFO | emma | FastAPI app initialized
+2025-06-10 16:11:26,742 | INFO | middleware.http_logger | POST /forgot-password/otp | Status: 200 | IP: 127.0.0.1 | Duration: 683.20ms | Body: {'email': 'mohit@kodefast.net'}
+2025-06-10 16:12:51,738 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-10 16:12:51,764 | INFO | emma | FastAPI app initialized
+2025-06-10 16:12:59,625 | INFO | middleware.http_logger | POST /forgot-password/otp | Status: 200 | IP: 127.0.0.1 | Duration: 568.60ms | Body: {'email': 'mohit@kodefast.net'}
+2025-06-10 16:14:11,946 | INFO | middleware.http_logger | POST /reset-password/otp | Status: 200 | IP: 127.0.0.1 | Duration: 298.07ms | Body: {'email': 'mohit@kodefast.net', 'otp': '095429', 'new_password': 'P@55w0rd#123'}
+2025-06-10 16:14:29,478 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.38ms | Body: N/A
+2025-06-10 16:14:29,677 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 49.97ms | Body: N/A
+2025-06-10 16:14:35,497 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 363.45ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234
+2025-06-10 16:14:40,597 | INFO | middleware.http_logger | POST /token | Status: 401 | IP: 127.0.0.1 | Duration: 318.18ms | Body: grant_type=password&username=mohit%40kodefast.net&password=Emma%231234%23123
+2025-06-10 16:14:52,562 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-10 16:14:52,567 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 386.46ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23123
+2025-06-10 17:19:05,261 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-10 17:19:05,291 | INFO | emma | FastAPI app initialized
+2025-06-10 17:19:07,275 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.17ms | Body: N/A
+2025-06-10 17:19:17,356 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.36ms | Body: N/A
+2025-06-10 17:19:17,551 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 43.60ms | Body: N/A
+2025-06-10 17:19:24,578 | INFO | emma | User mohit@kodefast.net logged in successfully
+2025-06-10 17:19:24,585 | INFO | middleware.http_logger | POST /token | Status: 200 | IP: 127.0.0.1 | Duration: 994.21ms | Body: grant_type=password&username=mohit%40kodefast.net&password=P%4055w0rd%23123
+2025-06-10 17:20:27,657 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 260.10ms | Body: N/A
+2025-06-10 17:20:32,778 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 356.78ms | Body: N/A
+2025-06-10 17:20:49,980 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 344.24ms | Body: N/A
+2025-06-10 17:21:29,301 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 291.14ms | Body: N/A
+2025-06-10 17:21:46,264 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 278.13ms | Body: N/A
