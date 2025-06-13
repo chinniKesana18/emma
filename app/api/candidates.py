@@ -14,6 +14,7 @@ from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDI
 import re
 import os
 import requests
+import pytz
 
 class CandidateStatus(str, Enum):
     SHORTLISTED = STATUS_SHORTLISTED
@@ -286,7 +287,10 @@ def update_candidate_status(
         # Check if the new status is "offer_letter_released"
         if candidate_status_str == "offer_letter_released":
             # Add pofu_status to the update
+            ist = pytz.timezone("Asia/Kolkata")
+            now_ist = datetime.now(ist)
             update_data["pofu_status"] = "started"
+            update_data["pofu_started_date"] = now_ist
             
             try:
                 # Make a POST request to the external endpoint with the candidate_id
