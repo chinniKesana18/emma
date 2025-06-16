@@ -1,6 +1,6 @@
 # app/api/candidates.py
 from bson.errors import InvalidId
-from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Query
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, Query,Request
 from app.core.security import get_current_user
 from app.db.client import get_db
 from app.utils.activity_logger import log_candidate_activity
@@ -15,6 +15,7 @@ import re
 import os
 import requests
 import pytz
+from bson import ObjectId
 
 class CandidateStatus(str, Enum):
     SHORTLISTED = STATUS_SHORTLISTED
@@ -284,12 +285,24 @@ def update_candidate_status(
     candidate_phone_number=candidate.get("phone_number")
     if candidate_status_str:
         update_data = {"candidate_status": candidate_status_str}
-        
+
+        ist = pytz.timezone("Asia/Kolkata")
+        now_ist = datetime.now(ist)
+        if candidate_status_str =="Shortlisted":
+            update_data["interview_schedule_Initiation"] = now_ist
+            try:
+                response=requests.post(
+                    "http://emmascheduler.quiky.io/initiate_call",
+                    json={"candidate_id": candidate_id},
+                    timeout=10
+                )
+                response.raise_for_status()
+            except requests.RequestException as e:
+                print(f"Error calling initiate-stage-call endpoint: {str(e)}")
+                
         # Check if the new status is "offer_letter_released"
         if candidate_status_str == "offer_letter_released":
             # Add pofu_status to the update
-            ist = pytz.timezone("Asia/Kolkata")
-            now_ist = datetime.now(ist)
             update_data["pofu_status"] = "started"
             update_data["pofu_started_date"] = now_ist
             
@@ -311,3 +324,51 @@ def update_candidate_status(
         )
     
     return {"Initial_status": status, "Modified_status": candidate_status_str}
+
+
+#pofu related endpoints
+# @router.get("/candidate_pofu")
+# async def candidate_pofu(db=Depends(get_db)):
+#     """
+#     Get all candidates with POFU status 'started'
+#     Returns:
+#         List of candidates with their id, name, email, and POFU details
+#     """
+#     try:
+#         # Get all candidates with pofu_status = "started"
+#         cursor = db.candidates.find({"pofu_status": "started"})
+        
+#         # Convert cursor to list
+#         candidates = list(cursor)
+        
+#         if not candidates:
+#             return {
+#                 "status": "success",
+#                 "message": "No candidates with POFU status 'started' found",
+#                 "count": 0,
+#                 "data": []
+#             }
+        
+#         # Format the response data
+#         result = []
+#         for candidate in candidates:
+#             result.append({
+#                 "id": str(candidate["_id"]),
+#                 "name": candidate.get("name", "Not Available"),
+#                 "email": candidate.get("email", "Not Available"),
+#                 "pofu_status": candidate.get("pofu_status"),
+#                 "pofu_started_date": candidate.get("pofu_started_date"),
+#                 "joining_date": candidate.get("joining_date", "Not Available")
+#             })
+        
+#         return {
+#             "status": "success",
+#             "count": len(result),
+#             "data": result
+#         }
+        
+#     except Exception as e:
+#         raise HTTPException(
+#             status_code=500,
+#             detail=f"Error fetching candidates: {str(e)}"
+#         )
