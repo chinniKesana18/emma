@@ -341,6 +341,7 @@ async def get_candidate_full_profile(candidate_id: str):
                     "email": "$email",
                     "phone_number": "$phone_number",
                     "joining_date":"$joining_date",
+                    "pofu_started_date":"$pofu_started_date",
                     "candidate_lwd": {
                         "$cond": {
                             "if": { "$ne": [ { "$type": "$candidate_lwd" }, "missing" ] },
