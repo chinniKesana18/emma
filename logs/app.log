@@ -7697,3 +7697,17 @@ Srinivas,sri@kodefast.net,+919306209461
 2025-06-10 17:20:49,980 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 344.24ms | Body: N/A
 2025-06-10 17:21:29,301 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 291.14ms | Body: N/A
 2025-06-10 17:21:46,264 | INFO | middleware.http_logger | GET /projects/list | Status: 200 | IP: 127.0.0.1 | Duration: 278.13ms | Body: N/A
+2025-06-26 09:53:32,027 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 09:53:32,075 | INFO | emma | FastAPI app initialized
+2025-06-26 09:55:23,451 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 09:55:23,463 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 09:55:24,130 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 09:55:24,179 | INFO | emma | FastAPI app initialized
+2025-06-26 10:04:15,210 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 10:04:15,629 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 10:04:15,847 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-06-26 10:04:15,896 | INFO | emma | FastAPI app initialized
+2025-06-26 10:04:18,975 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 172.21.0.1 | Duration: 0.43ms | Body: N/A
+2025-06-26 10:04:20,102 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 172.21.0.1 | Duration: 38.75ms | Body: N/A
+2025-06-26 10:04:23,447 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 172.21.0.1 | Duration: 0.32ms | Body: N/A
+2025-06-26 10:04:23,946 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 172.21.0.1 | Duration: 1.02ms | Body: N/A
