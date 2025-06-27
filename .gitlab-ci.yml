@@ -32,8 +32,7 @@ deploy:
     - sudo chown -R 1000:1000 ./logs
     - sudo chmod -R 775 ./logs
 
-    # Clean up old images and rebuild
-    - docker image prune -f
+   
     - docker-compose down --remove-orphans || true
     - docker-compose build --no-cache --pull
     - docker-compose up -d
