@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ATS Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Google Fonts for professional look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #e4ecfb 0%, #f8fafc 100%);
+            color: #334155;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 40px auto 60px;
+            background: #fff;
+            min-height: 100vh;
+            border-radius: 12px;
+            box-shadow:
+                0 3px 6px rgba(0, 0, 0, 0.1),
+                0 10px 20px rgba(59, 130, 246, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #3b82f6;
+            color: white;
+            padding: 28px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: none;
+        }
+
+        .header-left h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+
+        .welcome-message {
+            font-size: 16px;
+            opacity: 0.85;
+        }
+
+        .btn-logout {
+            background: white;
+            color: #3b82f6;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 9999px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-logout:hover {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 40px 48px 60px;
+            flex-grow: 1;
+        }
+
+        /* Alert */
+        .alert {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 32px;
+            font-size: 15px;
+            font-weight: 600;
+            display: none;
+            max-width: 700px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.07);
+            letter-spacing: 0.03em;
+            user-select: none;
+            border-left-width: 6px;
+        }
+
+        .alert.alert-show {
+            display: block;
+        }
+
+        .alert-success {
+            background: #def7ec;
+            color: #065f46;
+            border-left-color: #10b981;
+        }
+
+        .alert-error {
+            background: #fee2e2;
+            color: #991b1b;
+            border-left-color: #dc2626;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px 28px;
+            margin-bottom: 48px;
+        }
+
+        .action-card {
+            background: #f9fbff;
+            border: none;
+            border-radius: 12px;
+            padding: 28px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e293b;
+            box-shadow:
+                0 4px 6px rgba(59, 130, 246, 0.1),
+                0 1px 3px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            user-select: none;
+        }
+
+        .action-card:hover {
+            background: #3b82f6;
+            color: white;
+            box-shadow:
+                0 6px 15px rgba(59, 130, 246, 0.4),
+                0 3px 6px rgba(0, 0, 0, 0.15);
+            transform: translateY(-4px);
+        }
+
+        .action-card:before {
+            content: '';
+            display: block;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 12px;
+            background: #e0e7ff;
+            border-radius: 14px;
+            transition: background 0.3s ease;
+        }
+
+        .action-card:first-child:before {
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%233b82f6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>') center/28px no-repeat #e0e7ff;
+        }
+
+        .action-card:last-child:before {
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="%233b82f6"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>') center/28px no-repeat #e0e7ff;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            border-bottom: none;
+            margin-bottom: 48px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 1px;
+            background: #e0e7ff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow:
+                inset 0 1px 3px rgba(59, 130, 246, 0.15);
+        }
+
+        .tab-btn {
+            flex-grow: 1;
+            border: none;
+            background: #e0e7ff;
+            font-weight: 600;
+            font-size: 15px;
+            padding: 14px 28px;
+            cursor: pointer;
+            color: #475569;
+            border-radius: 0;
+            letter-spacing: 0.05em;
+            transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+            user-select: none;
+            box-shadow: inset 0 -3px 0 transparent;
+        }
+
+        .tab-btn:hover {
+            color: #2563eb;
+        }
+
+        .tab-btn.active {
+            background: white;
+            color: #2563eb;
+            box-shadow: inset 0 -3px 0 #3b82f6;
+            pointer-events: none;
+        }
+
+        /* Section */
+        .section {
+            display: none;
+        }
+
+        .section.active {
+            display: block;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        /* Others */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-group {
+            margin-bottom: 32px;
+        }
+
+        /* Form Controls */
+        .form-control,
+        input[type="file"],
+        textarea {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.8px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            font-weight: 500;
+            color: #334155;
+            background: #f9fafb;
+        }
+
+        .form-control:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.15);
+            background: white;
+        }
+
+        /* File Upload */
+        .file-upload {
+            position: relative;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            border-radius: 10px;
+            z-index: 2;
+        }
+
+        .file-upload-label {
+            display: block;
+            border: 3px dashed #cbd5e1;
+            border-radius: 14px;
+            padding: 36px 24px;
+            text-align: center;
+            background: #f9fafb;
+            color: #6b7280;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 15px;
+            font-weight: 600;
+            box-shadow: inset 0 2px 6px rgba(203, 213, 225, 0.55);
+            user-select: none;
+            border-style: dashed;
+        }
+
+        .file-upload-label:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #2563eb;
+            box-shadow: inset 0 4px 10px rgba(37, 99, 235, 0.15);
+        }
+
+        .file-upload-label.has-file {
+            border-color: #10b981;
+            background: #d1fae5;
+            color: #065f46;
+            box-shadow: inset 0 4px 10px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border: none;
+            border-radius: 9999px;
+            padding: 12px 28px;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #2563eb 0%, #3b82f6 100%);
+            color: white;
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+            box-shadow: 0 8px 28px rgba(37, 99, 235, 0.6);
+        }
+
+        .btn-primary:disabled {
+            background: #9ca3af;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Data Table */
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+            background: white;
+            overflow: hidden;
+            margin-top: 24px;
+            border-radius: 12px;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .data-table th {
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 700;
+            padding: 16px 20px;
+            text-align: left;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .data-table td {
+            padding: 14px 20px;
+            background: white;
+            font-size: 14px;
+            color: #475569;
+            vertical-align: middle;
+            border-top: 2px solid #f3f4f6;
+        }
+
+        .data-table tbody tr:hover {
+            background: #e0e7ff;
+            transform: translateX(6px);
+            transition: all 0.25s ease;
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Config Section */
+        .config-section {
+            background: #f9fafb;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 28px 32px;
+            margin: 32px 0;
+            box-shadow: inset 0 0 10px rgba(59, 130, 246, 0.05);
+        }
+
+        .config-section h3 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+        }
+
+        /* Config Options Flex */
+        .config-options {
+            display: flex;
+            gap: 36px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .radio-option input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #3b82f6;
+            cursor: pointer;
+            transition: accent-color 0.3s ease;
+        }
+
+        .radio-option input[type="radio"]:focus {
+            outline-offset: 3px;
+        }
+
+        .radio-option label {
+            font-size: 15px;
+            color: #334155;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Prompt Input */
+        .prompt-input {
+            min-height: 120px;
+            resize: vertical;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.4;
+            border-radius: 12px;
+        }
+
+        /* Loader */
+        .loader {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 24px auto;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Ranking Results */
+        .ranking-results {
+            margin-top: 48px;
+        }
+
+        .ranking-results h3 {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 20px;
+        }
+
+        .score-badge {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1e40af;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        /* Hidden class */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive Enhancements */
+        @media (max-width: 960px) {
+            .main-content {
+                padding: 32px 36px 48px;
+            }
+
+            .header {
+                padding: 24px 36px;
+            }
+
+            .quick-actions {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            }
+
+            .config-options {
+                gap: 24px;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .main-content {
+                padding: 24px 28px 36px;
+            }
+
+            .header {
+                flex-direction: column;
+                text-align: center;
+                gap: 14px;
+                padding: 24px 28px;
+            }
+
+            .btn-logout {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .quick-actions {
+                grid-template-columns: 1fr;
+            }
+
+            .data-table {
+                font-size: 13px;
+            }
+
+            .data-table th,
+            .data-table td {
+                padding: 10px 14px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .data-table {
+                display: block;
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+<script>
+if (!localStorage.getItem("access_token")) {
+    window.location.href = "login.html";
+}
+</script>
+
+<div class="dashboard-container">
+    <div class="header">
+        <div class="header-left">
+            <h1>ATS Dashboard</h1>
+            <div class="welcome-message">Welcome, <span id="userName"></span></div>
+        </div>
+        <button onclick="logout()" class="btn-logout" aria-label="Sign Out" style="display: flex; align-items: center; gap: 10px;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 89.6 122.88" width="20" height="28" fill="currentColor" aria-hidden="true" focusable="false" style="flex-shrink: 0;">
+            <title>sign-out</title>
+            <path d="M66.4,68.66H40.29a7.23,7.23,0,0,1,0-14.45H66.4l-8.48-9.46a7.25,7.25,0,0,1,.51-10.16,7.06,7.06,0,0,1,10.05.5L87.7,56.54a7.27,7.27,0,0,1,.06,9.72L68.48,87.77a7.05,7.05,0,0,1-10.05.51,7.25,7.25,0,0,1-.51-10.16l8.48-9.46ZM42.94,108.57a7.22,7.22,0,0,1-2.83,14.17l-3.37-.68C12.84,117.32,0,114.63,0,80.2V40.63C0,7.65,13.78,5.07,36.6.81L40.17.13A7.21,7.21,0,0,1,42.88,14.3L39.25,15c-15.46,2.89-24.8,4.63-24.8,25.65V80.2c0,22.61,8.77,24.46,25.1,27.7l3.39.67Z"/>
+        </svg>
+        Sign Out
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div id="alertBox" class="alert"></div>
+
+        <div class="quick-actions">
+            <button class="action-card" onclick="showTab('resume-manager')">
+                Upload Resume
+            </button>
+            <button class="action-card" onclick="showTab('ranking-section')">
+                Run Resume Ranking
+            </button>
+        </div>
+
+        <div class="nav-tabs">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="showTab('resume-manager')">Resume Manager</button>
+                <button class="tab-btn" onclick="showTab('ranking-section')">Resume Ranking</button>
+            </div>
+        </div>
+
+        <!-- Resume Manager Tab -->
+        <div id="resume-manager" class="section active">
+            <h2>Resume Manager</h2>
+            
+            <div class="form-group">
+                <label>Upload Resume Files</label>
+                <div class="file-upload">
+                    <input type="file" id="resumeFiles" multiple accept=".pdf,.jpg,.png,.jpeg,.doc,.docx,.txt,.zip,.rar">
+                    <label for="resumeFiles" class="file-upload-label" id="resumeFilesLabel">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; opacity: 0.5;">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7,10 12,15 17,10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        <div style="font-weight: 500; margin-bottom: 4px;">Choose files or drag & drop</div>
+                        <div style="font-size: 12px; color: #9ca3af;">Supported: PDF, JPG, PNG, DOC, DOCX, TXT, ZIP, RAR</div>
+                    </label>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="uploadResumes()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17,8 12,3 7,8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Upload Resumes
+            </button>
+
+            <div id="resumeLoader" class="loader hidden"></div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Candidate Name</th>
+                        <th>Email</th>
+                        <th>Experience</th>
+                        <th>Key Skills</th>
+                        <th>Education</th>
+                    </tr>
+                </thead>
+                <tbody id="resumeTableBody">
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: #9ca3af; padding: 32px;">
+                            No resumes uploaded yet
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Resume Ranking Section -->
+        <div id="ranking-section" class="section">
+            <h2>Resume Ranking</h2>
+
+            <div class="form-group">
+                <label>Job Description for Ranking</label>
+                <div class="file-upload">
+                    <input type="file" id="rankingJD" accept=".pdf,.jpg,.png,.jpeg,.doc,.docx,.txt">
+                    <label for="rankingJD" class="file-upload-label" id="rankingJDLabel">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; opacity: 0.5;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14,2 14,8 20,8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                            <polyline points="10,9 9,9 8,9"/>
+                        </svg>
+                        <div style="font-weight: 500; margin-bottom: 4px;">Upload Job Description</div>
+                        <div style="font-size: 12px; color: #9ca3af;">Supported: PDF, JPG, PNG, DOC, DOCX, TXT</div>
+                    </label>
+                </div>
+            </div>
+
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Job Title</th>
+                        <th>Job Summary</th>
+                        <th>Employment Type</th>
+                    </tr>
+                </thead>
+                <tbody id="JdTableBody">
+                    <tr>
+                        <td colspan="3" style="text-align: center; color: #9ca3af; padding: 32px;">
+                            Upload a job description to see details
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div id="config-section" class="config-section">
+                <h3>Scoring Configuration</h3>
+                <div class="config-options">
+                    <div class="radio-option">
+                        <input type="radio" id="useDefault" name="configChoice" value="default" checked>
+                        <label for="useDefault">Use saved configuration</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="useCustom" name="configChoice" value="custom">
+                        <label for="useCustom">Modify scoring with custom prompt</label>
+                    </div>
+                </div>
+                <div id="defaultConfig" class="form-group">
+                    <label>Current Configuration</label>
+                    <div class="config-display">
+                        <span class="loader" id="configLoader"></span>
+                    </div>
+                </div>
+                <div id="customConfig" class="form-group hidden">
+                    <label>Custom Scoring Prompt</label>
+                    <textarea class="prompt-input" id="customPrompt" placeholder="Example: I want to prioritize cultural fit and location more than education. Give more weight to hands-on experience over formal qualifications."></textarea>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="runRanking()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M6 9l6 6 6-6"/>
+                </svg>
+                Run Ranking Analysis
+            </button>
+
+            <div id="rankingLoader" class="loader hidden"></div>
+
+            <div id="rankingResults" class="ranking-results hidden">
+                <h3>Ranking Results</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Candidate Name</th>
+                            <th>Total Raw Score</th>
+                            <th>Total Weighted Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rankingTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showTab(tabId) {
+    document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    if (tabId === 'resume-manager') tabButtons[0].classList.add('active');
+    else if (tabId === 'ranking-section') tabButtons[1].classList.add('active');
+    document.getElementById('alertBox').classList.remove('alert-show');
+}
+
+function showAlert(msg, isError = false) {
+    const box = document.getElementById('alertBox');
+    box.innerText = msg;
+    box.className = `alert alert-show ${isError ? 'alert-error' : 'alert-success'}`;
+    setTimeout(() => box.classList.remove("alert-show"), 5000);
+}
+
+function logout() {
+    localStorage.removeItem("access_token");
+    localStorage.removeItem("username");
+    window.location.href = "login.html";
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    showTab('resume-manager');
+    document.getElementById('userName').textContent = localStorage.getItem("username") || "HR Manager";
+    
+    document.querySelectorAll('input[name="configChoice"]').forEach(radio => {
+        radio.addEventListener('change', function() {
+            const defaultConfig = document.getElementById('defaultConfig');
+            const customConfig = document.getElementById('customConfig');
+            if (this.value === 'default') {
+                defaultConfig.classList.remove('hidden');
+                customConfig.classList.add('hidden');
+            } else {
+                defaultConfig.classList.add('hidden');
+                customConfig.classList.remove('hidden');
+            }
+        });
+    });
+
+    document.getElementById('resumeFiles').addEventListener('change', function(e) {
+        const files = e.target.files;
+        const label = document.getElementById('resumeFilesLabel');
+        if (files.length > 0) {
+            label.innerHTML = `
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; color: #10b981;">
+                    <polyline points="20,6 9,17 4,12"/>
+                </svg>
+                <div style="font-weight: 500; margin-bottom: 4px;">${files.length} file(s) selected</div>
+                <div style="font-size: 12px;">Ready to upload</div>
+            `;
+            label.classList.add('has-file');
+        } else {
+            resetFileLabel(label, 'resumeFilesLabel');
+        }
+    });
+
+    document.getElementById('rankingJD').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const label = document.getElementById('rankingJDLabel');
+        if (file) {
+            label.innerHTML = `
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; color: #10b981;">
+                    <polyline points="20,6 9,17 4,12"/>
+                </svg>
+                <div style="font-weight: 500; margin-bottom: 4px;">${file.name}</div>
+                <div style="font-size: 12px;">Ready to process</div>
+            `;
+            label.classList.add('has-file');
+        } else {
+            resetFileLabel(label, 'rankingJDLabel');
+        }
+    });
+
+    loadUserConfig();
+});
+
+function resetFileLabel(label, type) {
+    label.classList.remove('has-file');
+    if (type === 'resumeFilesLabel') {
+        label.innerHTML = `
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; opacity: 0.5;">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7,10 12,15 17,10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <div style="font-weight: 500; margin-bottom: 4px;">Choose files or drag & drop</div>
+            <div style="font-size: 12px; color: #9ca3af;">Supported: PDF, JPG, PNG, DOC, DOCX, TXT, ZIP, RAR</div>
+        `;
+    } else {
+        label.innerHTML = `
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-bottom: 8px; opacity: 0.5;">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14,2 14,8 20,8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10,9 9,9 8,9"/>
+            </svg>
+            <div style="font-weight: 500; margin-bottom: 4px;">Upload Job Description</div>
+            <div style="font-size: 12px; color: #9ca3af;">Supported: PDF, JPG, PNG, DOC, DOCX, TXT</div>
+        `;
+    }
+}
+
+function capitalizeFirstLetter(str) {
+    return str.charAt(0).toUpperCase() + str.slice(1).replace(/_/g, " ");
+}
+
+async function loadUserConfig() {
+    document.getElementById('configLoader').classList.remove('hidden');
+    try {
+        const token = localStorage.getItem("access_token");
+        const res = await fetch("http://localhost:8000/config", {
+            headers: { "Authorization": "Bearer " + token }
+        });
+        document.getElementById('configLoader').classList.add('hidden');
+        if (!res.ok) {
+            if (res.status === 401) logout();
+            throw new Error("Failed to load config");
+        }
+        const config = await res.json();
+        showConfig(config);
+    } catch (err) {
+        document.getElementById("defaultConfig").querySelector(".config-display").innerHTML =
+            "<div style='color:#dc2626;'>Could not load configuration</div>";
+    }
+}
+
+function showConfig(config) {
+    const configDiv = document.getElementById("defaultConfig").querySelector(".config-display");
+    if (!config || Object.keys(config).length === 0) {
+        configDiv.innerHTML = "<em style='color: #6b7280;'>No configuration set for your account</em>";
+        return;
+    }
+    let html = "<strong>Default Scoring Weights:</strong><br><br>";
+    for (const [key, value] of Object.entries(config)) {
+        html += `<div class="config-item">• ${capitalizeFirstLetter(key)}: <strong>${value}%</strong></div>`;
+    }
+    configDiv.innerHTML = html;
+}
+
+async function uploadResumes() {
+    const resumeFiles = document.getElementById('resumeFiles').files;
+    if (resumeFiles.length === 0) {        showAlert('Please select resume files to upload', true);
+        return;
+    }
+    document.getElementById('resumeLoader').classList.remove('hidden');
+    const formData = new FormData();
+    for (let file of resumeFiles) {
+        formData.append('files', file, file.name);
+    }
+    try {
+        const token = localStorage.getItem("access_token");
+        const res = await fetch("http://localhost:8000/resume_parsing", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+        document.getElementById('resumeLoader').classList.add('hidden');
+        if (!res.ok) {
+            if (res.status === 401) logout();
+            throw new Error("Upload failed");
+        }
+        const data = await res.json();
+        updateResumeTable(data.resumes);
+        showAlert(data.message, false);
+        document.getElementById('resumeFiles').value = '';
+        resetFileLabel(document.getElementById('resumeFilesLabel'), 'resumeFilesLabel');
+    } catch (err) {
+        document.getElementById('resumeLoader').classList.add('hidden');
+        showAlert("Failed to upload and parse resumes!", true);
+    }
+}
+
+function updateResumeTable(resumes) {
+    const tbody = document.getElementById("resumeTableBody");
+    tbody.innerHTML = "";
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (!resumes || resumes.length === 0) {
+        tbody.innerHTML = `<tr>
+            <td colspan="6" style="text-align: center; color: #9ca3af; padding: 32px;">
+                No resumes uploaded yet
+            </td>
+        </tr>`;
+        return;
+    }
+
+    resumes.forEach(resume => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${resume.name || "Unknown"}</td>
+            <td>${resume.email || "Unknown"}</td>
+            <td>${resume.years_of_experience ? (resume.years_of_experience + " years") : "-"}</td>
+            <td>${resume.skills ? resume.skills.join(', ') : "-"}</td>
+            <td>${resume.education || "-"}</td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+async function runRanking() {
+    const rankingJD = document.getElementById('rankingJD').files[0];
+    const configChoice = document.querySelector('input[name="configChoice"]:checked').value;
+    const customPrompt = document.getElementById('customPrompt').value;
+
+    if (!rankingJD) {
+        showAlert('Please upload a Job Description file for ranking', true);
+        return;
+    }
+    document.getElementById('rankingLoader').classList.remove('hidden');
+    const formData = new FormData();
+    formData.append('file', rankingJD);
+    if (configChoice === "custom") {
+        formData.append('config_text', customPrompt);
+    }
+    try {
+        const token = localStorage.getItem("access_token");
+        const res = await fetch("http://localhost:8000/resume_ranking", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + token },
+            body: formData
+        });
+        document.getElementById('rankingLoader').classList.add('hidden');
+        if (!res.ok) {
+            if (res.status === 401) logout();
+            throw new Error("Ranking failed");
+        }
+        const data = await res.json();
+        showRankingTables(data);
+        showAlert('Ranking complete.', false);
+    } catch (err) {
+        document.getElementById('rankingLoader').classList.add('hidden');
+        showAlert("Failed to run resume ranking!", true);
+    }
+}
+
+function showRankingTables(data) {
+    // Populate JD Table
+    const jd = data.jd || {};
+    const jdTbody = document.getElementById("JdTableBody");
+    if (!jd || Object.keys(jd).every(k => !jd[k])) {
+        jdTbody.innerHTML = `<tr>
+            <td colspan="3" style="text-align: center; color: #9ca3af; padding: 32px;">
+                Upload a job description to see details
+            </td>
+        </tr>`;
+    } else {
+        jdTbody.innerHTML = `
+            <tr>
+                <td>${jd.title || jd.job_title || "-"}</td>
+                <td>${jd.summary || jd.jd_summary || "-"}</td>
+                <td>${jd.employment_type || "-"}</td>
+            </tr>
+        `;
+    }
+
+    // Populate Ranking Table
+    const resultsDiv = document.getElementById('rankingResults');
+    const tableBody = document.getElementById('rankingTableBody');
+    const results = data.results || [];
+    if (!results.length) {
+        tableBody.innerHTML = `<tr>
+            <td colspan="4" style="text-align: center; color: #9ca3af; padding: 32px;">
+                No ranking results yet
+            </td>
+        </tr>`;
+        resultsDiv.classList.remove('hidden');
+        return;
+    }
+
+    tableBody.innerHTML = '';
+    results.forEach((candidate, idx) => {
+        const row = tableBody.insertRow();
+        row.innerHTML = `
+            <td><span class="rank-badge">${idx + 1}</span></td>
+            <td>${candidate.candidate_name || "-"}</td>
+            <td>${candidate.total_raw_score || candidate.total_raw || "-"}</td>
+            <td>${candidate.total_weighted_score || candidate.totalScore || "-"}</td>
+        `;
+    });
+    resultsDiv.classList.remove('hidden');
+    resultsDiv.scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
