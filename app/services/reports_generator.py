@@ -30,7 +30,8 @@ async def extract_info_from_conversation(conversation_text):
                     "bullet point 2",
                     "bullet point 3"
                 ],
-            ]
+            ],
+            "summary": "string or null"
             }}
         }}
 
@@ -44,7 +45,7 @@ async def extract_info_from_conversation(conversation_text):
         - Provide a proper justification in `score_justification`.
         - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role ✅" and "Not Fit for Role ❌" and give reasons for the choosen one in the reasoning field.
         - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
-
+        - The "summary" field should be a concise but complete overview of the conversation between the candidate and the recruiter with minimum 8 sentences.
         Conversation:
         {conversation_text}
         """
@@ -105,7 +106,12 @@ async def generate_report_from_transcript(call_id: str,db):
         "avg_communication_score": report_dict.get("avg_communication_score"),
         "score_justification": report_dict.get("score_justification"),
         "emma_suggestion":report_dict.get("emma_suggestion"),
-        "generated_at": datetime.now(timezone.utc), 
+        "generated_at": datetime.now(timezone.utc),
+        "summary":report_dict.get("summary")
     })
+    result = db.call_logs.update_one(
+        {"ultravox_call_id": call_id},
+        {"$set": {"summary":report_dict.get("summary")}}
+    )
     return report_dict
 
