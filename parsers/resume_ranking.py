@@ -6,10 +6,13 @@ from autogen_ext.models.openai import OpenAIChatCompletionClient
 from autogen_agentchat.conditions import TextMentionTermination
 from autogen_agentchat.ui import Console
 from autogen_agentchat.teams import RoundRobinGroupChat
-from config import *
 from prompts.resume_ranking import skill_format_prompt,experience_format_prompt,education_format_prompt,location_format_prompt,availability_format_prompt,certification_format_prompt,culturalfit_format_prompt,diversity_format_prompt
+import os
+from dotenv import load_dotenv
 
-MODEL_NAME="gpt-4o-mini"
+load_dotenv()
+
+MODEL_NAME=os.getenv("MODEL_NAME")
 model_client = OpenAIChatCompletionClient(model=MODEL_NAME, seed=42, temperature=0)
 
 async def evaluate_single_resume(jd: Dict, resume: Dict) -> Dict:

@@ -16,11 +16,9 @@ from parsers.resume_parser import process_all_resumes
 from tools.services.text_extract_service import extract_text_from_file
 from tools.services.mongo_service import get_db
 from tools.tools import preprocess_summary, get_embeddings, match_resumes
-from tools.agent_tools import *
 from parsers.resume_ranking import evaluate_single_resume
 from tools.services.auth import create_access_token, get_current_user, User
-from config import *
-from prompts.config_gen import llm_calling
+from prompts.config_gen import llm_calling,default_values
 
 app = FastAPI(title="ATS", docs_url="/docs")
 db = get_db()
@@ -87,9 +85,16 @@ async def parse_resume(
         parsed_results = json.loads(parsed_results)
         
     for resume in parsed_results:
-        hard_skills = [skill['skill_name'] for skill in resume.get("hard_skills", [])]
-        print("resume",resume)
-        print(hard_skills)
+        hard_skills_data = resume.get("hard_skills", [])
+        hard_skills = []
+        for skill in hard_skills_data:
+            if isinstance(skill, dict):
+                hard_skills.append(skill.get("skill_name", ""))
+            elif isinstance(skill, str):
+                hard_skills.append(skill)
+
+        hard_skills = [skill for skill in hard_skills if skill]
+            
         soft_skills = resume.get("soft_skills", [])
         all_skills = hard_skills + soft_skills
 
@@ -106,7 +111,6 @@ async def parse_resume(
             "skills": all_skills,
             "years_of_experience": resume.get("total_years_experience", "")
         })
-        print(filtered_resumes)
 
     count = len(filtered_resumes)
     return JSONResponse(
@@ -156,54 +160,63 @@ async def rank_resume(
     config_text: str = Form(None),
     current_user: User = Depends(get_current_user)
 ):
+    
     user_id = current_user.user_id
+    config_collection = db["configurations"]
+    
+    if config_text:
+        config = llm_calling(config_text)
+        if isinstance(config, str):
+            config = json.loads(config)
+
+        db["configurations"].update_one(
+            {"user_id": ObjectId(user_id)},
+            {
+                "$set": {
+                    "config": config,
+                    "updated_at": datetime.datetime.now()
+                }
+            },
+            upsert=True
+        )
+
+    else:
+        existing_config = config_collection.find_one({"user_id": ObjectId(user_id)})
+        
+        if existing_config:
+            print("⭐")
+            config = existing_config["config"]
+            
+        else:
+            print("⭐⭐")
+            default_document = {
+                "user_id": ObjectId(user_id),
+                "config": default_values,
+                "created_at": datetime.datetime.now()
+            }
+            config_collection.insert_one(default_document)
+            config = default_values
+        
+    config_path = "prompts/temp_config.py"
+    with open(config_path, "w") as f:
+        f.write("# Auto-generated temporary config\n")
+        f.write("config = ")
+        json.dump(config, f, indent=4)
+    
     jd_text = (
         await extract_text_from_file(file, file_type="job_description",user_id=user_id)
         if file
         else text
     )
 
-    user_id = current_user.user_id
-    check_user = db["configurations"].find_one({"user_id": ObjectId(user_id)})
-    if not check_user:
-        db["configurations"].insert_one({
-            "user_id": ObjectId(user_id),
-            "config": {
-                            "scoring_config": {
-                            "skill_max_score": 5,
-                            "experience_max_score": 5,
-                            "education_max_score": 5,
-                            "certification_max_score": 5,
-                            "location_max_score": 5,
-                            "availability_max_score": 5,
-                            "culturalfit_max_score": 5,
-                            "diversity_max_score": 5
-                            },
-                            "agent_weights": {
-                            "SkillAssistant": 20,
-                            "ExperienceAssistant": 20,
-                            "EducationAssistant": 10,
-                            "CertificationAssistant": 10,
-                            "LocationAssistant": 10,
-                            "AvailabilityAssistant": 10,
-                            "CulturalfitAssistant": 10,
-                            "DiversityAssistant": 10
-                            }
-                        },
-            "created_at": datetime.datetime.now()
-        })
-    if config_text:
-        config = llm_calling(config_text)
-        if isinstance(config,str):
-            config = json.loads(config)
-        db["configurations"].insert_one({
-            "user_id": ObjectId(user_id),
-            "config": config,
-            "updated_at": datetime.datetime.now()
-        })
-    else:
-        config = db["configurations"].find_one({"user_id": ObjectId(user_id)})
-        config = config["config"]
+    # check_user = db["configurations"].find_one({"user_id": ObjectId(user_id)})
+    # if not check_user:
+    #     db["configurations"].insert_one({
+    #         "user_id": ObjectId(user_id),
+    #         "config": default_values,
+    #         "created_at": datetime.datetime.now()
+    #     })
+
         
     parsed = jd_parsing(jd_text)
     collection = db["parsed_jds"]
@@ -271,7 +284,7 @@ async def rank_resume(
     return {
     "jd": {
         "title": jd_result.get("job_title","none"),
-        "summary": jd_result.get("jd_summary","none"),
+        "summary": jd_result.get("job_summary","none"),
         "employment_type": jd_result.get("employment_type","none")
     },
     "results": final_results

@@ -1,9 +1,11 @@
 from parsers.utils import subparameter_scores
 from tools.services.mongo_service import get_db
+import datetime
+# from prompts.temp_config import config
 
 db = get_db()
 
-default_values = {
+config = {
     "scoring_config": {
         "skill_max_score": 5,
         "experience_max_score": 5,
@@ -13,31 +15,10 @@ default_values = {
         "availability_max_score": 5,
         "culturalfit_max_score": 5,
         "diversity_max_score": 5
-    },
-    "agent_weights": {
-        "SkillAssistant": 20,
-        "ExperienceAssistant": 20,
-        "EducationAssistant": 10,
-        "CertificationAssistant": 10,
-        "LocationAssistant": 10,
-        "AvailabilityAssistant": 10,
-        "CulturalfitAssistant": 10,
-        "DiversityAssistant": 10
     }
 }
 
-doc = db["configurations"].find_one(
-    sort=[("created_at", -1)],
-    projection={"config": 1, "_id": 0}
-)
-
-config = doc["config"] if doc and "config" in doc else default_values
-
-
-if not doc or "config" not in doc:
-    raise ValueError("No config found")
-
-config = doc["config"]["scoring_config"]
+config = config["scoring_config"]
 
 S1 = subparameter_scores(config["skill_max_score"])
 S2 = subparameter_scores(config["experience_max_score"])
@@ -89,8 +70,6 @@ def resume_remarks(candidate_score_json):
     """
     
     return remark_generator_prompt
-
-
 
 
 skill_format={

@@ -182,7 +182,8 @@ Instructions:
     • Ensure all nested fields (e.g., education, experience, skills) follow the specified structure exactly.
 
 Response Format:
-    • Return only the following JSON format: {resume_validator_format}
+    • Return only the following JSON format: {resume_validator_format}.
+    • Return the hard_Skills as a list of objects.
     • Return a single JSON object containing the validated details.
     • Do not provide any comments in the JSON response.
     • Use double quotes (" ") for JSON keys and values (avoid single quotes).

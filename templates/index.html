@@ -506,7 +506,15 @@
         .hidden {
             display: none !important;
         }
+        .ranking-results > div {
+            overflow-x: auto;
+            max-width: 100%;
+        }
 
+        .ranking-results table {
+            min-width: 800px; /* adjust width as needed */
+            border-collapse: collapse;
+        }
         /* Responsive Enhancements */
         @media (max-width: 960px) {
             .main-content {
@@ -592,14 +600,14 @@ if (!localStorage.getItem("access_token")) {
     <div class="main-content">
         <div id="alertBox" class="alert"></div>
 
-        <div class="quick-actions">
+        <!-- <div class="quick-actions">
             <button class="action-card" onclick="showTab('resume-manager')">
                 Upload Resume
             </button>
             <button class="action-card" onclick="showTab('ranking-section')">
                 Run Resume Ranking
             </button>
-        </div>
+        </div> -->
 
         <div class="nav-tabs">
             <div class="tab-buttons">
@@ -733,17 +741,14 @@ if (!localStorage.getItem("access_token")) {
 
             <div id="rankingResults" class="ranking-results hidden">
                 <h3>Ranking Results</h3>
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Rank</th>
-                            <th>Candidate Name</th>
-                            <th>Total Raw Score</th>
-                            <th>Total Weighted Score</th>
-                        </tr>
-                    </thead>
-                    <tbody id="rankingTableBody"></tbody>
-                </table>
+                <div style="overflow-x:auto; max-width: 100%;">
+                    <table class="data-table" style="min-width: 800px;">
+                        <thead id="rankingTableHead">
+                            <!-- Headers will be inserted dynamically -->
+                        </thead>
+                        <tbody id="rankingTableBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -863,7 +868,7 @@ async function loadUserConfig() {
     document.getElementById('configLoader').classList.remove('hidden');
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/config", {
+        const res = await fetch("https://emma-ats.quiky.io/config", {
             headers: { "Authorization": "Bearer " + token }
         });
         document.getElementById('configLoader').classList.add('hidden');
@@ -904,7 +909,7 @@ async function uploadResumes() {
     }
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/resume_parsing", {
+        const res = await fetch("https://emma-ats.quiky.io/resume_parsing", {
             method: "POST",
             headers: { "Authorization": "Bearer " + token },
             body: formData
@@ -969,7 +974,7 @@ async function runRanking() {
     }
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/resume_ranking", {
+        const res = await fetch("https://emma-ats.quiky.io/resume_ranking", {
             method: "POST",
             headers: { "Authorization": "Bearer " + token },
             body: formData
@@ -1008,10 +1013,11 @@ function showRankingTables(data) {
         `;
     }
 
-    // Populate Ranking Table
     const resultsDiv = document.getElementById('rankingResults');
     const tableBody = document.getElementById('rankingTableBody');
+    const tableHead = document.getElementById('rankingTableHead');
     const results = data.results || [];
+
     if (!results.length) {
         tableBody.innerHTML = `<tr>
             <td colspan="4" style="text-align: center; color: #9ca3af; padding: 32px;">
@@ -1022,16 +1028,42 @@ function showRankingTables(data) {
         return;
     }
 
+    // Extract agent names dynamically from first candidate's score_breakdown
+    const agentNames = results[0].score_breakdown.map(agent => agent.agent_name);
+
+    // Build header row with dynamic agent names
+    tableHead.innerHTML = '';
+    const headerRow = document.createElement('tr');
+    headerRow.innerHTML = `
+        <th>Rank</th>
+        <th>Candidate Name</th>
+        <th>Total Raw Score</th>
+        <th>Total Weighted Score</th>
+    `;
+    agentNames.forEach(agentName => {
+        const th = document.createElement('th');
+        th.textContent = agentName;
+        headerRow.appendChild(th);
+    });
+    tableHead.appendChild(headerRow);
+
+    // Build table body rows including weighted scores per agent
     tableBody.innerHTML = '';
     results.forEach((candidate, idx) => {
         const row = tableBody.insertRow();
-        row.innerHTML = `
-            <td><span class="rank-badge">${idx + 1}</span></td>
-            <td>${candidate.candidate_name || "-"}</td>
-            <td>${candidate.total_raw_score || candidate.total_raw || "-"}</td>
-            <td>${candidate.total_weighted_score || candidate.totalScore || "-"}</td>
-        `;
+
+        row.insertCell().innerHTML = `<span class="rank-badge">${idx + 1}</span>`;
+        row.insertCell().textContent = candidate.candidate_name || "-";
+        row.insertCell().textContent = candidate.total_raw_score ?? candidate.total_raw ?? "-";
+        row.insertCell().textContent = candidate.total_weighted_score ?? candidate.totalScore ?? "-";
+
+        agentNames.forEach(agentName => {
+            const cell = row.insertCell();
+            const agentScore = candidate.score_breakdown.find(item => item.agent_name === agentName);
+            cell.textContent = agentScore ? agentScore.weighted_score : "-";
+        });
     });
+
     resultsDiv.classList.remove('hidden');
     resultsDiv.scrollIntoView({ behavior: 'smooth' });
 }
