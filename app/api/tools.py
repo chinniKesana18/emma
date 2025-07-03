@@ -148,9 +148,18 @@ async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Que
     template_str = template_doc["template"]
     prompt = generate_script_text(candidate,job,template_str)
     logger.info(f"Generated script prompt for {candidate['name']}")
+
+    # Get voice and temperature from project, with fallback to defaults
+    voice = project.get("voice", "Monika-English-Indian")  # Default if not specified
+    temperature = float(project.get("temperature", 0.2))  # Convert to float and provide default
     
     # Step 4: Create config
-    ultravox_config = get_ultravox_config(prompt)
+    ultravox_config = get_ultravox_config(
+        prompt=prompt,
+        voice=voice,
+        temperature=temperature
+    )
+    
     logger.info(f"Creating Ultravox call with payload:")
     
     response = create_ultravox_call(ultravox_config)

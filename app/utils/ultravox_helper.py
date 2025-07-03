@@ -20,15 +20,15 @@ if not NGROK_URL:
     logger.error("NGROK_URL is not set in environment!")
 
 
-def get_ultravox_config(prompt: str) -> dict:
+def get_ultravox_config(prompt: str, voice: str = "Monika-English-Indian", temperature: float = 0.2) -> dict:
     """
     Builds the Ultravox call configuration payload with tool function calling (schedule/reschedule).
     """
     return {
         "systemPrompt": prompt,
         "model": "fixie-ai/ultravox-70B",
-        "voice": "Monika-English-Indian",
-        "temperature": 0.2,
+        "voice": voice,
+        "temperature": temperature,
         "firstSpeaker": "FIRST_SPEAKER_USER",
         "languageHint": "en-IN",
         "medium": {
