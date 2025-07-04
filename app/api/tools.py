@@ -15,7 +15,8 @@ import os
 from requests.auth import HTTPBasicAuth
 from starlette.responses import StreamingResponse
 from pydantic import BaseModel
-from typing import Optional
+from typing import List, Dict, Any,Optional
+from pydantic import BaseModel, EmailStr
 
 router = APIRouter()
 
@@ -399,5 +400,33 @@ async def get_candidate_full_profile(candidate_id: str):
             "data": result[0]
         }
         
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+
+class HireWandPayload(BaseModel):
+    pipelineid: int
+    jd: str
+    name: str
+    email: List[EmailStr]
+    phone: List[str]
+    skills: List[str]
+    experience: int 
+
+@router.post("/ats/hirewand")
+async def ats_hirewand(payload: HireWandPayload):
+    try:
+        db = get_db()
+        data_to_insert = payload.model_dump()
+        data_to_insert["created_at"] = datetime.now(timezone.utc)
+
+        result =db.hirewand_data.insert_one(data_to_insert)
+
+        return {
+            "message": "Candidate data saved successfully",
+            "id": str(result.inserted_id)
+        }
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

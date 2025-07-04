@@ -287,10 +287,24 @@ def update_candidate_status(
 
         ist = pytz.timezone("Asia/Kolkata")
         now_ist = datetime.now(ist)
-        if candidate_status_str =="Shortlisted":
-            update_data["interview_schedule_Initiation"] = now_ist
+
+        if candidate_status_str == "Shortlisted":
+            payload = {
+                "candidate_status": "Shortlisted",
+                "url": ""
+            }
+            hirewand_url = ""  # set the correct URL here
+
             try:
-                response=requests.post(
+                response = requests.post(hirewand_url, json=payload, timeout=10)
+                response.raise_for_status()
+            except requests.RequestException as e:
+                print(f"Error sending response to hirewand {str(e)}")
+
+            update_data["interview_schedule_Initiation"] = now_ist
+
+            try:
+                response = requests.post(
                     "http://emmascheduler.quiky.io/initiate_call",
                     json={"candidate_id": candidate_id},
                     timeout=10
@@ -298,30 +312,35 @@ def update_candidate_status(
                 response.raise_for_status()
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
-                
-        # Check if the new status is "offer_letter_released"
-        if candidate_status_str == "offer_letter_released":
-            # Add pofu_status to the update
+
+        elif candidate_status_str == "offer_letter_released":
             update_data["pofu_status"] = "started"
             update_data["pofu_started_date"] = now_ist
-            
+
             try:
-                # Make a POST request to the external endpoint with the candidate_id
                 response = requests.post(
                     "https://pofu.kodefast.com/initiate-stage-call",
-                    json={"candidate_id": candidate_id,"phone_number":candidate_phone_number},
+                    json={"candidate_id": candidate_id, "phone_number": candidate_phone_number},
                     timeout=10
                 )
                 response.raise_for_status()
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
-        
-        # Perform a single update operation
-        db.candidates.update_one(
-            {"_id": obj_id},
-            {"$set": update_data}
-        )
-    
+
+        elif candidate_status_str == "Rejected":
+            update_data["rejected_at"] = now_ist
+            payload = {
+                "candidate_status": "Rejected",
+                "url": ""
+            }
+            hirewand_url = ""  # set the correct URL here
+
+            try:
+                response = requests.post(hirewand_url, json=payload, timeout=10)
+                response.raise_for_status()
+            except requests.RequestException as e:
+                print(f"Error sending response to hirewand {str(e)}")
+
     return {"Initial_status": status, "Modified_status": candidate_status_str}
 
 
