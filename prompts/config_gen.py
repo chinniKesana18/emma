@@ -130,10 +130,8 @@ here is the user query{query}
     },
     )
     if response.status_code == 200:
-        print(response)
         try:
             result_text = response.json()["choices"][0]["message"]["content"].strip()
-            print(f"LLM Response: {result_text}")
             return result_text
         
         except Exception as ex:

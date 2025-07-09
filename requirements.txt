@@ -66,7 +66,6 @@ python-docx==1.1.2
 python-dotenv==1.1.0
 python-multipart==0.0.20
 pytz==2025.2
-pywin32==310
 pyxnat==1.6.3
 rdflib==6.3.2
 redis==6.1.0
@@ -89,5 +88,8 @@ uvicorn==0.34.2
 wrapt==1.17.2
 zipp==3.21.0
 nltk
-fastapi[all] "python-jose[cryptography]"
+fastapi[all] 
+python-jose[cryptography]
 bcrypt
+dirtyjson
+scikit-learn

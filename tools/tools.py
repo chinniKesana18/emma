@@ -14,6 +14,11 @@ load_dotenv()
 
 api_key = getenv("OPENAI_API_KEY")
 
+import nltk
+nltk.download('stopwords')
+nltk.download('punkt_tab')
+nltk.download('wordnet')
+
 def preprocess_summary(text):
     lemmatizer = WordNetLemmatizer()
     stop_words = set(stopwords.words('english'))
