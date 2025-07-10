@@ -179,7 +179,7 @@ async function login(event) {
     params.append("password", password);
 
     try {
-        const res = await fetch('/token', {
+        const res = await fetch('http://localhost:8000/token', {
             method: 'POST',
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded"
@@ -196,7 +196,7 @@ async function login(event) {
             showError(data.detail || "Invalid credentials. Try again.");
         }
     } catch (err) {
-        showError("Server error. Please try again later.");
+        showError(`Server error. Please try again later. ${err}`);
     } finally {
         btn.disabled = false;
         btn.textContent = "Login";
