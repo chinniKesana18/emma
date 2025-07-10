@@ -899,7 +899,7 @@ async function loadUserConfig() {
     document.getElementById('configLoader').classList.remove('hidden');
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/config", {
+        const res = await fetch("https://emma.quiky.io/config", {
             headers: { "Authorization": "Bearer " + token }
         });
         document.getElementById('configLoader').classList.add('hidden');
@@ -940,7 +940,7 @@ async function uploadResumes() {
     }
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/resume_parsing", {
+        const res = await fetch("https://emma.quiky.io/resume_parsing", {
             method: "POST",
             headers: { "Authorization": "Bearer " + token },
             body: formData
@@ -1010,7 +1010,7 @@ async function runRanking() {
         }
 
         const token = localStorage.getItem("access_token");
-        const res = await fetch("http://localhost:8000/resume_ranking", {
+        const res = await fetch("https://emma.quiky.io/resume_ranking", {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${token}`
@@ -1119,7 +1119,7 @@ function showRankingTables(data) {
 async function fetchAndViewResume(resumeId) {
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch(`http://localhost:8000/resume/${resumeId}`, {
+        const res = await fetch(`https://emma.quiky.io/resume/${resumeId}`, {
             headers: { Authorization: `Bearer ${token}` }
         });
 
