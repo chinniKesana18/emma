@@ -149,18 +149,11 @@ def batcher(iterable, batch_size):
 
 @app.get("/config")
 async def get_user_config(current_user: User = Depends(get_current_user)):
-    db = get_db()
-    user_id = ObjectId(current_user.user_id)
+    config_doc = db["configurations"].find_one({"user_id": ObjectId(current_user.user_id)})
+    if not config_doc:
+        return {}
+    return config_doc["config"]["agent_weights"]
 
-    config_doc = db["configurations"].find_one(
-        {"user_id": user_id},
-        sort=[("updated_at", -1)]  # get the most recent document
-    )
-
-    if not config_doc or "config" not in config_doc or "agent_weights" not in config_doc["config"]:
-        return JSONResponse(content={})
-    
-    return JSONResponse(content=config_doc["config"]["agent_weights"])
 
 @app.post("/resume_ranking")
 async def rank_resume(
