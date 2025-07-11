@@ -1119,10 +1119,13 @@ function showRankingTables(data) {
 async function fetchAndViewResume(resumeId) {
     try {
         const token = localStorage.getItem("access_token");
-        const res = await fetch(`https://emma-ats.quiky.io/resume/${resumeId}`, {
-            headers: { Authorization: `Bearer ${token}` }
+        const res = await fetch(`https://emma-ats.quiky.io/resume`, {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${token}`
+            },
+            body: resumeId
         });
-
         if (!res.ok) throw new Error("Failed to fetch resume");
 
         const resume = await res.json();

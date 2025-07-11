@@ -293,7 +293,7 @@ async def rank_resume(
     "modified_weights": config['agent_weights']
 }
 
-@app.get("/resume/{resume_id}")
+@app.get("/resume")
 async def get_resume_by_id(resume_id: str, current_user: User = Depends(get_current_user)):
     try:
         collection = db["resumes"]
