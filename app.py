@@ -154,7 +154,6 @@ async def get_user_config(current_user: User = Depends(get_current_user)):
         return {}
     return config_doc["config"]["agent_weights"]
 
-
 @app.post("/resume_ranking")
 async def rank_resume(
     text: str = Form(None),
