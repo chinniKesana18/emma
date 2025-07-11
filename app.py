@@ -2,6 +2,7 @@ import asyncio
 import json
 from bson import ObjectId
 from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
@@ -18,7 +19,7 @@ from tools.services.mongo_service import get_db
 from tools.tools import preprocess_summary, get_embeddings, match_resumes
 from parsers.resume_ranking import evaluate_single_resume
 from tools.services.auth import create_access_token, get_current_user, User
-from prompts.config_gen import llm_calling,default_values
+from prompts.config_gen import llm_calling, default_values
 
 app = FastAPI(title="ATS", docs_url="/docs")
 db = get_db()
@@ -153,6 +154,7 @@ async def get_user_config(current_user: User = Depends(get_current_user)):
         return {}
     return config_doc["config"]["agent_weights"]
 
+
 @app.post("/resume_ranking")
 async def rank_resume(
     text: str = Form(None),
@@ -270,6 +272,7 @@ async def rank_resume(
                 total_weighted += weighted_score
             result_doc = {
                 "candidate_name": candidate_name,
+                "resume_id": str(resume.get("_id", "")),
                 "score_breakdown": evaluation_result.get("agents", []),
                 "total_raw_score": total_raw,
                 "total_weighted_score": total_weighted,
@@ -287,5 +290,21 @@ async def rank_resume(
         "summary": jd_result.get("job_summary","none"),
         "employment_type": jd_result.get("employment_type","none")
     },
-    "results": final_results
+    "results": final_results,
+    "modified_weights": config['agent_weights']
 }
+
+@app.get("/resume/{resume_id}")
+async def get_resume_by_id(resume_id: str, current_user: User = Depends(get_current_user)):
+    try:
+        collection = db["resumes"]
+        resume = collection.find_one({"_id": ObjectId(resume_id)})
+
+        if not resume:
+            raise HTTPException(status_code=404, detail="Resume not found")
+
+        resume["_id"] = str(resume["_id"])  # Convert ObjectId to string for JSON
+        return JSONResponse(content=jsonable_encoder(resume))
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
