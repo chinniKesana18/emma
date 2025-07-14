@@ -405,14 +405,7 @@ async def get_candidate_full_profile(candidate_id: str):
     
 
 
-class HireWandPayload(BaseModel):
-    pipelineid: int
-    jd: str
-    name: str
-    email: List[EmailStr]
-    phone: List[str]
-    skills: List[str]
-    experience: int 
+
 
 @router.post("/ats/hirewand")
 async def ats_hirewand(payload: HireWandPayload):
