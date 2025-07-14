@@ -1,16 +1,17 @@
 import asyncio
 import json
 from bson import ObjectId
-from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException
-from fastapi.encoders import jsonable_encoder
+from fastapi import Depends, FastAPI, UploadFile, File, Form, HTTPException, Query
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from typing import List
-import datetime
+import datetime as dt
 import bcrypt
+from fastapi.responses import RedirectResponse
+from bson.errors import InvalidId
 import asyncio
 from parsers.jd_parser import jd_parsing
 from parsers.resume_parser import process_all_resumes
@@ -175,7 +176,7 @@ async def rank_resume(
             {
                 "$set": {
                     "config": config,
-                    "updated_at": datetime.datetime.now()
+                    "updated_at": dt.datetime.now()
                 }
             },
             upsert=True
@@ -193,7 +194,7 @@ async def rank_resume(
             default_document = {
                 "user_id": ObjectId(user_id),
                 "config": default_values,
-                "created_at": datetime.datetime.now()
+                "created_at": dt.datetime.now()
             }
             config_collection.insert_one(default_document)
             config = default_values
@@ -222,7 +223,7 @@ async def rank_resume(
     parsed = jd_parsing(jd_text)
     collection = db["parsed_jds"]
     jd_result = parsed['final_result']
-    jd_result["timestamp"] = datetime.datetime.now()
+    jd_result["timestamp"] = dt.datetime.now()
 
     summary = preprocess_summary(jd_result['jd_summary'])
     embeddings = get_embeddings(summary)
@@ -293,17 +294,40 @@ async def rank_resume(
     "modified_weights": config['agent_weights']
 }
 
+def convert_objectids(doc):
+    if isinstance(doc, list):
+        return [convert_objectids(item) for item in doc]
+    elif isinstance(doc, dict):
+        return {k: convert_objectids(v) for k, v in doc.items()}
+    elif isinstance(doc, ObjectId):
+        return str(doc)
+    else:
+        return doc
+
 @app.get("/resume")
-async def get_resume_by_id(resume_id: str, current_user: User = Depends(get_current_user)):
+async def get_resume_details(
+    resume_id: str = Query(..., alias="resume_id"),
+    current_user: User = Depends(get_current_user)
+):
+    if isinstance(resume_id,str):
+        resume_id = ObjectId(resume_id)
     try:
-        collection = db["resumes"]
-        resume = collection.find_one({"_id": ObjectId(resume_id)})
+        if not ObjectId.is_valid(resume_id):
+            raise HTTPException(status_code=400, detail="Invalid resume ID format")
+
+        resume = db["resumes"].find_one(
+            {"_id": ObjectId(resume_id)},
+            {"embeddings": 0, "timestamp": 0, "status": 0}
+        )
 
         if not resume:
             raise HTTPException(status_code=404, detail="Resume not found")
 
-        resume["_id"] = str(resume["_id"])  # Convert ObjectId to string for JSON
-        return JSONResponse(content=jsonable_encoder(resume))
+        # Convert all ObjectIds to strings
+        resume = convert_objectids(resume)
+        return resume
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Server error: {str(e)}")
