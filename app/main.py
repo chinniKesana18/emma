@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from secure import Secure
 
 from app.api import auth, projects, calls, candidates, templates, users, analytics, webhooks, tools, \
-    transcripts, reports, campaign
+    transcripts, reports, campaign, hirewand
 from app.api.admin.admin_user import router as admin_user_router
 from app.api.admin.template_placeholders import router as template_placeholders_router
 
@@ -61,6 +61,7 @@ app.include_router(auth.router)
 app.include_router(projects.router)
 app.include_router(calls.router)
 app.include_router(candidates.router)
+app.include_router(hirewand.router)
 app.include_router(webhooks.router)
 app.include_router(tools.router)
 app.include_router(templates.router)

@@ -7711,3 +7711,16 @@ Srinivas,sri@kodefast.net,+919306209461
 2025-06-26 10:04:20,102 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 172.21.0.1 | Duration: 38.75ms | Body: N/A
 2025-06-26 10:04:23,447 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 172.21.0.1 | Duration: 0.32ms | Body: N/A
 2025-06-26 10:04:23,946 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 172.21.0.1 | Duration: 1.02ms | Body: N/A
+2025-07-15 15:54:59,472 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-07-15 15:54:59,554 | INFO | emma | FastAPI app initialized
+2025-07-15 15:55:03,605 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.13ms | Body: N/A
+2025-07-15 15:55:03,688 | INFO | middleware.http_logger | GET /favicon.ico | Status: 404 | IP: 127.0.0.1 | Duration: 0.64ms | Body: N/A
+2025-07-15 15:55:07,451 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.35ms | Body: N/A
+2025-07-15 15:55:08,114 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 55.02ms | Body: N/A
+2025-07-15 15:58:18,380 | INFO | emma | [CELERY] Call tasks module loaded successfully
+2025-07-15 15:58:18,418 | INFO | emma | FastAPI app initialized
+2025-07-15 15:58:21,096 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 2.10ms | Body: N/A
+2025-07-15 15:58:23,307 | INFO | middleware.http_logger | GET / | Status: 200 | IP: 127.0.0.1 | Duration: 1.04ms | Body: N/A
+2025-07-15 15:58:27,936 | INFO | middleware.http_logger | GET /docs | Status: 200 | IP: 127.0.0.1 | Duration: 0.47ms | Body: N/A
+2025-07-15 15:58:28,159 | INFO | middleware.http_logger | GET /openapi.json | Status: 200 | IP: 127.0.0.1 | Duration: 61.35ms | Body: N/A
+2025-07-15 15:58:48,101 | INFO | middleware.http_logger | POST /ats/hirewand | Status: 200 | IP: 127.0.0.1 | Duration: 1217.25ms | Body: {'pipelineid': 12377, 'jd': 'string', 'name': 'string', 'email': ['user@example.com'], 'phone': ['string'], 'skills': ['string'], 'experience': 0}
