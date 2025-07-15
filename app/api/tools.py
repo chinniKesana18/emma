@@ -3,6 +3,8 @@ from fastapi import APIRouter, HTTPException, Depends,Request,Query,Response,Bac
 from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
+
+from app.models.hirewand_model import HireWandPayload
 from app.models.schemas import CallResponse
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
 from bson import ObjectId
@@ -404,22 +406,3 @@ async def get_candidate_full_profile(candidate_id: str):
         raise HTTPException(status_code=500, detail=str(e))
     
 
-
-
-
-@router.post("/ats/hirewand")
-async def ats_hirewand(payload: HireWandPayload):
-    try:
-        db = get_db()
-        data_to_insert = payload.model_dump()
-        data_to_insert["created_at"] = datetime.now(timezone.utc)
-
-        result =db.hirewand_data.insert_one(data_to_insert)
-
-        return {
-            "message": "Candidate data saved successfully",
-            "id": str(result.inserted_id)
-        }
-
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
