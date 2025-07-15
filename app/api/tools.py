@@ -4,7 +4,7 @@ from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
 
-from app.models.hirewand_model import HireWandPayload
+
 from app.models.schemas import CallResponse
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
 from bson import ObjectId
