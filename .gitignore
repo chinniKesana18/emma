@@ -10,3 +10,5 @@ app/__pycache__/main.cpython-313.pyc
 Dockerfile
 docker-compose.yml
 logs
+logs/app.log
+

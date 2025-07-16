@@ -1,0 +1,208 @@
+from fastapi import APIRouter, HTTPException, Depends, BackgroundTasks
+from datetime import datetime, timezone
+from bson import ObjectId
+import re
+from typing import List, Optional
+
+from app.db.client import get_db
+from app.models.hirewand_model import HirewandPayload
+from app.core.logger import logger
+from app.constants import STATUS_DRAFT, STATUS_READY, STATUS_PS_PENDING
+
+
+class HirewandIntegrationService:
+    """Service class to handle Hirewand integration logic"""
+
+    def __init__(self, db):
+        self.db = db
+
+    def get_default_template_id(self) -> Optional[ObjectId]:
+        """Get the default template for Hirewand integrations"""
+        # You can create a specific template for Hirewand or use existing default
+        template = self.db.templates.find_one({"name": "Hirewand Default Template"})
+        if template:
+            return template["_id"]
+
+        # Fallback to any available template
+        fallback = self.db.templates.find_one({})
+        return fallback["_id"] if fallback else None
+
+    def normalize_phone_number(self, phone: str) -> str:
+        """Normalize phone number format"""
+        # Remove all non-digit characters except +
+        clean_phone = re.sub(r"[^\d+]", "", phone)
+
+        # Add +91 for Indian numbers if needed
+        if clean_phone.startswith('+91') and len(clean_phone) == 13:
+            return clean_phone
+        elif len(clean_phone) == 10 and clean_phone.isdigit():
+            return '+91' + clean_phone
+        elif clean_phone.startswith('91') and len(clean_phone) == 12:
+            return '+' + clean_phone
+
+        return clean_phone
+
+    def validate_email(self, email: str) -> bool:
+        """Basic email validation"""
+        email_pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        return re.match(email_pattern, email) is not None
+
+    def get_or_create_project(self, payload: HirewandPayload) -> tuple[ObjectId, bool]:
+        """Get existing project or create new one for Hirewand pipeline"""
+        # Check if project already exists for this pipeline
+        existing_project = self.db.projects.find_one(
+            {"hirewand_pipeline_id": payload.pipelineid}
+        )
+
+        if existing_project:
+            logger.info(f"Found existing project {existing_project['_id']} for pipeline {payload.pipelineid}")
+            return existing_project["_id"], False  # (project_id, is_new)
+
+        # Create new project
+        template_id = self.get_default_template_id()
+
+        project_doc = {
+            "project_name": f"Hirewand Pipeline {payload.pipelineid}",
+            "recruiter_name": "Hirewand ATS",
+            "notes": f"Auto-created from Hirewand pipeline {payload.pipelineid}",
+            "template_id": template_id,
+            "created_by": "hirewand@integration.system",
+            "status": STATUS_DRAFT,
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+            "integration_source": "hirewand",
+            "voice":  "Mark",
+            "temperature":"0.2",
+            "hirewand_pipeline_id": payload.pipelineid
+        }
+
+        result = self.db.projects.insert_one(project_doc)
+        logger.info(f"Created new project {result.inserted_id} for Hirewand pipeline {payload.pipelineid}")
+        return result.inserted_id, True  # (project_id, is_new)
+
+    def get_or_create_job(self, project_id: ObjectId, payload: HirewandPayload) -> tuple[ObjectId, bool]:
+        """Get existing job or create new one for Hirewand pipeline"""
+        # Check if job already exists for this pipeline
+        existing_job = self.db.jobs.find_one(
+            {"hirewand_pipeline_id": payload.pipelineid}
+        )
+
+        if existing_job:
+            logger.info(f"Found existing job {existing_job['_id']} for pipeline {payload.pipelineid}")
+            return existing_job["_id"], False  # (job_id, is_new)
+
+        # Create new job
+        # Extract experience in years from months
+        experience_years = payload.experience / 12 if payload.experience else 0
+        experience_required = f"{experience_years:.1f} years" if experience_years > 0 else "Fresher"
+
+        job_doc = {
+            "job_title": f"Pipeline {payload.pipelineid} Position",  # Generic title for pipeline
+            "job_description": payload.jd,
+            "roles_and_responsibilities": payload.jd,  # Using JD as roles
+            "experience_required": experience_required,
+            "skills_required": ", ".join(payload.skills) if payload.skills else "As per JD",
+            "qualification_required": "As per requirement",
+            "certifications": None,
+            "job_location": "To be discussed",
+            "job_shift": None,
+            "work_mode": "To be discussed",
+            "company_name": "Hirewand Client",
+            "company_description": "Client company via Hirewand ATS",
+            "company_website": None,
+            "interview_process": "Pre-screening via Emma AI",
+            "why_join_us": "Great opportunity via Hirewand",
+            "project_id": project_id,
+            "created_at": datetime.now(timezone.utc),
+            "integration_source": "hirewand",
+            "hirewand_pipeline_id": payload.pipelineid
+        }
+
+        result = self.db.jobs.insert_one(job_doc)
+        logger.info(f"Created new job {result.inserted_id} for project {project_id}")
+        return result.inserted_id, True  # (job_id, is_new)
+
+    def check_duplicate_candidate(self, payload: HirewandPayload) -> Optional[ObjectId]:
+        """Check if candidate already exists in the same pipeline"""
+        primary_email = payload.email[0] if payload.email else None
+        primary_phone = self.normalize_phone_number(payload.phone[0]) if payload.phone else None
+
+        # Check for duplicate in the same pipeline
+        query = {
+            "hirewand_pipeline_id": payload.pipelineid,
+            "$or": []
+        }
+
+        if primary_email:
+            query["$or"].append({"email": primary_email})
+
+        if primary_phone:
+            query["$or"].append({"phone_number": primary_phone})
+
+        if not query["$or"]:
+            return None
+
+        existing_candidate = self.db.candidates.find_one(query)
+        if existing_candidate:
+            logger.info(f"Found duplicate candidate {existing_candidate['_id']} for pipeline {payload.pipelineid}")
+            return existing_candidate["_id"]
+
+        return None
+
+    def create_candidate(self, job_id: ObjectId, project_id: ObjectId, payload: HirewandPayload) -> tuple[
+        ObjectId, bool]:
+        """Create candidate from Hirewand payload if not exists"""
+        # Check for duplicate first
+        existing_candidate_id = self.check_duplicate_candidate(payload)
+        if existing_candidate_id:
+            return existing_candidate_id, False  # (candidate_id, is_new)
+
+        # Get primary email and phone
+        primary_email = payload.email[0] if payload.email else "no-email@hirewand.integration"
+        primary_phone = payload.phone[0] if payload.phone else None
+
+        if primary_phone:
+            primary_phone = self.normalize_phone_number(primary_phone)
+
+        # Validate email
+        if not self.validate_email(primary_email):
+            raise ValueError(f"Invalid email format: {primary_email}")
+
+        candidate_doc = {
+            "name": payload.name,
+            "email": primary_email,
+            "phone_number": primary_phone,
+            "skills": ", ".join(payload.skills) if payload.skills else "As per resume",
+            "experience": f"{payload.experience} months" if payload.experience else "Not specified",
+            "candidate_status": STATUS_PS_PENDING,
+            "job_id": job_id,
+            "project_id": project_id,
+            "uploaded_by": "hirewand@integration.system",
+            "uploaded_at": datetime.now(timezone.utc),
+            "integration_source": "hirewand",
+            "hirewand_pipeline_id": payload.pipelineid,
+            "alternate_emails": payload.email[1:] if len(payload.email) > 1 else [],
+            "alternate_phones": [self.normalize_phone_number(p) for p in payload.phone[1:]] if len(
+                payload.phone) > 1 else []
+        }
+
+        result = self.db.candidates.insert_one(candidate_doc)
+        logger.info(f"Created new candidate {result.inserted_id} for job {job_id}")
+        return result.inserted_id, True  # (candidate_id, is_new)
+
+    def update_project_status(self, project_id: ObjectId, job_id: ObjectId, is_new_project: bool):
+        """Update project status to ready after job creation (only if new project)"""
+        update_data = {
+            "job_id": job_id,
+            "updated_at": datetime.now(timezone.utc)
+        }
+
+        # Only change status to ready if it's a new project
+        if is_new_project:
+            update_data["status"] = STATUS_READY
+
+        self.db.projects.update_one(
+            {"_id": project_id},
+            {"$set": update_data}
+        )
+        logger.info(f"Updated project {project_id} (new_project: {is_new_project})")
