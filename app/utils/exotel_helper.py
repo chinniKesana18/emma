@@ -26,7 +26,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
     db=get_db()
     data = {
         "From": phone_number,
-        "CallerId": os.getenv("EXOTEL_PHONE_NUMBER", 080-458-83474),
+        "CallerId": os.getenv("EXOTEL_PHONE_NUMBER", "080-458-83474"),
         "Url": FLOW_URL,
         "Record": "true",
         "StatusCallback": f"{NGROK_URL}/webhooks/status",
