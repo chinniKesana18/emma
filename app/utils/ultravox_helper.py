@@ -1,0 +1,136 @@
+# app/utils/ultravox_helper.py
+
+import os
+import requests
+from app.core.logger import logger
+from dotenv import load_dotenv
+
+load_dotenv()
+
+ULTRAVOX_API_URL = os.getenv("ULTRAVOX_API_URL")
+ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
+NGROK_URL = os.getenv("NGROK_URL")
+
+
+# Validation
+if not ULTRAVOX_API_URL or not ULTRAVOX_API_KEY:
+    logger.error("ULTRAVOX_API_URL or ULTRAVOX_API_KEY not set in environment!")
+
+if not NGROK_URL:
+    logger.error("NGROK_URL is not set in environment!")
+
+
+def get_ultravox_config(prompt: str) -> dict:
+    """
+    Builds the Ultravox call configuration payload with tool function calling (schedule/reschedule).
+    """
+    return {
+        "systemPrompt": prompt,
+        "model": "fixie-ai/ultravox-70B",
+        "voice": "Monika-English-Indian",
+        "temperature": 0.2,
+        "firstSpeaker": "FIRST_SPEAKER_USER",
+        "languageHint": "en-IN",
+        "medium": {
+            "exotel": {}
+        },
+        "selectedTools": [
+
+            {
+                "temporaryTool": {
+                    "modelToolName": "scheduleCallback",
+                    "description": "Schedule a callback when the candidate is not available right now. Ask them when they would be available and schedule accordingly.",
+                    "automaticParameters": [
+                        {
+                            "name": "call_id",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "knownValue": "KNOWN_PARAM_CALL_ID"
+                        }
+                    ],
+                    "dynamicParameters": [
+                        {
+                            "name": "candidate_id",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "candidates's id for the getting candidate data"
+                            },
+                            "required": True
+                        },
+                        {
+                            "name": "schedule_time",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' then send 'today' along with time in 'today' HH:MM format, if 'tomorrow'then send 'tomorrow'along with time in 'tomorrow' HH:MM format."
+                            },
+                            "required": True
+                        }
+                    ],
+                    "http": {
+                        "baseUrlPattern": f"{NGROK_URL}/calls/schedule-callback",
+                        "httpMethod": "POST"
+                    }
+                }
+            },
+            {
+                "temporaryTool": {
+                    "modelToolName": "sendConversationSummary",
+                    "description": "Use this tool at the end of a conversation to send the caller a summary of the conversation.",
+                    "automaticParameters": [
+                        {
+                            "name": "callId",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "knownValue": "KNOWN_PARAM_CALL_ID"
+                        }
+                        ],
+                    "dynamicParameters": [
+                        {
+                            "name": "summary",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "A full summary of the conversation."
+                            },
+                            "required": True
+                        }
+                    ],
+                    "http": {
+                        "baseUrlPattern": f"{NGROK_URL}/calls/save_summary",
+                        "httpMethod": "POST"
+                    }
+                }
+            },
+            {
+                "toolName": "hangUp"
+            }
+        ]
+    }
+
+
+def create_ultravox_call(payload: dict) -> dict:
+
+    try:
+        # logger.info(f"Creating Ultravox call with payload: {payload}")
+        logger.info(f"Creating Ultravox call with payload: in helpers" )
+
+        response = requests.post(
+            ULTRAVOX_API_URL,
+            json=payload,
+            headers={
+                "Content-Type": "application/json",
+                "X-API-Key": ULTRAVOX_API_KEY
+            },
+            timeout=10
+        )
+        response.raise_for_status()
+
+        data = response.json()
+        logger.info(f"Ultravox call created successfully. Response: data response from ultravox in helpers response")
+        return data
+
+    except requests.RequestException as e:
+        print(f"issue while creating call: {e}")
+        logger.error(f" Error creating Ultravox call: {e}")
+        return None
+

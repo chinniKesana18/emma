@@ -1,0 +1,425 @@
+# app/api/tools.py
+from fastapi import APIRouter, HTTPException, Depends,Request,Query,Response,BackgroundTasks
+from app.db.client import get_db
+from app.core.logger import logger
+from datetime import datetime, timezone,timedelta
+from app.models.schemas import CallResponse
+from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
+from bson import ObjectId
+from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
+from app.services.script_generator import generate_script_text
+from app.utils.helpers import mark_call_failed,process_transcript_and_fetch_exotel
+from io import BytesIO
+import requests
+import os
+from requests.auth import HTTPBasicAuth
+from starlette.responses import StreamingResponse
+from pydantic import BaseModel
+from typing import List, Dict, Any,Optional
+from pydantic import BaseModel, EmailStr
+
+router = APIRouter()
+
+@router.post("/calls/schedule_interview")
+async def schedule_interview(payload: dict):
+    call_sid = payload.get("call_sid")
+    if not call_sid:
+        return {"error": "Missing call_sid"}
+
+    db = get_db()
+    db.call_logs.update_one(
+        {"call_sid": call_sid},
+        {"$set": {
+            "call_outcome": get_call_outcome(CallOutcomeEnum.interview_scheduled),
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+
+    logger.info(f"Interview Scheduled for call_sid: {call_sid}")
+    return {"message": "Interview scheduled successfully."}
+
+
+@router.post("/calls/schedule-callback")
+def schedule_callback(payload: dict,db=Depends(get_db)):
+    logger.info(f"Save Summary Function called with Payload of: {payload}")
+    schedule_time = payload.get("schedule_time", "").lower()
+    print("schedule_time",schedule_time)
+    if "today" in schedule_time:
+        time_str = schedule_time.replace("today", "").strip()
+        today = datetime.now().strftime("%Y-%m-%d")
+        full_dt = f"{today} {time_str}"
+        print("full_dt",full_dt)
+        payload["schedule_time"] = full_dt
+
+    elif "tomorrow" in schedule_time:
+        time_str = schedule_time.replace("tomorrow", "").strip()
+        tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+        full_dt = f"{tomorrow} {time_str}"
+        print("full_dt",full_dt)
+        payload["schedule_time"] = full_dt
+
+    try:
+        payload['createdAt'] = datetime.now(timezone.utc)
+        result = db.schedule_callbacks.insert_one(payload)
+        logger.info(f"Inserted document with id: {result.inserted_id}")
+    except Exception as e:
+        logger.error(f"Error inserting into DB: {e}")
+
+@router.post("/calls/save_summary")
+async def save_summary(payload: dict):
+    logger.info(f"Save Summary Function called with Payload of: {payload}")
+    ultravox_call_id = payload.get("callId")
+    logger.info(f"Save Summary Called on ultravox id: {ultravox_call_id}")
+    summary_text = payload.get("summary")
+
+
+    if not ultravox_call_id or not summary_text:
+        raise HTTPException(status_code=400, detail="Missing callId or conversationSummary")
+
+    db = get_db()
+    result = db.call_logs.update_one(
+        {"ultravox_call_id": ultravox_call_id},
+        {"$set": {
+            "call_summary": summary_text,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+
+    if result.modified_count == 0:
+        logger.warning(f"No matching call log found for Ultravox Call ID: {ultravox_call_id}")
+
+    logger.info(f"Summary saved for Ultravox Call ID: {ultravox_call_id}")
+    return {"message": "Summary saved", "ultravox_call_id": ultravox_call_id}
+
+
+#which is a webhook registered with ultravox so ultravox hits this everytime whenever call is ended
+@router.post("/calls/transcriptions")
+async def call_end_webhook(
+    request: Request, 
+    background_tasks: BackgroundTasks,
+    db=Depends(get_db)
+):
+    """Webhook endpoint that responds immediately and processes in background"""
+    try:
+        data = await request.json()
+        call_data = data.get("call", {}) 
+        call_id = call_data["callId"]
+        
+        if not call_id:
+            return {"message": "Invalid payload", "data_received": data}
+        print("data send to the background to process the tasks")
+        # Check if we need to fetch Exotel details
+        background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
+        return Response(status_code=204)
+    
+    except Exception as e:
+        print(f"Error in webhook handler: {str(e)}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+@router.get("/connect-call")
+async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
+
+    db = get_db()
+    print("CanID123",CustomField,type(CustomField))
+    print(f"CallSid: {CallSid}")
+
+    # Step 1: Fetch candidate, job, and project
+    candidate = db.candidates.find_one({"_id": ObjectId(CustomField)})
+    job = db.jobs.find_one({"_id": ObjectId(candidate['job_id'])})
+    project = db.projects.find_one({"_id": ObjectId(candidate['project_id'])})
+    if not candidate or not job or not project:
+        logger.error("Invalid candidate, job, or project ID")
+        mark_call_failed(candidate["_id"], "Missing required data")
+        return False
+    
+    # Step 2: Fetch the associated script template from the project
+    template_id = project.get("template_id")
+    if not template_id:
+        logger.error("No template_id found in project")
+        mark_call_failed(candidate["_id"], "No template found")
+        return False
+
+    template_doc = db.templates.find_one({"_id": ObjectId(template_id)})
+    if not template_doc:
+        logger.error(f"Template with ID {template_id} not found")
+        mark_call_failed(candidate["_id"], "Template not found")
+        return False
+
+    # Step 3: Render the prompt from template + data
+    template_str = template_doc["template"]
+    prompt = generate_script_text(candidate,job,template_str)
+    logger.info(f"Generated script prompt for {candidate['name']}")
+    
+    # Step 4: Create config
+    ultravox_config = get_ultravox_config(prompt)
+    logger.info(f"Creating Ultravox call with payload:")
+    
+    response = create_ultravox_call(ultravox_config)
+    logger.info(f"Response from Ultravox is: {response.get('callId')}")
+    
+    if response is None:
+        logger.error("Ultravox failed to create call")
+        mark_call_failed(candidate["_id"], "Ultravox API failure")
+        return False
+
+    join_url = response.get('joinUrl')
+    ultravox_call_id = response.get('callId')
+
+    logger.info(f"JoinURL is: {join_url}")
+    logger.info(f"Call_Handler Ultravox ID: {ultravox_call_id}")
+
+    if not join_url:
+        logger.error("Error: Failed to create Ultravox call")
+        mark_call_failed(candidate["_id"], "No join URL")
+        return False
+ 
+    ultravox_call_id = response.get('callId')
+    print("ultravox_call_id",ultravox_call_id)
+    result = db.call_logs.update_one(
+        {"call_sid": CallSid},
+        {"$set": {"ultravox_call_id": ultravox_call_id}}
+    )
+    join_url = response.get("joinUrl")
+    if not join_url:
+        raise HTTPException(status_code=500, detail="joinUrl not found in response")
+ 
+    return CallResponse(url=join_url)
+
+@router.get("/recordings")
+async def get_recording(recording_url: str = Query(...)):
+    # Fetch the recording with your auth credentials
+    api_key = os.getenv("EXOTEL_API_KEY")
+    api_token = os.getenv("EXOTEL_API_TOKEN")
+    
+    # Stream the response directly from Exotel to client
+    response = requests.get(
+        recording_url,
+        auth=HTTPBasicAuth(api_key, api_token),
+        stream=True
+    )
+    print("234444",response)
+    if response.status_code != 200:
+        return Response(status_code=response.status_code)
+    
+    return StreamingResponse(
+        response.iter_content(chunk_size=8192),
+        media_type="audio/mpeg"
+    )
+
+@router.post("/verify-candidate")
+async def verify_candidate(request: Request):
+    db = get_db()
+    try:
+        data = await request.json()
+        candidate_id = data.get("candidate_id")
+        if not candidate_id:
+            raise HTTPException(status_code=400, detail="Candidate ID is required")
+
+        # Find candidate in EMMA's collection
+        candidate = db.candidates.find_one({"_id": ObjectId(candidate_id)})
+        if not candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+
+        return {"status": "success", "message": "Candidate found"}
+    
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# class CandidateLWDUpdate(BaseModel):
+#     candidate_id: str
+#     candidate_lwd: Optional[str] = None 
+#     onboarding_completion_date: Optional[str] = None  # optional
+#     candidate_onboarding_status: Optional[str] = None  # optional
+
+@router.post("/update_candidate_lwd")
+async def update_candidate_lwd(req: Request):
+    try:
+        db = get_db()
+        data = await req.json()
+        candidate_id = data.get("candidate_id")
+        print("updated 4", data)
+
+        if not candidate_id:
+            raise HTTPException(status_code=400, detail="candidate_id is required")
+
+        update_fields = {}
+
+        if data.get("candidate_lwd"):
+            try:
+                datetime.strptime(data["candidate_lwd"], "%Y-%m-%d")
+                update_fields["candidate_lwd"] = data["candidate_lwd"]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid format for candidate_lwd. Use YYYY-MM-DD.")
+
+        if data.get("onboarding_completion_date"):
+            try:
+                datetime.strptime(data["onboarding_completion_date"], "%Y-%m-%d")
+                update_fields["onboarding_completion_date"] = data["onboarding_completion_date"]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid format for onboarding_completion_date. Use YYYY-MM-DD.")
+
+        if data.get("candidate_onboarding_status"):
+            update_fields["candidate_onboarding_status"] = data["candidate_onboarding_status"]
+
+        if data.get("candidate_status"):
+            update_fields["candidate_status"] = data["candidate_status"]
+
+        if not update_fields:
+            raise HTTPException(status_code=400, detail="No update fields provided")
+
+        result = db.candidates.update_one(
+            {"_id": ObjectId(candidate_id)},
+            {"$set": update_fields}
+        )
+
+        if result.matched_count == 0:
+            raise HTTPException(status_code=404, detail="Candidate not found in collection")
+
+        return {
+            "status": "success",
+            "message": "Candidate updated successfully",
+            "updated_fields": update_fields
+        }
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+          
+@router.get("/{candidate_id}/full-profile")
+async def get_candidate_full_profile(candidate_id: str):
+    db = get_db()
+    try:
+        # Validate candidate_id format
+        candidate_oid = ObjectId(candidate_id)
+    except:
+        raise HTTPException(status_code=400, detail="Invalid candidate ID format")
+
+    pipeline = [
+        # Stage 1: Match the candidate
+        {
+            "$match": {
+                "_id": candidate_oid
+            }
+        },
+        # Stage 2: Lookup the job
+        {
+            "$lookup": {
+                "from": "jobs",
+                "localField": "job_id",
+                "foreignField": "_id",
+                "as": "job"
+            }
+        },
+        # Stage 3: Unwind the job array
+        {
+            "$unwind": {
+                "path": "$job",
+                "preserveNullAndEmptyArrays": True
+            }
+        },
+        # Stage 4: Lookup the project
+        {
+            "$lookup": {
+                "from": "projects",
+                "localField": "job.project_id",
+                "foreignField": "_id",
+                "as": "project"
+            }
+        },
+        # Stage 5: Unwind the project array
+        {
+            "$unwind": {
+                "path": "$project",
+                "preserveNullAndEmptyArrays": True
+            }
+        },
+        # Stage 6: Project the final structure
+        {
+            "$project": {
+                "_id": 0,
+                "candidate": {
+                    "_id": {"$toString": "$_id"},
+                    "name": "$name",
+                    "email": "$email",
+                    "phone_number": "$phone_number",
+                    "joining_date":"$joining_date",
+                    "pofu_started_date":"$pofu_started_date",
+                    "candidate_lwd": {
+                        "$cond": {
+                            "if": { "$ne": [ { "$type": "$candidate_lwd" }, "missing" ] },
+                            "then": "$candidate_lwd",
+                            "else": None
+                        }
+                    }
+                },
+                "job": {
+                    "_id": {"$toString": "$job._id"},
+                    "job_title": "$job.job_title",
+                    "job_description": "$job.job_description",
+                    "roles_and_responsibilities": "$job.roles_and_responsibilities",
+                    "experience_required": "$job.experience_required",
+                    "skills_required": "$job.skills_required",
+                    "qualification_required": "$job.qualification_required",
+                    "certifications": "$job.certifications",
+                    "job_location": "$job.job_location",
+                    "job_shift": "$job.job_shift",
+                    "work_mode": "$job.work_mode",
+                    "company_name": "$job.company_name",
+                    "company_description": "$job.company_description",
+                    "company_website": "$job.company_website",
+                    "interview_process": "$job.interview_process",
+                    "why_join_us": "$job.why_join_us"
+                },
+                "project": {
+                    "$cond": {
+                        "if": {"$eq": [{"$type": "$project"}, "object"]},
+                        "then": {
+                            "_id": {"$toString": "$project._id"},
+                            "project_name": "$project.project_name",
+                            "created_by": "$project.created_by",
+                            "is_complete": "$project.is_complete",
+                            # "is_campaign_launched": "$project.is_campaign_launched",
+                            "created_at": "$project.created_at",
+                            "recruiter_name": "$project.recruiter_name",
+                            "updated_at": "$project.updated_at"
+                        },
+                        "else": None
+                    }
+                }
+            }
+        }
+    ]
+
+    try:
+        result = list(db.candidates.aggregate(pipeline))
+        
+        if not result:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        return {
+            "success": True,
+            "data": result[0]
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+
+
+
+
+# @router.post("/ats/hirewand")
+# async def ats_hirewand(payload: HireWandPayload):
+#     try:
+#         db = get_db()
+#         data_to_insert = payload.model_dump()
+#         data_to_insert["created_at"] = datetime.now(timezone.utc)
+
+#         result =db.hirewand_data.insert_one(data_to_insert)
+
+#         return {
+#             "message": "Candidate data saved successfully",
+#             "id": str(result.inserted_id)
+#         }
+
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
