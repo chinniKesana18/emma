@@ -15,7 +15,7 @@ API_KEY = os.getenv("EXOTEL_API_KEY")
 API_TOKEN = os.getenv("EXOTEL_API_TOKEN")
 SUBDOMAIN = "api.exotel.com"
 ACCOUNT_SID = os.getenv("EXOTEL_ACCOUNT_SID")
-FLOW_ID = "967087"
+FLOW_ID = "1026020"
 BASE_URL = f"https://{SUBDOMAIN}/v1/Accounts/{ACCOUNT_SID}/Calls/connect"
 FLOW_URL = f"http://my.exotel.com/{ACCOUNT_SID}/exoml/start_voice/{FLOW_ID}"
 NGROK_URL = os.getenv("NGROK_URL")
@@ -26,7 +26,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
     db=get_db()
     data = {
         "From": phone_number,
-        "CallerId": os.getenv("EXOTEL_PHONE_NUMBER"),
+        "CallerId": os.getenv("EXOTEL_PHONE_NUMBER", 080-458-83474),
         "Url": FLOW_URL,
         "Record": "true",
         "StatusCallback": f"{NGROK_URL}/webhooks/status",
