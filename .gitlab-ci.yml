@@ -13,11 +13,15 @@ deploy:
     - cd "$PROJECT_DIR"
     - git config --global --add safe.directory "$PROJECT_DIR"
     - git pull origin main
-    - sudo chown -R 1000:1000 ./logs
-    - sudo chmod -R 775 ./logs
+    
 
   script:
     - docker-compose down --remove-orphans || true
+      #fix permision
+      
+    - sudo chown -R 1000:1000 ./logs
+    - sudo chmod -R 775 ./logs
+
     - docker-compose build --no-cache --pull
     - docker-compose up -d
     - sleep 10
