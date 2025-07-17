@@ -7,7 +7,7 @@ deploy:
     DOCKER_HOST: unix:///var/run/docker.sock
 
   tags:
-    - shell
+    - '152'
 
   before_script:
     - cd "$PROJECT_DIR"
