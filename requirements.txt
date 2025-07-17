@@ -93,3 +93,4 @@ python-jose[cryptography]
 bcrypt
 dirtyjson
 scikit-learn
+boto3

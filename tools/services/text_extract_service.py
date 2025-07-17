@@ -8,6 +8,8 @@ from parsers.utils import extract_pdf_text_from_ocr
 from tools.services.mongo_service import get_db
 import datetime
 import asyncio
+from io import BytesIO
+from tools.services.s3_bucket_service import upload_to_s3
 
 db = get_db()
 
@@ -57,7 +59,6 @@ async def handle_zip_file(file: dict, file_type:str):
 async def extract_text_from_file(file: UploadFile, file_type: str,user_id) -> str:
     filename: str = file.filename
     content = file.file.read()
-
     results = []
 
     file_check = filename.lower().endswith
@@ -71,8 +72,11 @@ async def extract_text_from_file(file: UploadFile, file_type: str,user_id) -> st
         return results
 
     text = get_text(filename, content)
+    
+    s3_key = upload_to_s3(filename, BytesIO(content))
+    
     db["files"].insert_one(
-        {"file_name": filename, "text": text,"file_type":file_type,"inserted_at": datetime.datetime.now(),"user_id": ObjectId(user_id)}
+        {"file_name": filename, "s3_key":s3_key,"text": text,"file_type":file_type,"inserted_at": datetime.datetime.now(),"user_id": ObjectId(user_id)}
     )
     results = [text]
 

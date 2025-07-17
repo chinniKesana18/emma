@@ -10,8 +10,6 @@ from fastapi.staticfiles import StaticFiles
 from typing import List
 import datetime as dt
 import bcrypt
-from fastapi.responses import RedirectResponse
-from bson.errors import InvalidId
 import asyncio
 from parsers.jd_parser import jd_parsing
 from parsers.resume_parser import process_all_resumes
@@ -54,8 +52,9 @@ async def parse_and_save_jd(
     file: UploadFile = File(None),
     current_user: User = Depends(get_current_user)
 ):
+    user_id = current_user.user_id
     jd_text = (
-        await extract_text_from_file(file, file_type="job_description")
+        await extract_text_from_file(file, file_type="job_description",user_id=user_id)
         if file
         else text
     )
