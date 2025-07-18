@@ -18,7 +18,7 @@ from app.middleware.http_logger import HTTPLoggerMiddleware
 
 app = FastAPI(
     title="Emma Recruitment AI",
-    description="AI-driven recruitment calling platform using Twilio, Ultravox, and FastAPI",
+    description="AI-driven recruitment calling platform",
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc",

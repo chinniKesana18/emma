@@ -6,6 +6,7 @@ from app.core.logger import logger
 from app.models.hirewand_model import HirewandPayload
 from app.services.hirewand_services import HirewandIntegrationService
 from app.core.hirewand_auth import validate_hirewand_bearer_token
+from app.utils.hirewand_jd_parser import parse_and_create_job
 
 router = APIRouter(
     prefix="/ats",
@@ -27,6 +28,29 @@ async def receive_hirewand_candidate(
     """
     try:
         logger.info(f"Received Hirewand payload for pipeline {payload.pipelineid}")
+        
+        # Normalize and extract single email and phone for checking
+        email = payload.email[0] if isinstance(payload.email, list) else payload.email
+        phone = payload.phone[0] if isinstance(payload.phone, list) else payload.phone
+
+        # Check for existing candidate in hirewand_data
+        existing = db.hirewand_data.find_one({
+            "pipelineid": payload.pipelineid,
+            "email": email,
+            "phone": phone,
+            "name": payload.name
+        })
+
+        if not existing:
+            db.hirewand_data.insert_one({
+                **payload.model_dump(),
+                "email": [email],   # Ensure consistent structure
+                "phone": [phone],
+                "received_at": datetime.now(timezone.utc)
+            })
+            logger.info("New candidate stored in hirewand_data")
+        else:
+            logger.info("Duplicate candidate — skipping MongoDB insertion")
 
         # Validate required fields
         if not payload.name or not payload.email or not payload.phone:
@@ -40,9 +64,14 @@ async def receive_hirewand_candidate(
 
         # Step 1: Get or Create Project
         project_id, is_new_project = service.get_or_create_project(payload)
-
-        # Step 2: Get or Create Job
-        job_id, is_new_job = service.get_or_create_job(project_id, payload)
+        
+        if is_new_project:
+            job_id = parse_and_create_job(payload, db, project_id)
+            is_new_job = True
+ 
+        else:
+            # Step 2: Get or Create Job
+            job_id, is_new_job = service.get_or_create_job(project_id, payload)
 
         # Step 3: Create Candidate (always create new candidate, but check for duplicates)
         candidate_id, is_new_candidate = service.create_candidate(job_id, project_id, payload)
