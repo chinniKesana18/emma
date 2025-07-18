@@ -90,38 +90,8 @@ class HirewandIntegrationService:
         if existing_job:
             logger.info(f"Found existing job {existing_job['_id']} for pipeline {payload.pipelineid}")
             return existing_job["_id"], False  # (job_id, is_new)
-
-        # Create new job
-        # Extract experience in years from months
-        experience_years = payload.experience / 12 if payload.experience else 0
-        experience_required = f"{experience_years:.1f} years" if experience_years > 0 else "Fresher"
-
-        job_doc = {
-            "job_title": f"Pipeline {payload.pipelineid} Position",  # Generic title for pipeline
-            "job_description": payload.jd,
-            "roles_and_responsibilities": payload.jd,  # Using JD as roles
-            "experience_required": experience_required,
-            "skills_required": ", ".join(payload.skills) if payload.skills else "As per JD",
-            "qualification_required": "As per requirement",
-            "certifications": None,
-            "job_location": "To be discussed",
-            "job_shift": None,
-            "work_mode": "To be discussed",
-            "company_name": "Hirewand Client",
-            "company_description": "Client company via Hirewand ATS",
-            "company_website": None,
-            "interview_process": "Pre-screening via Emma AI",
-            "why_join_us": "Great opportunity via Hirewand",
-            "project_id": project_id,
-            "created_at": datetime.now(timezone.utc),
-            "integration_source": "hirewand",
-            "hirewand_pipeline_id": payload.pipelineid
-        }
-
-        result = self.db.jobs.insert_one(job_doc)
-        logger.info(f"Created new job {result.inserted_id} for project {project_id}")
-        return result.inserted_id, True  # (job_id, is_new)
-
+        
+        
     def check_duplicate_candidate(self, payload: HirewandPayload) -> Optional[ObjectId]:
         """Check if candidate already exists in the same pipeline"""
         primary_email = payload.email[0] if payload.email else None
