@@ -3,8 +3,6 @@ deploy:
 
   variables:
     PROJECT_DIR: "/home/ubuntu/emma/emma"
-    GIT_STRATEGY: none
-    DOCKER_HOST: unix:///var/run/docker.sock
 
   tags:
     - '152'
@@ -12,16 +10,14 @@ deploy:
   before_script:
     - cd "$PROJECT_DIR"
     - git config --global --add safe.directory "$PROJECT_DIR"
+    - git reset --hard HEAD
+    - git clean -fd
     - git pull origin main
-    
 
   script:
     - docker-compose down --remove-orphans || true
-      #fix permision
-      
     - sudo chown -R 1000:1000 ./logs
     - sudo chmod -R 775 ./logs
-
     - docker-compose build --no-cache --pull
     - docker-compose up -d
     - sleep 10
