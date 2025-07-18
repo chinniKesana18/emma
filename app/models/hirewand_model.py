@@ -3,11 +3,11 @@ from typing import List
 from pydantic import BaseModel, EmailStr
 
 
-class HireWandPayload(BaseModel):
+class HirewandPayload(BaseModel):
     pipelineid: int
-    jd: str
-    name: str
-    email: List[EmailStr]
-    phone: List[str]
-    skills: List[str]
-    experience: int
+    jd: str  # Job description in plain text
+    name: str  # Candidate full name
+    email: List[str]  # List of email IDs
+    phone: List[str]  # List of phone numbers
+    skills: List[str]  # List of skills
+    experience: int  # Experience in m
