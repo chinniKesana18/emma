@@ -20,7 +20,7 @@ BASE_URL = f"https://{SUBDOMAIN}/v1/Accounts/{ACCOUNT_SID}/Calls/connect"
 FLOW_URL = f"http://my.exotel.com/{ACCOUNT_SID}/exoml/start_voice/{FLOW_ID}"
 NGROK_URL = os.getenv("NGROK_URL")
 
-
+print("flow id",FLOW_ID,os.getenv("EXOTEL_PHONE_NUMBER"))
 # Make the POST request to Exotel
 def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
     db=get_db()
@@ -29,7 +29,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
         "CallerId": os.getenv("EXOTEL_PHONE_NUMBER", "080-458-83474"),
         "Url": FLOW_URL,
         "Record": "true",
-        "StatusCallback": f"{NGROK_URL}/webhooks/status",
+        "StatusCallback":f"{NGROK_URL}/webhooks/status",
         "CustomField":candidate_id
 }
     # Validate configuration

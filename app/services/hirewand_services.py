@@ -8,7 +8,7 @@ from app.db.client import get_db
 from app.models.hirewand_model import HirewandPayload
 from app.core.logger import logger
 from app.constants import STATUS_DRAFT, STATUS_READY, STATUS_PS_PENDING
-
+import bson
 
 class HirewandIntegrationService:
     """Service class to handle Hirewand integration logic"""
@@ -159,8 +159,8 @@ class HirewandIntegrationService:
         result = self.db.candidates.insert_one(candidate_doc)
         logger.info(f"Created new candidate {result.inserted_id} for job {job_id}")
         return result.inserted_id, True  # (candidate_id, is_new)
-
-    def update_project_status(self, project_id: ObjectId, job_id: ObjectId, is_new_project: bool):
+    
+    def update_project_status(self, project_id: ObjectId, job_id: ObjectId, is_new_project: bool, candidate_id: Optional[ObjectId] = None):
         """Update project status to ready after job creation (only if new project)"""
         update_data = {
             "job_id": job_id,
@@ -176,3 +176,54 @@ class HirewandIntegrationService:
             {"$set": update_data}
         )
         logger.info(f"Updated project {project_id} (new_project: {is_new_project})")
+
+        # If this is not a new project and we have a candidate ID, check if we should add to active campaign
+        if not is_new_project and candidate_id:
+            self.handle_new_candidate_in_active_campaign(project_id, candidate_id)
+
+    def handle_new_candidate_in_active_campaign(self, project_id: ObjectId, candidate_id: ObjectId) -> str:
+        """Add new candidate to active campaign"""
+        # Get current campaign info
+        project = self.db.projects.find_one({"_id": ObjectId(project_id)})
+        print("Database name:", self.db.name)
+        print("Collection name:", self.db.call_logs.name)
+        print(project)
+        if project.get("status") == "in_progress":
+            campaign_id = project.get("campaign_id")
+            candidate = self.db.candidates.find_one({"_id": candidate_id})
+            
+            if not candidate:
+                logger.warning(f"Candidate {candidate_id} not found for active campaign")
+                return "candidate_not_found"
+
+            # Create call log for new candidate
+            call_doc = {
+                "_id": str(bson.ObjectId()),
+                "candidate_id":str(candidate_id),
+                "job_id": str(project["job_id"]),
+                "project_id": str(project_id),
+                "campaign_id": campaign_id,
+                "status": "scheduled",  # Will be picked up by campaign
+                "created_by": "hirewand@integration.system",
+                "scheduled_at": datetime.now(timezone.utc),
+                "created_at": datetime.now(timezone.utc),
+                "phone_number": candidate["phone_number"],
+                "candidate_name": candidate["name"],
+                "attempt_count": 0,
+                "added_during_campaign": True  # Flag for tracking
+            }
+            
+            res=self.db.call_logs.insert_one(call_doc)
+            print(res)
+            # Update project statistics
+            self.db.projects.update_one(
+                {"_id": ObjectId(project_id)},
+                {
+                    "$inc": {"total_candidates": 1},
+                    "$set": {"updated_at": datetime.now(timezone.utc)}
+                }
+            )
+            logger.info(f"Added new candidate {candidate_id} to active campaign {campaign_id}")
+            return "added_to_active_campaign"
+        
+        return "project_not_active"

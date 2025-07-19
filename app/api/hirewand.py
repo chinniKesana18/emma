@@ -21,7 +21,7 @@ async def receive_hirewand_candidate(
         payload: HirewandPayload,
         background_tasks: BackgroundTasks,
         db=Depends(get_db),
-        api_key: str = Depends(validate_hirewand_bearer_token)
+        # api_key: str = Depends(validate_hirewand_bearer_token)
 ):
     """
     Receive candidate data from Hirewand ATS and create complete project workflow
@@ -77,7 +77,8 @@ async def receive_hirewand_candidate(
         candidate_id, is_new_candidate = service.create_candidate(job_id, project_id, payload)
 
         # Step 4: Update Project Status (only if new project)
-        service.update_project_status(project_id, job_id, is_new_project)
+        # service.update_project_status(project_id, job_id, is_new_project)
+        service.update_project_status(project_id, job_id, is_new_project, candidate_id)
 
         # Determine response message based on what was created
         if is_new_project and is_new_job and is_new_candidate:

@@ -118,7 +118,7 @@ async def call_end_webhook(
         print(f"Error in webhook handler: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal server error")
 
-@router.get("/connect-call")
+@router.get("/connect_call")
 async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
 
     db = get_db()
