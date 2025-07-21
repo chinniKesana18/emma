@@ -269,43 +269,38 @@ def update_candidate_status(
     try:
         obj_id = ObjectId(candidate_id)
     except Exception:
-         raise HTTPException(status_code=400, detail="Invalid candidate_id")
-    
+        raise HTTPException(status_code=400, detail="Invalid candidate_id")
+
     if modify_status and len(modify_status) > 0:
         candidate_status_str = modify_status[0].value
     else:
         candidate_status_str = None
-    
+
     candidate = db.candidates.find_one({"_id": obj_id})
     if not candidate:
         raise HTTPException(status_code=404, detail="Candidate not found")
-    
+
     status = candidate.get("candidate_status")
-    candidate_phone_number=candidate.get("phone_number")
+    candidate_phone_number = candidate.get("phone_number")
+    pipeline_id = candidate.get("hirewand_pipeline_id")
+    profile_url = f"https://emmahire.quiky.io/candidates/{candidate_id}"
+
+    hirewand_url = "https://www.hirewand.com/public/emmastatus"
+
     if candidate_status_str:
         update_data = {"candidate_status": candidate_status_str}
 
         ist = pytz.timezone("Asia/Kolkata")
         now_ist = datetime.now(ist)
 
+        # Shortlisted
         if candidate_status_str == "Shortlisted":
-            payload = {
-                "candidate_status": "Shortlisted",
-                "url": ""
-            }
-            hirewand_url = ""  # set the correct URL here
-
-            try:
-                response = requests.post(hirewand_url, json=payload, timeout=10)
-                response.raise_for_status()
-            except requests.RequestException as e:
-                print(f"Error sending response to hirewand {str(e)}")
-
             update_data["interview_schedule_Initiation"] = now_ist
 
+            # Call initiate call scheduler
             try:
                 response = requests.post(
-                    "http://emmascheduler.quiky.io/initiate_call",
+                    "https://emmascheduler.quiky.io/initiate_call",
                     json={"candidate_id": candidate_id},
                     timeout=10
                 )
@@ -313,6 +308,39 @@ def update_candidate_status(
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
 
+            # Send to hirewand
+            hirewand_payload = {
+                "candidate_status": candidate_status_str,
+                "url": profile_url,
+                "pipelineid": pipeline_id,
+                "accountid": 1105
+            }
+            try:
+                response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+                response.raise_for_status()
+                print("Hirewand response:", response.json())
+            except requests.RequestException as e:
+                print(f"Error sending to hirewand: {str(e)}")
+
+        # Rejected
+        elif candidate_status_str == "Rejected":
+            update_data["rejected_at"] = now_ist
+
+            # Send to hirewand
+            hirewand_payload = {
+                "candidate_status": candidate_status_str,
+                "url": profile_url,
+                "pipelineid": pipeline_id,
+                "accountid": 1105
+            }
+            try:
+                response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+                response.raise_for_status()
+                print("Hirewand response:", response.json())
+            except requests.RequestException as e:
+                print(f"Error sending to hirewand: {str(e)}")
+
+        # Offer Letter Released
         elif candidate_status_str == "offer_letter_released":
             update_data["pofu_status"] = "started"
             update_data["pofu_started_date"] = now_ist
@@ -327,22 +355,10 @@ def update_candidate_status(
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
 
-        elif candidate_status_str == "Rejected":
-            update_data["rejected_at"] = now_ist
-            payload = {
-                "candidate_status": "Rejected",
-                "url": ""
-            }
-            hirewand_url = ""  # set the correct URL here
-
-            try:
-                response = requests.post(hirewand_url, json=payload, timeout=10)
-                response.raise_for_status()
-            except requests.RequestException as e:
-                print(f"Error sending response to hirewand {str(e)}")
+        # Save updates to DB
+        db.candidates.update_one({"_id": obj_id}, {"$set": update_data})
 
     return {"Initial_status": status, "Modified_status": candidate_status_str}
-
 
 #pofu related endpoints
 # @router.get("/candidate_pofu")

@@ -21,7 +21,7 @@ async def receive_hirewand_candidate(
         payload: HirewandPayload,
         background_tasks: BackgroundTasks,
         db=Depends(get_db),
-        # api_key: str = Depends(validate_hirewand_bearer_token)
+        api_key: str = Depends(validate_hirewand_bearer_token)
 ):
     """
     Receive candidate data from Hirewand ATS and create complete project workflow
