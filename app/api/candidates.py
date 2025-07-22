@@ -283,7 +283,13 @@ def update_candidate_status(
     status = candidate.get("candidate_status")
     candidate_phone_number = candidate.get("phone_number")
     pipeline_id = candidate.get("hirewand_pipeline_id")
-    profile_url = f"https://emmahire.quiky.io/candidates/{candidate_id}"
+
+    project_id=candidate.get("project_id")
+
+    campaign_id =str(project_id)
+        
+    # http://localhost:3000/campaigns/6879188944fac215e1b4e790/6879189144fac215e1b4e792/info
+    profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
 
     hirewand_url = "https://www.hirewand.com/public/emmastatus"
 
