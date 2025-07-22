@@ -27,7 +27,7 @@ async def receive_hirewand_candidate(
     Receive candidate data from Hirewand ATS and create complete project workflow
     """
     try:
-        logger.info(f"Received Hirewand payload for pipeline {payload.pipelineid}")
+        logger.info(f"Received Hirewand payload for pipeline {payload.pipelineid}{payload}")
         
         # Normalize and extract single email and phone for checking
         email = payload.email[0] if isinstance(payload.email, list) else payload.email
@@ -40,7 +40,7 @@ async def receive_hirewand_candidate(
             "phone": phone,
             "name": payload.name
         })
-
+        print("dbb",db)
         if not existing:
             db.hirewand_data.insert_one({
                 **payload.model_dump(),
