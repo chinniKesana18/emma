@@ -283,7 +283,13 @@ def update_candidate_status(
     status = candidate.get("candidate_status")
     candidate_phone_number = candidate.get("phone_number")
     pipeline_id = candidate.get("hirewand_pipeline_id")
-    profile_url = f"https://emmahire.quiky.io/candidates/{candidate_id}"
+
+    project_id=candidate.get("project_id")
+
+    campaign_id =str(project_id)
+        
+    # http://localhost:3000/campaigns/6879188944fac215e1b4e790/6879189144fac215e1b4e792/info
+    profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
 
     hirewand_url = "https://www.hirewand.com/public/emmastatus"
 
@@ -308,38 +314,39 @@ def update_candidate_status(
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
 
-            # Send to hirewand
-            hirewand_payload = {
-                "candidate_status": candidate_status_str,
-                "url": profile_url,
-                "pipelineid": pipeline_id,
-                "accountid": 1105
-            }
-            try:
-                response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-                response.raise_for_status()
-                print("Hirewand response:", response.json())
-            except requests.RequestException as e:
-                print(f"Error sending to hirewand: {str(e)}")
+                # Send to hirewand
+            if pipeline_id:
+                hirewand_payload = {
+                    "candidate_status": candidate_status_str,
+                    "url": profile_url,
+                    "pipelineid": pipeline_id,
+                    "accountid": 1105
+                }
+                try:
+                    response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+                    response.raise_for_status()
+                    print("Hirewand response:", response.json())
+                except requests.RequestException as e:
+                    print(f"Error sending to hirewand: {str(e)}")
 
         # Rejected
         elif candidate_status_str == "Rejected":
             update_data["rejected_at"] = now_ist
 
             # Send to hirewand
-            hirewand_payload = {
-                "candidate_status": candidate_status_str,
-                "url": profile_url,
-                "pipelineid": pipeline_id,
-                "accountid": 1105
-            }
-            try:
-                response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-                response.raise_for_status()
-                print("Hirewand response:", response.json())
-            except requests.RequestException as e:
-                print(f"Error sending to hirewand: {str(e)}")
-
+            if pipeline_id:
+                hirewand_payload = {
+                    "candidate_status": candidate_status_str,
+                    "url": profile_url,
+                    "pipelineid": pipeline_id,
+                    "accountid": 1105
+                }
+                try:
+                    response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+                    response.raise_for_status()
+                    print("Hirewand response:", response.json())
+                except requests.RequestException as e:
+                    print(f"Error sending to hirewand: {str(e)}")
         # Offer Letter Released
         elif candidate_status_str == "offer_letter_released":
             update_data["pofu_status"] = "started"
