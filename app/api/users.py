@@ -6,6 +6,7 @@ from app.constants import ROLE_ADMIN, ROLE_RECRUITER
 from app.models.schemas import UserProfileResponse, UserProfileUpdateRequest, TeamMemberResponse
 from bson import ObjectId
 from datetime import timezone, datetime
+from zoneinfo import ZoneInfo
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -56,13 +57,18 @@ def update_my_profile(update: UserProfileUpdateRequest, current_user: dict = Dep
     # Fetch updated user
     user = db["users"].find_one({"_id": ObjectId(current_user["_id"])})
 
+    # Convert UTC datetime to IST before returning
+    created_at_utc = user["created_at"]
+    created_at_ist = created_at_utc.astimezone(ZoneInfo("Asia/Kolkata"))
+
+    print("Updated user profile:", created_at_ist)
     return UserProfileResponse(
         full_name=user["full_name"],
         email=user["email"],
         company_name=user["company_name"],
         designation=user["designation"],
         role=user["role"],
-        created_at=user["created_at"]
+        created_at=created_at_ist
     )
 
 
