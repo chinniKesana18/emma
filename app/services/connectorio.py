@@ -6,17 +6,14 @@ from typing import List
 async def send_connectorio_email(
     subject: str,
     body: str,
-    toRecieptents: List[str]
+    toRecipients: List[str]
 ):
     """Send email via ConnectorIO with exact payload structure"""
     payload = {
         "subject": subject,
         "body": body,
-        "toRecieptents": toRecieptents
+        "toRecipients": toRecipients
     }
-
-    print(f"Sending email to {toRecieptents} with payload: {payload}")
-
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(

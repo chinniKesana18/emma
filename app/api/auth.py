@@ -12,6 +12,7 @@ from app.models.schemas import UserCompleteRegistration
 from app.core.logger import logger
 
 from app.services.connectorio import send_connectorio_email
+import pytz
 
 import random
 import string
@@ -21,7 +22,6 @@ reset_token_store = {}
 
 router = APIRouter(tags=["Registration"])
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
-
 
 @router.post("/register")
 def register_user(user: UserRegisterModel):
@@ -33,6 +33,11 @@ def register_user(user: UserRegisterModel):
 
     # Hash the password before storing
     hashed_password = hash_password(user.password)
+    
+    # Get current IST time and format it as a string
+    ist = pytz.timezone("Asia/Kolkata")
+    now_ist = datetime.now(ist)
+    created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z")  # Example: '2025-07-25 20:10:45 IST+0530'
 
     user_doc = {
         "full_name": user.full_name,
@@ -42,7 +47,7 @@ def register_user(user: UserRegisterModel):
         "role": user.role,  # "Admin", "Recruiter", or "Viewer"
         "password": hashed_password,
         "is_active": False,
-        "created_at": datetime.now(timezone.utc)
+        "created_at": created_at_str
     }
 
     db["users"].insert_one(user_doc)

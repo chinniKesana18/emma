@@ -11,9 +11,11 @@ from bson import ObjectId
 from typing import List, Optional
 from enum import Enum
 from app.constants import ( STATUS_SHORTLISTED, STATUS_REJECTED, STATUS_PS_PENDING, STATUS_PS_COMPLETED, STATUS_PS_NOT_COMPLETED,STATUS_RELEASED)
+from app.services.connectorio import send_connectorio_email
 import re
 import os
 import requests
+import asyncio
 import pytz
 from bson import ObjectId
 
@@ -281,12 +283,21 @@ def update_candidate_status(
         raise HTTPException(status_code=404, detail="Candidate not found")
 
     status = candidate.get("candidate_status")
+    candidate_email = candidate.get("email")
+    candidate_name = candidate.get("name")
+    job_id = candidate.get("job_id")
+    job_title = "your applied position"
     candidate_phone_number = candidate.get("phone_number")
     pipeline_id = candidate.get("hirewand_pipeline_id")
 
     project_id=candidate.get("project_id")
 
     campaign_id =str(project_id)
+    
+    if job_id:
+        job_data = db.jobs.find_one({"_id": ObjectId(job_id)})
+        if job_data:
+            job_title = job_data.get("job_title", job_title)
         
     # http://localhost:3000/campaigns/6879188944fac215e1b4e790/6879189144fac215e1b4e792/info
     profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
@@ -302,20 +313,29 @@ def update_candidate_status(
         # Shortlisted
         if candidate_status_str == "Shortlisted":
             update_data["interview_schedule_Initiation"] = now_ist
+            subject = "Interview Shortlist Confirmation"
+            body = f"Hi <strong>{candidate_name}</strong>,<br><br>Congratulations on being shortlisted for the role of <strong>{job_title}</strong>!<br><br>We’re excited to move forward with your application. Our team will be reaching out to you soon with the next steps in the interview process.<br><br>Best regards,<br><strong>Emma Recruitment Team</strong>"
+            recipients = [candidate_email]
+    try:
+        asyncio.run(send_connectorio_email(subject, body, recipients))
+        print(f"Email successfully sent to {candidate_email}")
+    except Exception as e:
+        print(f"Failed to send email: {str(e)}")
+
 
             # Call initiate call scheduler
-            try:
+        try:
                 response = requests.post(
                     "https://emmascheduler.quiky.io/initiate_call",
                     json={"candidate_id": candidate_id},
                     timeout=10
                 )
                 response.raise_for_status()
-            except requests.RequestException as e:
+        except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
 
                 # Send to hirewand
-            if pipeline_id:
+        if pipeline_id:
                 hirewand_payload = {
                     "candidate_status": candidate_status_str,
                     "url": profile_url,

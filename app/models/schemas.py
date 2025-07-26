@@ -2,6 +2,7 @@
 from pydantic import BaseModel,EmailStr, Field
 from datetime import datetime
 from typing import Optional, Literal, List
+from zoneinfo import ZoneInfo
 
 class UserRegisterModel(BaseModel):
     full_name: str
@@ -138,13 +139,15 @@ class UserProfileResponse(BaseModel):
     company_name: str
     designation: str
     role: str
-    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+    created_at: str
 
 class UserProfileUpdateRequest(BaseModel):
     full_name: Optional[str]
     designation: Optional[str]
     password: Optional[str]
-    created_at: Optional[datetime] = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(
+        default_factory=lambda: datetime.now(ZoneInfo("Asia/Kolkata"))
+    )
 
 class TeamMemberResponse(BaseModel):
     full_name: str
