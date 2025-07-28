@@ -289,24 +289,19 @@ def update_candidate_status(
     job_title = "your applied position"
     candidate_phone_number = candidate.get("phone_number")
     pipeline_id = candidate.get("hirewand_pipeline_id")
-
-    project_id=candidate.get("project_id")
-
-    campaign_id =str(project_id)
+    project_id = candidate.get("project_id")
+    campaign_id = str(project_id)
     
     if job_id:
         job_data = db.jobs.find_one({"_id": ObjectId(job_id)})
         if job_data:
             job_title = job_data.get("job_title", job_title)
         
-    # http://localhost:3000/campaigns/6879188944fac215e1b4e790/6879189144fac215e1b4e792/info
     profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
-
     hirewand_url = "https://www.hirewand.com/public/emmastatus"
 
     if candidate_status_str:
         update_data = {"candidate_status": candidate_status_str}
-
         ist = pytz.timezone("Asia/Kolkata")
         now_ist = datetime.now(ist)
 
@@ -314,59 +309,30 @@ def update_candidate_status(
         if candidate_status_str == "Shortlisted":
             update_data["interview_schedule_Initiation"] = now_ist
             subject = "Interview Shortlist Confirmation"
-            body = f"Hi <strong>{candidate_name}</strong>,<br><br>Congratulations on being shortlisted for the role of <strong>{job_title}</strong>!<br><br>We’re excited to move forward with your application. Our team will be reaching out to you soon with the next steps in the interview process.<br><br>Best regards,<br><strong>Emma Recruitment Team</strong>"
+            body = f"Hi <strong>{candidate_name}</strong>,<br><br>Congratulations on being shortlisted for the role of <strong>{job_title}</strong>!<br><br>We're excited to move forward with your application. Our team will be reaching out to you soon with the next steps in the interview process.<br><br>Best regards,<br><strong>Emma Recruitment Team</strong>"
             recipients = [candidate_email]
-    try:
-        asyncio.run(send_connectorio_email(subject, body, recipients))
-        print(f"Email successfully sent to {candidate_email}")
-    except Exception as e:
-        print(f"Failed to send email: {str(e)}")
-
+            
+            try:
+                asyncio.run(send_connectorio_email(subject, body, recipients))
+                print(f"Email successfully sent to {candidate_email}")
+            except Exception as e:
+                print(f"Failed to send email: {str(e)}")
 
             # Call initiate call scheduler
-        try:
+            try:
                 response = requests.post(
                     "https://emmascheduler.quiky.io/initiate_call",
                     json={"candidate_id": candidate_id},
                     timeout=10
                 )
                 response.raise_for_status()
-        except requests.RequestException as e:
+            except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
-
-                # Send to hirewand
-        if pipeline_id:
-                hirewand_payload = {
-                    "candidate_status": candidate_status_str,
-                    "url": profile_url,
-                    "pipelineid": pipeline_id,
-                    "accountid": 1105
-                }
-                try:
-                    response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-                    response.raise_for_status()
-                    print("Hirewand response:", response.json())
-                except requests.RequestException as e:
-                    print(f"Error sending to hirewand: {str(e)}")
 
         # Rejected
         elif candidate_status_str == "Rejected":
             update_data["rejected_at"] = now_ist
 
-            # Send to hirewand
-            if pipeline_id:
-                hirewand_payload = {
-                    "candidate_status": candidate_status_str,
-                    "url": profile_url,
-                    "pipelineid": pipeline_id,
-                    "accountid": 1105
-                }
-                try:
-                    response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-                    response.raise_for_status()
-                    print("Hirewand response:", response.json())
-                except requests.RequestException as e:
-                    print(f"Error sending to hirewand: {str(e)}")
         # Offer Letter Released
         elif candidate_status_str == "offer_letter_released":
             update_data["pofu_status"] = "started"
@@ -382,7 +348,22 @@ def update_candidate_status(
             except requests.RequestException as e:
                 print(f"Error calling initiate-stage-call endpoint: {str(e)}")
 
-        # Save updates to DB
+        # Send to hirewand (common for Shortlisted and Rejected)
+        if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
+            hirewand_payload = {
+                "candidate_status": candidate_status_str,
+                "url": profile_url,
+                "pipelineid": pipeline_id,
+                "accountid": 1105
+            }
+            try:
+                response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+                response.raise_for_status()
+                print("Hirewand response:", response.json())
+            except requests.RequestException as e:
+                print(f"Error sending to hirewand: {str(e)}")
+
+        # Save updates to DB (this should be outside all the conditionals but inside candidate_status_str check)
         db.candidates.update_one({"_id": obj_id}, {"$set": update_data})
 
     return {"Initial_status": status, "Modified_status": candidate_status_str}
