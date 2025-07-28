@@ -97,7 +97,8 @@ async def generate_report_from_transcript(call_id: str,db):
         report_dict = report
     print("Converted report dictionary:", report_dict,type(report_dict))
     
-
+     # Get current IST time and format it as a string
+    created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z") 
   
     data = db.call_reports.insert_one({
         "ultravox_id": call_id,
@@ -113,7 +114,7 @@ async def generate_report_from_transcript(call_id: str,db):
         "avg_communication_score": report_dict.get("avg_communication_score"),
         "score_justification": report_dict.get("score_justification"),
         "emma_suggestion":report_dict.get("emma_suggestion"),
-        "generated_at": now_ist,
+        "generated_at": created_at_str,
         "summary":report_dict.get("summary")
     })
     result = db.call_logs.update_one(
