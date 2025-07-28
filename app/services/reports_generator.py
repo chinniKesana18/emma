@@ -5,8 +5,12 @@ import ast
 import os
 from dotenv import load_dotenv
 load_dotenv()
+from pytz import timezone as tz
 
 openai.api_key =os.getenv("OPENAI_API_KEY")
+
+ist = tz("Asia/Kolkata")
+now_ist = datetime.now(ist)
 
 async def extract_info_from_conversation(conversation_text):
     prompt = f"""
@@ -92,6 +96,9 @@ async def generate_report_from_transcript(call_id: str,db):
     else:
         report_dict = report
     print("Converted report dictionary:", report_dict,type(report_dict))
+    
+
+  
     data = db.call_reports.insert_one({
         "ultravox_id": call_id,
         "candidate_id": candidate_id,
@@ -106,7 +113,7 @@ async def generate_report_from_transcript(call_id: str,db):
         "avg_communication_score": report_dict.get("avg_communication_score"),
         "score_justification": report_dict.get("score_justification"),
         "emma_suggestion":report_dict.get("emma_suggestion"),
-        "generated_at": datetime.now(timezone.utc),
+        "generated_at": now_ist,
         "summary":report_dict.get("summary")
     })
     result = db.call_logs.update_one(
