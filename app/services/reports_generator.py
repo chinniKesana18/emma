@@ -6,6 +6,7 @@ import os
 from dotenv import load_dotenv
 load_dotenv()
 from pytz import timezone as tz
+from bson import ObjectId
 
 openai.api_key =os.getenv("OPENAI_API_KEY")
 
@@ -121,5 +122,35 @@ async def generate_report_from_transcript(call_id: str,db):
         {"ultravox_call_id": call_id},
         {"$set": {"summary":report_dict.get("summary")}}
     )
+
+    # 4. Determine candidate status
+    emma_suggestion = report_dict.get("emma_suggestion", "")
+    candidate_status_str = "Shortlisted" if "Fit for Role ✅" in emma_suggestion else "Rejected"
+
+    # 5. Send status to Hirewand
+    try:
+        candidate_object_id = ObjectId(candidate_id)
+    except Exception as e:
+        raise ValueError(f"Invalid candidate_id format: {candidate_id}. Error: {e}")
+
+    candidate = db.candidates.find_one({"_id": candidate_object_id})
+    pipeline_id = candidate.get("hirewand_pipeline_id") if candidate else None
+    campaign_id_1 = candidate.get("campaign_id") if candidate else None
+    campaign_id=str(campaign_id_1)
+    if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
+        profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
+        hirewand_url = "https://www.hirewand.com/public/emmastatus"
+        hirewand_payload = {
+            "emma_suggestion":candidate_status_str,
+            "url": profile_url,
+            "pipelineid": pipeline_id,
+            "accountid": 1105
+        }
+        try:
+            response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+            response.raise_for_status()
+            print("Hirewand response:", response.json())
+        except requests.RequestException as e:
+            print(f"Error sending to hirewand: {str(e)}")
     return report_dict
 
