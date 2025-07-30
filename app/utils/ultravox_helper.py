@@ -27,15 +27,39 @@ def get_ultravox_config(prompt: str) -> dict:
     return {
         "systemPrompt": prompt,
         "model": "fixie-ai/ultravox-70B",
-        "voice": "Monika-English-Indian",
+        "voice": "Saavi-English-Indian",
         "temperature": 0.2,
         "firstSpeaker": "FIRST_SPEAKER_USER",
         "languageHint": "en-IN",
         "medium": {
             "exotel": {}
         },
+        "inactivityMessages": [
+            {
+                "duration": "10s",
+                "message": "Are you still there?"
+            },
+            {
+                "duration": "5s",
+                "message": "If there's nothing else, may I end the call?"
+            },
+            {
+                "duration": "1s",
+                "message": "Thank you for calling. Have a great day. Goodbye.",
+                "endBehavior": "END_BEHAVIOR_HANG_UP_SOFT"
+            }
+        ],
+        "experimentalSettings": {
+            "backgroundNoiseFilter": True,
+            "dynamicEndpointing": True
+        },
+        "vadSettings": {
+            "turnEndpointDelay": "0.512s",  #0.384
+            "minimumTurnDuration": "0s",#0s
+            "minimumInterruptionDuration": "0.09s", #0.09s (90ms)
+            "frameActivationThreshold": 0.1 # 0.1
+        },
         "selectedTools": [
-
             {
                 "temporaryTool": {
                     "modelToolName": "scheduleCallback",
