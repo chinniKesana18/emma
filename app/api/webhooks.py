@@ -64,10 +64,12 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
         if candidate_id:
             # Check for callback entry
             callback_exists = db.schedule_callbacks.find_one({"call_id": ultravox_id})
-
+            print("callback_exists", callback_exists)
             if exotel_status == "completed" and not callback_exists:
+                print("callback not exists")
                 candidate_status = "Pre-Screening Completed"
             else:
+                print("callback exists")
                 candidate_status = "Pre-Screening Pending"
 
             db.candidates.update_one(
