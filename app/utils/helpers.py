@@ -96,8 +96,8 @@ async def process_transcript_and_fetch_exotel(call_id: str, db):
         db.call_transcripts.insert_one(call_record)
         
         # Only generate report if not a rescheduled call
-        if not db.schedule_callbacks.find_one({"call_id": call_id}):
-            await generate_report_from_transcript(call_id, db)
+        # if not db.schedule_callbacks.find_one({"call_id": call_id}):
+        await generate_report_from_transcript(call_id, db)
             
     except Exception as e:
         print(f"Error processing transcript {call_id}: {str(e)}")
