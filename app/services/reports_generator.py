@@ -125,9 +125,11 @@ async def generate_report_from_transcript(call_id: str,db):
     )
 
     # 4. Determine candidate status
-    emma_suggestion = report_dict.get("emma_suggestion", "")
-    candidate_status_str = "Shortlisted" if "Fit for Role ✅" in emma_suggestion else "Rejected"
-    print("emma suggestion,can_status",emma_suggestion,candidate_status_str)
+    emma_suggestion = report_dict.get("emma_suggestion", {})
+    fit_decision = emma_suggestion.get("fit_decision", "")
+    candidate_status_str = "Shortlisted" if "Fit for Role ✅" in fit_decision else "Rejected"
+    print("emma suggestion,can_status", emma_suggestion, candidate_status_str)
+
     # 5. Send status to Hirewand
     try:
         candidate_object_id = ObjectId(candidate_id)
@@ -136,7 +138,7 @@ async def generate_report_from_transcript(call_id: str,db):
 
     candidate = db.candidates.find_one({"_id": candidate_object_id})
     pipeline_id = candidate.get("hirewand_pipeline_id") if candidate else None
-    campaign_id_1 = candidate.get("campaign_id") if candidate else None
+    campaign_id_1 = candidate.get("project_id") if candidate else None
     campaign_id=str(campaign_id_1)
     print(pipeline_id,campaign_id_1,campaign_id)
     if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
@@ -150,9 +152,9 @@ async def generate_report_from_transcript(call_id: str,db):
         }
         print("payload",hirewand_payload)
         try:
-            # response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-            # response.raise_for_status()
-            # print("Hirewand response:", response.json())
+            response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+            response.raise_for_status()
+            print("Hirewand response:", response.json())
             print("succesfully sended the response to the hirewand")
         except requests.RequestException as e:
             print(f"Error sending to hirewand: {str(e)}")
