@@ -15,8 +15,6 @@ def generate_script_text(candidate: dict, job: dict, template_str: str) -> str:
         certifications=job.get("certifications", "N/A"),
         job_location=job["job_location"],
         job_shift=job["job_shift"],
-        company_name=job["company_name"],
-        company_description=job["company_description"],
-        company_website=job["company_website"],
-        why_join_us=job["why_join_us"]
+        company_name=job["company_name"]
+
     )

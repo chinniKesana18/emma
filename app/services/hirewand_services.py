@@ -74,7 +74,6 @@ class HirewandIntegrationService:
             "integration_source": "hirewand",
             "voice":  "Mark",
             "temperature":"0.2",
-            "ats_pipeline_id": payload.pipelineid,
             "account_id":payload.accountid,
             "ats_jobid":payload.jobid
 
