@@ -29,6 +29,7 @@ def parse_and_create_job(payload, db, project_id):
         "roles_and_responsibilities": "\n".join(jd_data.get("responsibilities", [])) or payload.jd,
         "experience_required": jd_data.get("required_experience", experience_required),
         "skills_required": ", ".join(jd_data.get("required_skills", payload.skills)) if jd_data.get("required_skills") else "As per JD",
+        #"skills_required": ", ".join(payload.skills) if payload.skills else "As per JD",
         "qualification_required": (", ".join(jd_data["qualification_required"])if isinstance(jd_data.get("qualification_required"), list)else jd_data.get("qualification_required", "As per requirement")),
         "certifications": None,
         "job_location": jd_data.get("location", "To be discussed"),
@@ -42,7 +43,8 @@ def parse_and_create_job(payload, db, project_id):
         "project_id": project_id,
         "created_at": datetime.now(timezone.utc),
         "integration_source": "hirewand",
-        "hirewand_pipeline_id": payload.pipelineid
+        "hirewand_pipeline_id": payload.pipelineid,
+        "ats_jobid": payload.jobid,
     }
 
     logger.info(f"Creating job for new project {project_id}")
