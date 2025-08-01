@@ -21,7 +21,7 @@ reset_token_store = {}
 
 
 router = APIRouter(tags=["Registration"])
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", 60))
+ACCESS_TOKEN_EXPIRE_MINUTES = 43,200
 
 @router.post("/register")
 def register_user(user: UserRegisterModel):
