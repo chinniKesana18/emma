@@ -33,24 +33,21 @@ async def receive_hirewand_candidate(
         email = payload.email[0] if isinstance(payload.email, list) else payload.email
         phone = payload.phone[0] if isinstance(payload.phone, list) else payload.phone
 
-        # Check for existing candidate in hirewand_data
-        existing = db.hirewand_data.find_one({
-            "pipelineid": payload.pipelineid,
-            "email": email,
-            "phone": phone,
-            "name": payload.name
-        })
-        print("dbb",db)
-        if not existing:
-            db.hirewand_data.insert_one({
-                **payload.model_dump(),
-                "email": [email],   # Ensure consistent structure
-                "phone": [phone],
-                "received_at": datetime.now(timezone.utc)
-            })
-            logger.info("New candidate stored in hirewand_data")
-        else:
-            logger.info("Duplicate candidate — skipping MongoDB insertion")
+        # # Check for existing candidate in hirewand_data
+        # existing = db.hirewand_data.find_one({
+        #     "pipelineid": payload.pipelineid
+        # })
+        # print("dbb",db)
+        # if not existing:
+        #     db.hirewand_data.insert_one({
+        #         **payload.model_dump(),
+        #         "email": [email],   # Ensure consistent structure
+        #         "phone": [phone],
+        #         "received_at": datetime.now(timezone.utc)
+        #     })
+        #     logger.info("New candidate stored in hirewand_data")
+        # else:
+        #     logger.info("Duplicate candidate — skipping MongoDB insertion")
 
         # Validate required fields
         if not payload.name or not payload.email or not payload.phone:
