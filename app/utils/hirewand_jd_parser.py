@@ -37,7 +37,6 @@ def parse_and_create_job(payload, db, project_id):
         "work_mode": jd_data.get("work_mode", "To be discussed"),
         "company_name": "Hirewand Client",
         "company_description": "Client company via Hirewand ATS",
-        "company_website": None,
         "interview_process": "Pre-screening via Emma AI",
         "project_id": project_id,
         "created_at": datetime.now(timezone.utc),

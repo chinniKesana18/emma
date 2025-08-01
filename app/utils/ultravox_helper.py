@@ -28,8 +28,8 @@ def get_ultravox_config(prompt: str) -> dict:
         "systemPrompt": prompt,
         "model": "fixie-ai/ultravox-70B",
         "voice": "Saavi-English-Indian",
-        "temperature": 0.2,
-        "firstSpeaker": "FIRST_SPEAKER_USER",
+        "temperature": 0.3,
+        "firstSpeaker": "FIRST_SPEAKER_AGENT",
         "languageHint": "en-IN",
         "medium": {
             "exotel": {}

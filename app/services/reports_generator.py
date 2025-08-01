@@ -131,6 +131,34 @@ async def generate_report_from_transcript(call_id: str,db):
     print("emma suggestion,can_status", emma_suggestion, candidate_status_str)
 
     # 5. Send status to Hirewand
+    # try:
+    #     candidate_object_id = ObjectId(candidate_id)
+    # except Exception as e:
+    #     raise ValueError(f"Invalid candidate_id format: {candidate_id}. Error: {e}")
+    #
+    # candidate = db.candidates.find_one({"_id": candidate_object_id})
+    # pipeline_id = candidate.get("hirewand_pipeline_id") if candidate else None
+    # campaign_id_1 = candidate.get("project_id") if candidate else None
+    # campaign_id=str(campaign_id_1)
+    # print(pipeline_id,campaign_id_1,campaign_id)
+    # if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
+    #     profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
+    #     hirewand_url = "https://www.hirewand.com/public/emmastatus"
+    #     hirewand_payload = {
+    #         "emma_suggestion":candidate_status_str,
+    #         "url": profile_url,
+    #         "pipelineid": pipeline_id,
+    #         "accountid": 1105
+    #     }
+    #     print("payload",hirewand_payload)
+    #     try:
+    #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+    #         response.raise_for_status()
+    #         print("Hirewand response:", response.json())
+    #         print("succesfully sended the response to the hirewand")
+    #     except requests.RequestException as e:
+    #         print(f"Error sending to hirewand: {str(e)}")
+
     try:
         candidate_object_id = ObjectId(candidate_id)
     except Exception as e:
@@ -138,25 +166,37 @@ async def generate_report_from_transcript(call_id: str,db):
 
     candidate = db.candidates.find_one({"_id": candidate_object_id})
     pipeline_id = candidate.get("hirewand_pipeline_id") if candidate else None
-    campaign_id_1 = candidate.get("project_id") if candidate else None
-    campaign_id=str(campaign_id_1)
-    print(pipeline_id,campaign_id_1,campaign_id)
-    if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
+    project_id = candidate.get("project_id") if candidate else None
+    campaign_id = str(project_id)
+
+    #  Fetch accountid from project
+    accountid = None
+    if project_id:
+        project = db.projects.find_one({"_id": project_id})
+        accountid = project.get("account_id") if project else None
+
+    print(pipeline_id, project_id, campaign_id, accountid,candidate_id,candidate_status_str)
+
+    if pipeline_id and accountid and candidate_status_str in ["Shortlisted", "Rejected"]:
         profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
         hirewand_url = "https://www.hirewand.com/public/emmastatus"
         hirewand_payload = {
-            "emma_suggestion":candidate_status_str,
+            "emma_suggestion": candidate_status_str,
             "url": profile_url,
             "pipelineid": pipeline_id,
-            "accountid": 1105
+            "accountid": accountid
         }
-        print("payload",hirewand_payload)
-        try:
-            response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-            response.raise_for_status()
-            print("Hirewand response:", response.json())
-            print("succesfully sended the response to the hirewand")
-        except requests.RequestException as e:
-            print(f"Error sending to hirewand: {str(e)}")
+        print("payload", hirewand_payload)
+
+    #     try:
+    #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+    #         response.raise_for_status()
+    #         print("Hirewand response:", response.json())
+    #         print("Successfully sent the response to Hirewand")
+    #     except requests.RequestException as e:
+    #         print(f"Error sending to Hirewand: {str(e)}")
+    # else:
+    #     print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
+
     return report_dict
 

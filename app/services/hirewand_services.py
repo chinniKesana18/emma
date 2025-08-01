@@ -72,8 +72,8 @@ class HirewandIntegrationService:
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc),
             "integration_source": "hirewand",
-            "voice":  "Mark",
-            "temperature":"0.2",
+            "voice":  "Saavi-English-Indian",
+            "temperature":"0.3",
             "account_id":payload.accountid,
             "ats_jobid":payload.jobid
 
