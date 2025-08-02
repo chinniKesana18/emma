@@ -4,6 +4,9 @@ import openai
 import ast 
 import os
 from dotenv import load_dotenv
+
+from app.core.logger import logger
+
 load_dotenv()
 from pytz import timezone as tz
 from bson import ObjectId
@@ -187,6 +190,7 @@ async def generate_report_from_transcript(call_id: str,db):
             "accountid": accountid
         }
         print("payload", hirewand_payload)
+        logger.info(f"Payload for Hirewand is:{hirewand_payload}")
 
     #     try:
     #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
