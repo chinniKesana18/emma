@@ -147,6 +147,32 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     if "job_id" in candidate_data:
         candidate_data["job_id"] = str(candidate_data["job_id"])
 
+    # Check for future rescheduled callback
+    now = datetime.now(timezone.utc)
+    print("noww", now)
+    future_callbacks = list(db.schedule_callbacks.find({"candidate_id": candidate_id}))
+
+    reschedule_time = None
+    for cb in future_callbacks:
+        schedule_str = cb.get("schedule_time")
+        try:
+            ist_naive = datetime.strptime(schedule_str, "%Y-%m-%d %H:%M")            
+            # Step 2: Convert IST naive to UTC aware
+            ist_tz = pytz.timezone("Asia/Kolkata")
+            ist_aware = ist_tz.localize(ist_naive)
+            schedule_utc = ist_aware.astimezone(timezone.utc)
+            if schedule_utc > now:
+                reschedule_time = schedule_str
+                break
+        except Exception:
+            continue
+    print("reschedule_time", reschedule_time)
+    if reschedule_time:
+        candidate_data["reschedule_callback"] = True
+        print("reschedule_time", reschedule_time)
+        candidate_data["reschedule_time"] = reschedule_time
+        return candidate_data  # ❗️Early return if reschedule found
+
     # Fetch call logs with call_summary for this candidate
     call_logs = list(db.call_logs.find(
         {"candidate_id": candidate_id},
