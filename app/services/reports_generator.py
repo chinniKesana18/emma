@@ -39,17 +39,15 @@ async def extract_info_from_conversation(conversation_text):
                     "bullet point 2",
                     "bullet point 3"
                 ],
-            ],
             "summary": "string or null"
             }}
         }}
 
         Requirements:
-        - Return **only** a valid Python dictionary (no string-wrapped JSON).
         - Make sure that interest field will be interested or not interested.
         - Ensure all keys are unique and values are deduplicated.
         - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
-        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `null`.
+        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `empty`.
         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
         - `avg_communication_score` must be a float value between 0.0 and 5.0.
         - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
