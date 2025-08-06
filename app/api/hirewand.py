@@ -6,7 +6,7 @@ from app.core.logger import logger
 from app.models.hirewand_model import HirewandPayload
 from app.services.hirewand_services import HirewandIntegrationService
 from app.core.hirewand_auth import validate_hirewand_bearer_token
-from app.utils.hirewand_jd_parser import parse_and_create_job
+from app.utils.hirewand_jd_parser import parse_jd,create_job
 
 router = APIRouter(
     prefix="/ats",
@@ -21,7 +21,7 @@ async def receive_hirewand_candidate(
         payload: HirewandPayload,
         background_tasks: BackgroundTasks,
         db=Depends(get_db),
-        api_key: str = Depends(validate_hirewand_bearer_token)
+        # api_key: str = Depends(validate_hirewand_bearer_token)
 ):
     """
     Receive candidate data from Hirewand ATS and create complete project workflow
@@ -56,20 +56,17 @@ async def receive_hirewand_candidate(
                 detail="Missing required fields: name, email, or phone"
             )
 
-        # Initialize service
-        service = HirewandIntegrationService(db)
+        # Step 0: Parse JD before project creation
+        parsed_job_data = parse_jd(payload)
 
-        # Step 1: Get or Create Project
+        # Step 1: Get or create project
+        service = HirewandIntegrationService(db)
         project_id, is_new_project = service.get_or_create_project(payload)
         
-        if is_new_project:
-            job_id = parse_and_create_job(payload, db, project_id)
-            is_new_job = True
- 
-        else:
-            # Step 2: Get or Create Job
-            job_id, is_new_job = service.get_or_create_job(project_id, payload)
-
+        # Step 2: Create Job with parsed JD data
+        job_id = create_job(parsed_job_data, db, project_id)
+        is_new_job = True
+        
         # Step 3: Create Candidate (always create new candidate, but check for duplicates)
         candidate_id, is_new_candidate = service.create_candidate(job_id, project_id, payload)
 
