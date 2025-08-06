@@ -39,8 +39,8 @@ async def extract_info_from_conversation(conversation_text):
                     "bullet point 2",
                     "bullet point 3"
                 ],
+            }},
             "summary": "string or null"
-            }}
         }}
 
         Requirements:
