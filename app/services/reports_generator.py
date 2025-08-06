@@ -24,10 +24,10 @@ async def extract_info_from_conversation(conversation_text):
         {{
             "interest_level": "string", 
             "education_background": "string",
-            "professional_experience": "string",
-            "years_experience": number,
-            "expected_ctc": "number LPA",   # e.g., "8 LPA"
-            "current_ctc": "number LPA",    # e.g., "7 LPA"
+            "professional_experience": "string" or null,
+            "years_experience": number or null,
+            "expected_ctc": "number LPA" or null,   # e.g., "8 LPA"
+            "current_ctc": "number LPA" or null,    # e.g., "7 LPA"
             "shift_willingness": "string",
             "work_preference": "string",
             "avg_communication_score": float,  # Score between 0.0 to 5.0
@@ -48,6 +48,9 @@ async def extract_info_from_conversation(conversation_text):
         - Return **only** a valid Python dictionary (no string-wrapped JSON).
         - Make sure that interest field will be interested or not interested.
         - Ensure all keys are unique and values are deduplicated.
+        - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
+        - If any field is not clearly available in the conversation, set its value as `null`.
+        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `null`.
         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
         - `avg_communication_score` must be a float value between 0.0 and 5.0.
         - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
@@ -132,35 +135,6 @@ async def generate_report_from_transcript(call_id: str,db):
     fit_decision = emma_suggestion.get("fit_decision", "")
     candidate_status_str = "Shortlisted" if "Fit for Role ✅" in fit_decision else "Rejected"
     print("emma suggestion,can_status", emma_suggestion, candidate_status_str)
-
-    # 5. Send status to Hirewand
-    # try:
-    #     candidate_object_id = ObjectId(candidate_id)
-    # except Exception as e:
-    #     raise ValueError(f"Invalid candidate_id format: {candidate_id}. Error: {e}")
-    #
-    # candidate = db.candidates.find_one({"_id": candidate_object_id})
-    # pipeline_id = candidate.get("hirewand_pipeline_id") if candidate else None
-    # campaign_id_1 = candidate.get("project_id") if candidate else None
-    # campaign_id=str(campaign_id_1)
-    # print(pipeline_id,campaign_id_1,campaign_id)
-    # if pipeline_id and candidate_status_str in ["Shortlisted", "Rejected"]:
-    #     profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
-    #     hirewand_url = "https://www.hirewand.com/public/emmastatus"
-    #     hirewand_payload = {
-    #         "emma_suggestion":candidate_status_str,
-    #         "url": profile_url,
-    #         "pipelineid": pipeline_id,
-    #         "accountid": 1105
-    #     }
-    #     print("payload",hirewand_payload)
-    #     try:
-    #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-    #         response.raise_for_status()
-    #         print("Hirewand response:", response.json())
-    #         print("succesfully sended the response to the hirewand")
-    #     except requests.RequestException as e:
-    #         print(f"Error sending to hirewand: {str(e)}")
 
     try:
         candidate_object_id = ObjectId(candidate_id)
