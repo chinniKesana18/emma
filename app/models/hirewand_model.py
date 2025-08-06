@@ -5,6 +5,8 @@ from pydantic import BaseModel, EmailStr
 
 class HirewandPayload(BaseModel):
     pipelineid: int
+    jobid:int
+    accountid:int
     jd: str  # Job description in plain text
     name: str  # Candidate full name
     email: List[str]  # List of email IDs

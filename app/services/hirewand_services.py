@@ -52,29 +52,31 @@ class HirewandIntegrationService:
         """Get existing project or create new one for Hirewand pipeline"""
         # Check if project already exists for this pipeline
         existing_project = self.db.projects.find_one(
-            {"hirewand_pipeline_id": payload.pipelineid}
+            {"ats_jobid": payload.jobid}
         )
 
         if existing_project:
-            logger.info(f"Found existing project {existing_project['_id']} for pipeline {payload.pipelineid}")
-            return existing_project["_id"], False  # (project_id, is_new)
+            logger.info(f"Found existing project {existing_project['_id']} for ats_jobid {payload.jobid}")
+            return existing_project["_id"], False
 
         # Create new project
         template_id = self.get_default_template_id()
 
         project_doc = {
-            "project_name": f"Hirewand Pipeline {payload.pipelineid}",
+            "project_name": f"Hirewand Job {payload.jobid}",
             "recruiter_name": "Hirewand ATS",
             "notes": f"Auto-created from Hirewand pipeline {payload.pipelineid}",
             "template_id": template_id,
-            "created_by": "hirewand@integration.system",
+            "created_by": "hirewand",
             "status": STATUS_DRAFT,
             "created_at": datetime.now(timezone.utc),
             "updated_at": datetime.now(timezone.utc),
             "integration_source": "hirewand",
-            "voice":  "Mark",
-            "temperature":"0.2",
-            "hirewand_pipeline_id": payload.pipelineid
+            "voice":  "Saavi-English-Indian",
+            "temperature":"0.3",
+            "account_id":payload.accountid,
+            "ats_jobid":payload.jobid
+
         }
 
         result = self.db.projects.insert_one(project_doc)
@@ -85,57 +87,41 @@ class HirewandIntegrationService:
         """Get existing job or create new one for Hirewand pipeline"""
         # Check if job already exists for this pipeline
         existing_job = self.db.jobs.find_one(
-            {"hirewand_pipeline_id": payload.pipelineid}
+            {"ats_jobid": payload.jobid}
         )
 
         if existing_job:
-            logger.info(f"Found existing job {existing_job['_id']} for pipeline {payload.pipelineid}")
-            return existing_job["_id"], False  # (job_id, is_new)
-        
-        
+            logger.info(f"Found existing job {existing_job['_id']} for ats_jobid {payload.jobid}")
+            return existing_job["_id"], False
+
     def check_duplicate_candidate(self, payload: HirewandPayload) -> Optional[ObjectId]:
-        """Check if candidate already exists in the same pipeline"""
-        primary_email = payload.email[0] if payload.email else None
-        primary_phone = self.normalize_phone_number(payload.phone[0]) if payload.phone else None
+        """Check if candidate already exists using pipelineid (unique per candidate)"""
+        existing_candidate = self.db.candidates.find_one({
+            "hirewand_pipeline_id": payload.pipelineid
+        })
 
-        # Check for duplicate in the same pipeline
-        query = {
-            "hirewand_pipeline_id": payload.pipelineid,
-            "$or": []
-        }
-
-        if primary_email:
-            query["$or"].append({"email": primary_email})
-
-        if primary_phone:
-            query["$or"].append({"phone_number": primary_phone})
-
-        if not query["$or"]:
-            return None
-
-        existing_candidate = self.db.candidates.find_one(query)
         if existing_candidate:
-            logger.info(f"Found duplicate candidate {existing_candidate['_id']} for pipeline {payload.pipelineid}")
+            logger.info(f"Duplicate candidate found with pipelineid {payload.pipelineid} → {existing_candidate['_id']}")
             return existing_candidate["_id"]
 
         return None
 
     def create_candidate(self, job_id: ObjectId, project_id: ObjectId, payload: HirewandPayload) -> tuple[
         ObjectId, bool]:
-        """Create candidate from Hirewand payload if not exists"""
-        # Check for duplicate first
+        """Create candidate from Hirewand payload if not exists (using unique pipelineid)"""
+
+        # Check for duplicate candidate by pipelineid (now globally unique)
         existing_candidate_id = self.check_duplicate_candidate(payload)
         if existing_candidate_id:
-            return existing_candidate_id, False  # (candidate_id, is_new)
+            return existing_candidate_id, False
 
-        # Get primary email and phone
+        # Extract primary email and phone
         primary_email = payload.email[0] if payload.email else "no-email@hirewand.integration"
         primary_phone = payload.phone[0] if payload.phone else None
-
         if primary_phone:
             primary_phone = self.normalize_phone_number(primary_phone)
 
-        # Validate email
+        # Validate email format
         if not self.validate_email(primary_email):
             raise ValueError(f"Invalid email format: {primary_email}")
 
@@ -152,23 +138,25 @@ class HirewandIntegrationService:
             "uploaded_at": datetime.now(timezone.utc),
             "integration_source": "hirewand",
             "hirewand_pipeline_id": payload.pipelineid,
+            "ats_jobid": payload.jobid,
             "alternate_emails": payload.email[1:] if len(payload.email) > 1 else [],
             "alternate_phones": [self.normalize_phone_number(p) for p in payload.phone[1:]] if len(
                 payload.phone) > 1 else []
         }
 
         result = self.db.candidates.insert_one(candidate_doc)
-        logger.info(f"Created new candidate {result.inserted_id} for job {job_id}")
-        return result.inserted_id, True  # (candidate_id, is_new)
-    
-    def update_project_status(self, project_id: ObjectId, job_id: ObjectId, is_new_project: bool, candidate_id: Optional[ObjectId] = None):
-        """Update project status to ready after job creation (only if new project)"""
+        logger.info(f"Created new candidate {result.inserted_id} for ats_jobid {payload.jobid}")
+        return result.inserted_id, True
+
+    def update_project_status(self, project_id: ObjectId, job_id: ObjectId, is_new_project: bool,
+                              candidate_id: Optional[ObjectId] = None):
+        """Update project status to 'ready' for new projects and optionally add candidate to campaign for existing ones."""
+
         update_data = {
             "job_id": job_id,
             "updated_at": datetime.now(timezone.utc)
         }
 
-        # Only change status to ready if it's a new project
         if is_new_project:
             update_data["status"] = STATUS_READY
 
@@ -176,9 +164,9 @@ class HirewandIntegrationService:
             {"_id": project_id},
             {"$set": update_data}
         )
-        logger.info(f"Updated project {project_id} (new_project: {is_new_project})")
 
-        # If this is not a new project and we have a candidate ID, check if we should add to active campaign
+        logger.info(f"Updated project {project_id} with job_id {job_id} | new_project={is_new_project}")
+
         if not is_new_project and candidate_id:
             self.handle_new_candidate_in_active_campaign(project_id, candidate_id)
 
@@ -229,21 +217,81 @@ class HirewandIntegrationService:
         
     #     return "project_not_active"
 
-    def handle_new_candidate_in_active_campaign(self, project_id: ObjectId, candidate_id: ObjectId) -> str:
-        """Add new candidate to in_progress or completed project"""
-        project = self.db.projects.find_one({"_id": ObjectId(project_id)})
+    # def handle_new_candidate_in_active_campaign(self, project_id: ObjectId, candidate_id: ObjectId) -> str:
+    #     """Add new candidate to in_progress or completed project"""
+    #     project = self.db.projects.find_one({"_id": ObjectId(project_id)})
+    #
+    #     if not project:
+    #         return "project_not_found"
+    #
+    #     status = project.get("status")
+    #     if status not in ["in_progress", "completed"]:
+    #         return "project_not_eligible"
+    #
+    #     candidate = self.db.candidates.find_one({"_id": candidate_id})
+    #     if not candidate:
+    #         logger.warning(f"Candidate {candidate_id} not found for campaign")
+    #         return "candidate_not_found"
+    #
+    #     # Create call log
+    #     call_doc = {
+    #         "_id": str(bson.ObjectId()),
+    #         "candidate_id": str(candidate_id),
+    #         "job_id": str(project["job_id"]),
+    #         "project_id": str(project_id),
+    #         "campaign_id": project.get("campaign_id"),
+    #         "status": "scheduled",
+    #         "created_by": "hirewand@integration.system",
+    #         "scheduled_at": datetime.now(timezone.utc),
+    #         "created_at": datetime.now(timezone.utc),
+    #         "phone_number": candidate["phone_number"],
+    #         "candidate_name": candidate["name"],
+    #         "attempt_count": 0,
+    #         "added_during_campaign": True
+    #     }
+    #
+    #     self.db.call_logs.insert_one(call_doc)
+    #
+    #     # Update stats
+    #     self.db.projects.update_one(
+    #         {"_id": ObjectId(project_id)},
+    #         {
+    #             "$inc": {"total_candidates": 1},
+    #             "$set": {"updated_at": datetime.now(timezone.utc)}
+    #         }
+    #     )
+    #
+    #     logger.info(f"Added candidate {candidate_id} to project {project_id} ({status})")
+    #
+    #     if status == "completed":
+    #         start_campaign(str(project_id))  # Trigger function only for completed
+    #
+    #     return "added_to_" + status
 
+    def handle_new_candidate_in_active_campaign(self, project_id: ObjectId, candidate_id: ObjectId) -> str:
+        """Add new candidate to in_progress or completed project and log scheduled call."""
+
+        # Fetch project
+        project = self.db.projects.find_one({"_id": ObjectId(project_id)})
         if not project:
+            logger.warning(f"Project {project_id} not found")
             return "project_not_found"
 
         status = project.get("status")
         if status not in ["in_progress", "completed"]:
+            logger.info(f"Project {project_id} not eligible for campaign update (status: {status})")
             return "project_not_eligible"
 
+        # Fetch candidate
         candidate = self.db.candidates.find_one({"_id": candidate_id})
         if not candidate:
-            logger.warning(f"Candidate {candidate_id} not found for campaign")
+            logger.warning(f"Candidate {candidate_id} not found for active campaign")
             return "candidate_not_found"
+
+        campaign_id = project.get("campaign_id")
+        if not campaign_id:
+            logger.warning(f"No campaign_id found for project {project_id}")
+            return "campaign_id_missing"
 
         # Create call log
         call_doc = {
@@ -251,7 +299,7 @@ class HirewandIntegrationService:
             "candidate_id": str(candidate_id),
             "job_id": str(project["job_id"]),
             "project_id": str(project_id),
-            "campaign_id": project.get("campaign_id"),
+            "campaign_id": campaign_id,
             "status": "scheduled",
             "created_by": "hirewand@integration.system",
             "scheduled_at": datetime.now(timezone.utc),
@@ -264,7 +312,7 @@ class HirewandIntegrationService:
 
         self.db.call_logs.insert_one(call_doc)
 
-        # Update stats
+        # Update project stats
         self.db.projects.update_one(
             {"_id": ObjectId(project_id)},
             {
@@ -273,9 +321,12 @@ class HirewandIntegrationService:
             }
         )
 
-        logger.info(f"Added candidate {candidate_id} to project {project_id} ({status})")
+        logger.info(
+            f"Candidate {candidate_id} added to campaign {campaign_id} under project {project_id} (status: {status})")
 
+        # Trigger campaign only if project is completed
         if status == "completed":
-            start_campaign(str(project_id))  # Trigger function only for completed
+            logger.info(f"Triggering campaign restart for project {project_id}")
+            start_campaign(str(project_id))
 
-        return "added_to_" + status
+        return f"added_to_{status}"

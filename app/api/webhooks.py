@@ -31,7 +31,7 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
     candidate_id = call_doc.get('candidate_id')
     campaign_id = call_doc.get('campaign_id')  
     project_id = call_doc.get('project_id')
-    ultravox_id = call_doc.get('ultravox_id')
+    ultravox_id = call_doc.get('ultravox_call_id')
     print("candidate_idcampaign_id",candidate_id,ultravox_id)
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
@@ -61,19 +61,50 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
             }}
         )
         # 4. Update candidate status
+        # if candidate_id:
+        #     # Check for callback entry
+        #     callback_exists = db.schedule_callbacks.find_one({"call_id": ultravox_id})
+
+        #     if exotel_status == "completed" and not callback_exists:
+        #         candidate_status = "Pre-Screening Completed"
+        #     else:
+        #         candidate_status = "Pre-Screening Pending"
+
+        #     db.candidates.update_one(
+        #         {"_id": ObjectId(candidate_id)},
+        #         {"$set": {"candidate_status": candidate_status}}
+        #     )
+        
         if candidate_id:
             # Check for callback entry
-            callback_exists = db.schedule_callbacks.find_one({"call_id": ultravox_id})
+            callback = db.schedule_callbacks.find_one({"call_id": ultravox_id})
 
-            if exotel_status == "completed" and not callback_exists:
-                candidate_status = "Pre-Screening Completed"
+            if exotel_status == "completed":
+                # If no callback is scheduled, mark as completed
+                if not callback:
+                    candidate_status = "Pre-Screening Completed"
+                else:
+                    # Compare hit time with scheduled time
+                    schedule_time_str = callback.get("schedule_time")  # Expected format: "2025-07-29 13:24"
+                    schedule_time = datetime.strptime(schedule_time_str, "%Y-%m-%d %H:%M")
+                    
+                    # Assuming hitted_time is provided or current time
+                    hitted_time = datetime.now()  # Or use actual call time if available
+
+                    if hitted_time >= schedule_time:
+                        print("hitted_time",hitted_time)
+                        candidate_status = "Pre-Screening Completed"
+                    else:
+                        print("schedule_time",schedule_time)
+                        candidate_status = "Pre-Screening Pending"
             else:
                 candidate_status = "Pre-Screening Pending"
-
+            # Update candidate status    
             db.candidates.update_one(
                 {"_id": ObjectId(candidate_id)},
                 {"$set": {"candidate_status": candidate_status}}
             )
+
         if campaign_id:
             process_next_candidate_call.delay(campaign_id,candidate_id,project_id)
     logger.info(f"Exotel Status Webhook received for Call SID: {exotel_call_sid} | Event: { exotel_status}")
