@@ -58,6 +58,7 @@ async def extract_info_from_conversation(conversation_text):
         - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role ✅" and "Not Fit for Role ❌" and give reasons for the choosen one in the reasoning field.
         - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
         - The "summary" field should be a concise but complete overview of the conversation between the candidate and the recruiter with minimum 8 sentences.
+        - - Return **only** a valid JSON object (no Python dictionary, no code block, no quotes).
         Conversation:
         {conversation_text}
         """
@@ -93,7 +94,7 @@ async def generate_report_from_transcript(call_id: str,db):
     conversation = await format_conversation(transcript["messages"])
     print("conversation",conversation)
     report=await extract_info_from_conversation(conversation)
-
+    print("report",report)
     # 1. First check if report is a string if string it converts to dictionary
     if isinstance(report, str):
         try:
