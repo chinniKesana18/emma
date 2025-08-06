@@ -1,10 +1,12 @@
-from typing import List
+from typing import List,Optional
 
 from pydantic import BaseModel, EmailStr
 
 
 class HirewandPayload(BaseModel):
     pipelineid: int
+    jobtitle: List[str]   # <-- NEW FIELD
+    company_name: Optional[str] = None
     jobid:int
     accountid:int
     jd: str  # Job description in plain text
