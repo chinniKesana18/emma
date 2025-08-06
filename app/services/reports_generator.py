@@ -26,8 +26,8 @@ async def extract_info_from_conversation(conversation_text):
             "education_background": "string",
             "professional_experience": "string" ,
             "years_experience": number,
-            "expected_ctc": "number LPA",   # e.g., "8 LPA"
-            "current_ctc": "number LPA",    # e.g., "7 LPA"
+            "expected_ctc": "number LPA or null",   # e.g., "8 LPA"
+            "current_ctc": "number LPA or null",    # e.g., "7 LPA"
             "shift_willingness": "string",
             "work_preference": "string",
             "avg_communication_score": float,  # Score between 0.0 to 5.0
@@ -49,7 +49,6 @@ async def extract_info_from_conversation(conversation_text):
         - Make sure that interest field will be interested or not interested.
         - Ensure all keys are unique and values are deduplicated.
         - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
-        - If any field is not clearly available in the conversation, set its value as `null`.
         - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `null`.
         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
         - `avg_communication_score` must be a float value between 0.0 and 5.0.
