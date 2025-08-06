@@ -24,10 +24,10 @@ async def extract_info_from_conversation(conversation_text):
         {{
             "interest_level": "string", 
             "education_background": "string",
-            "professional_experience": "string" or null,
-            "years_experience": number or null,
-            "expected_ctc": "number LPA" or null,   # e.g., "8 LPA"
-            "current_ctc": "number LPA" or null,    # e.g., "7 LPA"
+            "professional_experience": "string" ,
+            "years_experience": number,
+            "expected_ctc": "number LPA",   # e.g., "8 LPA"
+            "current_ctc": "number LPA",    # e.g., "7 LPA"
             "shift_willingness": "string",
             "work_preference": "string",
             "avg_communication_score": float,  # Score between 0.0 to 5.0
