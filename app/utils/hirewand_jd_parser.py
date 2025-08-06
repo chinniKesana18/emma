@@ -24,7 +24,8 @@ def parse_and_create_job(payload, db, project_id):
     experience_required = f"{experience_years:.1f} years" if experience_years > 0 else "Fresher"
 
     job_doc = {
-        "job_title": jd_data.get("job_title", f"Pipeline {payload.pipelineid} Position"),
+        #"job_title": jd_data.get("job_title", f"Pipeline {payload.pipelineid} Position"),
+        "job_title": payload.jobtitle,
         "job_description": jd_data.get("job_description", payload.jd),
         "roles_and_responsibilities": "\n".join(jd_data.get("responsibilities", [])) or payload.jd,
         "experience_required": jd_data.get("required_experience", experience_required),
@@ -35,15 +36,14 @@ def parse_and_create_job(payload, db, project_id):
         "job_location": jd_data.get("location", "To be discussed"),
         "job_shift": jd_data.get("job_shift", "To be discussed"),
         "work_mode": jd_data.get("work_mode", "To be discussed"),
-        "company_name": "Hirewand Client",
-        "company_description": "Client company via Hirewand ATS",
+        "company_name": payload.company_name,
+        "company_description": "To be discussed in Next Round",
         "interview_process": "Pre-screening via Emma AI",
         "project_id": project_id,
         "created_at": datetime.now(timezone.utc),
         "integration_source": "hirewand",
         "ats_jobid": payload.jobid,
     }
-
     logger.info(f"Creating job for new project {project_id}")
     job_id = db.jobs.insert_one(job_doc).inserted_id
     return job_id

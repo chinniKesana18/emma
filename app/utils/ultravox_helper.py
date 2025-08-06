@@ -86,7 +86,18 @@ def get_ultravox_config(prompt: str) -> dict:
                             "location": "PARAMETER_LOCATION_BODY",
                             "schema": {
                                 "type": "string",
-                                "description": "Date for callback in YYYY-MM-DD HH:MM format. If candidate says 'today' then send 'today' along with time in 'today' HH:MM format, if 'tomorrow'then send 'tomorrow'along with time in 'tomorrow' HH:MM format."
+                                "description": "The time to schedule the callback in any of the following formats:\n\n" +
+                                    "- If the candidate says 'today at 5 PM', send 'today 17:00'\n" +
+                                    "- If they say 'tomorrow at 3 PM', send 'tomorrow 15:00'\n" +
+                                    "- If they say a specific date and time, send in 'YYYY-MM-DD HH:MM' format, e.g., '2025-08-10 14:30'\n" +
+                                    "- If they say things like:\n" +
+                                    "   - 'Schedule 2 hours later' → send '2 hours later'\n" +
+                                    "   - 'Call me after 1 and a half hour' → send '1.5 hour'\n" +
+                                    "   - 'After 45 minutes' → send '45 minutes'\n" +
+                                    "   - 'In 2 hours 15 minutes' → send '2 hours 15 minutes'\n" +
+                                    "   - '1 hour 30 minutes from now' → send '1.5 hour'\n" +
+                                    "   - 'next day 9am' → send 'tomorrow 09:00'\n\n" +
+                                    "The backend will automatically convert these phrases into a proper schedule time format."
                             },
                             "required": True
                         }

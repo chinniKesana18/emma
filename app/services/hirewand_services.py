@@ -63,7 +63,7 @@ class HirewandIntegrationService:
         template_id = self.get_default_template_id()
 
         project_doc = {
-            "project_name": f"Hirewand Job {payload.jobid}",
+            "project_name": f"{payload.jobtitle}({payload.jobid})",
             "recruiter_name": "Hirewand ATS",
             "notes": f"Auto-created from Hirewand pipeline {payload.pipelineid}",
             "template_id": template_id,
@@ -76,7 +76,6 @@ class HirewandIntegrationService:
             "temperature":"0.3",
             "account_id":payload.accountid,
             "ats_jobid":payload.jobid
-
         }
 
         result = self.db.projects.insert_one(project_doc)
