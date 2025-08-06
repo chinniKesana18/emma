@@ -158,7 +158,7 @@ async def generate_report_from_transcript(call_id: str,db):
         profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
         hirewand_url = "https://www.hirewand.com/public/emmastatus"
         hirewand_payload = {
-            "emma_suggestion": candidate_status_str,
+            "candidate_status": candidate_status_str,
             "url": profile_url,
             "pipelineid": pipeline_id,
             "accountid": accountid
