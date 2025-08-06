@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends,Request,Query,Response,BackgroundTasks
 from app.db.client import get_db
 from app.core.logger import logger
-from datetime import datetime, timezone,timedelta
+from datetime import datetime,timezone,timedelta
 
 
 from app.models.schemas import CallResponse
@@ -19,6 +19,11 @@ from starlette.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Any,Optional
 from pydantic import BaseModel, EmailStr
+import re
+import pytz
+
+# Define IST timezone
+ist = pytz.timezone("Asia/Kolkata")
 
 router = APIRouter()
 
@@ -41,11 +46,27 @@ async def schedule_interview(payload: dict):
     return {"message": "Interview scheduled successfully."}
 
 
-@router.post("/calls/schedule-callback")
-def schedule_callback(payload: dict,db=Depends(get_db)):
-    logger.info(f"Save Summary Function called with Payload of: {payload}")
+@router.post("/calls/schedule-callback") 
+async def schedule_callback(payload: dict, db=Depends(get_db)):
+    logger.info(f"Schedule Callback Function called with Payload: {payload}")
     schedule_time = payload.get("schedule_time", "").lower()
-    print("schedule_time",schedule_time)
+    print("Original schedule_time:", schedule_time)
+
+    now = datetime.now(ist)
+
+    # Normalize input BEFORE condition checking
+    normalized_time = (
+        schedule_time.replace("half an hour", "0.5 hour")
+                     .replace("half hour", "0.5 hour")
+                     .replace("and half", ".5")
+                     .replace("in ", "")
+                     .replace("after ", "")
+                     .replace("later", "")
+                     .strip()
+    )
+
+    print("Normalized schedule_time:", normalized_time)
+
     if "today" in schedule_time:
         time_str = schedule_time.replace("today", "").strip()
         today = datetime.now().strftime("%Y-%m-%d")
@@ -60,12 +81,44 @@ def schedule_callback(payload: dict,db=Depends(get_db)):
         print("full_dt",full_dt)
         payload["schedule_time"] = full_dt
 
+
+    elif any(x in normalized_time for x in ["hour", "minute"]):
+        hours = 0
+        minutes = 0
+
+        hour_match = re.search(r"(\d+(?:\.\d+)?)\s*hour", normalized_time)
+        if hour_match:
+            raw_hours = float(hour_match.group(1))
+            full_hours = int(raw_hours)
+            fractional_minutes = int((raw_hours - full_hours) * 60)
+            hours = full_hours
+            minutes += fractional_minutes
+
+        minute_match = re.search(r"(\d+)\s*minute", normalized_time)
+        if minute_match:
+            minutes += int(minute_match.group(1))
+
+        if hours == 0 and minutes == 0:
+            logger.warning(f"Could not parse duration from: {normalized_time}")
+        else:
+            new_time = now + timedelta(hours=hours, minutes=minutes)
+            new_time_ist = new_time.astimezone(ist)
+            full_dt_ist = new_time_ist.strftime("%Y-%m-%d %H:%M")
+            payload["schedule_time"] = full_dt_ist
+            print(f"Final Scheduled time (IST): {full_dt_ist}")
+
+    else:
+        logger.warning(f"Unrecognized schedule_time format: {schedule_time}")
+
     try:
-        payload['createdAt'] = datetime.now(timezone.utc)
+        payload['createdAt'] = datetime.now(ist).strftime("%Y-%m-%d %H:%M")  # Store in IST
         result = db.schedule_callbacks.insert_one(payload)
         logger.info(f"Inserted document with id: {result.inserted_id}")
     except Exception as e:
         logger.error(f"Error inserting into DB: {e}")
+        return {"status": "error", "message": str(e)}
+
+    return {"status": "success", "inserted_id": str(result.inserted_id)}
 
 @router.post("/calls/save_summary")
 async def save_summary(payload: dict):
@@ -73,7 +126,6 @@ async def save_summary(payload: dict):
     ultravox_call_id = payload.get("callId")
     logger.info(f"Save Summary Called on ultravox id: {ultravox_call_id}")
     summary_text = payload.get("summary")
-
 
     if not ultravox_call_id or not summary_text:
         raise HTTPException(status_code=400, detail="Missing callId or conversationSummary")
@@ -120,11 +172,9 @@ async def call_end_webhook(
 
 @router.get("/connect_call")
 async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
-
     db = get_db()
     print("CanID123",CustomField,type(CustomField))
     print(f"CallSid: {CallSid}")
-
     # Step 1: Fetch candidate, job, and project
     candidate = db.candidates.find_one({"_id": ObjectId(CustomField)})
     job = db.jobs.find_one({"_id": ObjectId(candidate['job_id'])})
