@@ -166,15 +166,15 @@ async def generate_report_from_transcript(call_id: str,db):
         print("payload", hirewand_payload)
         logger.info(f"Payload for Hirewand is:{hirewand_payload}")
 
-    #     try:
-    #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-    #         response.raise_for_status()
-    #         print("Hirewand response:", response.json())
-    #         print("Successfully sent the response to Hirewand")
-    #     except requests.RequestException as e:
-    #         print(f"Error sending to Hirewand: {str(e)}")
-    # else:
-    #     print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
+        try:
+             response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+             response.raise_for_status()
+             print("Hirewand response:", response.json())
+             print("Successfully sent the response to Hirewand")
+        except requests.RequestException as e:
+             print(f"Error sending to Hirewand: {str(e)}")
+    else:
+         print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
 
     return report_dict
 
