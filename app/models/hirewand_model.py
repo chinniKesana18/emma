@@ -5,7 +5,7 @@ from pydantic import BaseModel, EmailStr
 
 class HirewandPayload(BaseModel):
     pipelineid: int
-    jobtitle: List[str]   # <-- NEW FIELD
+    jobtitle: str
     company_name: Optional[str] = None
     jobid:int
     accountid:int
