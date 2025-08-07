@@ -24,10 +24,10 @@ async def extract_info_from_conversation(conversation_text):
         {{
             "interest_level": "string", 
             "education_background": "string",
-            "professional_experience": "string" or null,
-            "years_experience": number or null,
-            "expected_ctc": "number LPA" or null,   # e.g., "8 LPA"
-            "current_ctc": "number LPA" or null,    # e.g., "7 LPA"
+            "professional_experience": "string" ,
+            "years_experience": number,
+            "expected_ctc": "number LPA or null",   # e.g., "8 LPA"
+            "current_ctc": "number LPA or null",    # e.g., "7 LPA"
             "shift_willingness": "string",
             "work_preference": "string",
             "avg_communication_score": float,  # Score between 0.0 to 5.0
@@ -39,18 +39,15 @@ async def extract_info_from_conversation(conversation_text):
                     "bullet point 2",
                     "bullet point 3"
                 ],
-            ],
+            }},
             "summary": "string or null"
-            }}
         }}
 
         Requirements:
-        - Return **only** a valid Python dictionary (no string-wrapped JSON).
         - Make sure that interest field will be interested or not interested.
         - Ensure all keys are unique and values are deduplicated.
         - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
-        - If any field is not clearly available in the conversation, set its value as `null`.
-        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `null`.
+        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `empty`.
         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
         - `avg_communication_score` must be a float value between 0.0 and 5.0.
         - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
@@ -58,6 +55,7 @@ async def extract_info_from_conversation(conversation_text):
         - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role ✅" and "Not Fit for Role ❌" and give reasons for the choosen one in the reasoning field.
         - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
         - The "summary" field should be a concise but complete overview of the conversation between the candidate and the recruiter with minimum 8 sentences.
+        - - Return **only** a valid JSON object (no Python dictionary, no code block, no quotes).
         Conversation:
         {conversation_text}
         """
@@ -93,7 +91,7 @@ async def generate_report_from_transcript(call_id: str,db):
     conversation = await format_conversation(transcript["messages"])
     print("conversation",conversation)
     report=await extract_info_from_conversation(conversation)
-
+    print("report",report)
     # 1. First check if report is a string if string it converts to dictionary
     if isinstance(report, str):
         try:
@@ -158,7 +156,7 @@ async def generate_report_from_transcript(call_id: str,db):
         profile_url = f"https://emmahire.quiky.io/campaigns/{campaign_id}/candidates/{candidate_id}/info"
         hirewand_url = "https://www.hirewand.com/public/emmastatus"
         hirewand_payload = {
-            "emma_suggestion": candidate_status_str,
+            "candidate_status": candidate_status_str,
             "url": profile_url,
             "pipelineid": pipeline_id,
             "accountid": accountid
@@ -166,15 +164,15 @@ async def generate_report_from_transcript(call_id: str,db):
         print("payload", hirewand_payload)
         logger.info(f"Payload for Hirewand is:{hirewand_payload}")
 
-    #     try:
-    #         response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-    #         response.raise_for_status()
-    #         print("Hirewand response:", response.json())
-    #         print("Successfully sent the response to Hirewand")
-    #     except requests.RequestException as e:
-    #         print(f"Error sending to Hirewand: {str(e)}")
-    # else:
-    #     print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
+        try:
+             response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+             response.raise_for_status()
+             print("Hirewand response:", response.json())
+             print("Successfully sent the response to Hirewand")
+        except requests.RequestException as e:
+             print(f"Error sending to Hirewand: {str(e)}")
+    else:
+         print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
 
     return report_dict
 
