@@ -15,6 +15,7 @@ deploy:
 
   before_script:
     - cd "$PROJECT_DIR"
+    - git remote set-url origin git@gitlab.nimbleio.ai:nimble-dev/emma.git
     - git config --global --add safe.directory "$PROJECT_DIR"
     - git reset --hard HEAD
     - git clean -fd
