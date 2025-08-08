@@ -1,0 +1,151 @@
+{
+  "weights": {
+    "skill_matching": 0.3,
+    "experience_matching": 0.25,
+    "education_matching": 0.15,
+    "certification_matching": 0.1,
+    "location_preference": 0.1,
+    "availability": 0.05,
+    "cultural_fit": 0.05
+  },
+  "parameters": {
+    "skill_matching": {
+      "max_score": 30,
+      "rules": {
+        "exact_match": { "score": 3, "description": "Direct match with required skill" },
+        "related_match": { "score": 2, "description": "Related or similar skill" },
+        "proficiency": {
+          "advanced": 3, "intermediate": 2, "beginner": 1,
+          "description": "Score based on proficiency level"
+        },
+        "recency": {
+          "current": 3, "recent": 2, "past": 1,
+          "description": "Score based on how recently skill was used"
+        },
+        "frequency": {
+          "high": 3, "medium": 2, "low": 1,
+          "description": "Score based on frequency of skill usage"
+        }
+      },
+      "required_skills_multiplier": 1.5,
+      "bonus_skills_multiplier": 0.5
+    },
+    "experience_matching": {
+      "max_score": 20,
+      "rules": {
+        "years_experience": {
+          "per_year": 1, "max_years": 10,
+          "description": "Score per year of relevant experience"
+        },
+        "title_similarity": {
+          "high": 5, "medium": 3, "low": 1,
+          "description": "Score based on job title similarity"
+        },
+        "industry_match": {
+          "score": 3,
+          "description": "Bonus for matching industry"
+        },
+        "employment_gap": {
+          "penalty_per_month": 0.5, "max_penalty": 5,
+          "description": "Penalty for gaps in employment"
+        }
+      }
+    },
+    "education_matching": {
+      "max_score": 10,
+      "rules": {
+        "degree": {
+          "required": 4, "higher": 5, "lower": 2,
+          "description": "Score based on degree level match"
+        },
+        "specialization": {
+          "exact": 3, "related": 2, "unrelated": 0,
+          "description": "Score based on field of study"
+        },
+        "institution": {
+          "tier1": 2, "tier2": 1, "other": 0,
+          "description": "Score based on institution reputation"
+        },
+        "gpa": {
+          "threshold": 3.0, "score": 1,
+          "description": "Bonus for good GPA"
+        }
+      }
+    },
+    "certification_matching": {
+      "max_score": 10,
+      "rules": {
+        "required_certs": {
+          "each": 3, "max": 6,
+          "description": "Score for each required certification"
+        },
+        "bonus_certs": {
+          "each": 1, "max": 2,
+          "description": "Score for additional relevant certifications"
+        },
+        "tools": {
+          "required": 1, "bonus": 0.5, "max": 2,
+          "description": "Score for tool proficiency"
+        },
+        "expired_penalty": {
+          "each": -1, "max": -2,
+          "description": "Penalty for expired certifications"
+        }
+      }
+    },
+    "location_preference": {
+      "max_score": 10,
+      "rules": {
+        "location_match": {
+          "same_city": 5, "same_country": 3, "international": 0,
+          "description": "Score based on current location"
+        },
+        "relocation": {
+          "willing": 3, "unwilling": 0,
+          "description": "Score for relocation willingness"
+        },
+        "remote": {
+          "match": 2, "mismatch": -1,
+          "description": "Score for remote work preference alignment"
+        }
+      }
+    },
+    "availability": {
+      "max_score": 5,
+      "rules": {
+        "notice_period": {
+          "immediate": 5, "2weeks": 4, "1month": 3, "2months": 1, "3+months": 0,
+          "description": "Score based on how soon candidate can start"
+        }
+      }
+    },
+    "cultural_fit": {
+      "max_score": 10,
+      "rules": {
+        "values": {
+          "strong": 4, "moderate": 2, "weak": 0,
+          "description": "Score for alignment with company values"
+        },
+        "work_style": {
+          "match": 3, "partial": 1, "mismatch": -1,
+          "description": "Score for work style compatibility"
+        },
+        "communication": {
+          "strong": 2, "adequate": 1, "weak": 0,
+          "description": "Score for communication style match"
+        },
+        "red_flags": {
+          "penalty": -2, "max": -4,
+          "description": "Penalty for cultural red flags"
+        }
+      }
+    }
+  },
+  "thresholds": {
+    "auto_reject": 50,
+    "consider_for_other_roles": 65,
+    "strong_candidate": 80,
+    "top_candidate": 90
+  },
+  "debate_threshold": 5
+}
