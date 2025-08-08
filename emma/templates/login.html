@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ATS Dashboard Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter','Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .login-container {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            max-width: 400px;
+            width: 100%;
+            padding: 40px 35px 30px 35px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            animation: fadein .7s;
+        }
+        @keyframes fadein {
+            from { opacity: 0; transform: translateY(30px);}
+            to { opacity: 1; transform: none;}
+        }
+        .login-header {
+            width: 100%;
+            background: linear-gradient(135deg,#2c3e50 0%,#34495e 100%);
+            color: white;
+            border-radius: 15px;
+            text-align: center;
+            padding: 28px 0 18px 0;
+            margin-bottom: 26px;
+            position: relative;
+        }
+        .login-header::before {
+            content:'';
+            position:absolute;top:0;left:0;right:0;bottom:0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            opacity:0.25; border-radius: 15px;
+        }
+        .login-header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+            position: relative; z-index: 2;
+            letter-spacing: -1px;
+        }
+        .login-header p {
+            font-size: 1rem;
+            opacity: 0.93;
+            position: relative;
+            margin-top: 8px;
+            z-index: 2;
+        }
+
+        .login-form {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .form-group {
+            width: 100%;
+        }
+        .form-group label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 7px;
+            display: inline-block;
+            font-size: 1rem;
+        }
+        .form-control {
+            width: 100%;
+            padding: 13px;
+            border: 2px solid #e0e6ed;
+            border-radius: 10px;
+            font-size: 1rem;
+            background: #f8f9fa;
+            transition: all .3s;
+            margin-bottom: 2px;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.09);
+        }
+        .btn {
+            padding: 13px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.08rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .3s;
+            background: linear-gradient(135deg,#667eea 0%,#764ba2 100%);
+            color: white;
+            margin-top: 3px;
+            box-shadow: 0 8px 18px rgba(102,126,234,0.12);
+        }
+        .btn:disabled {
+            opacity: 0.7;
+        }
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(102,126,234,0.19);
+        }
+        .form-footer {
+            margin-top: 20px;
+            width: 100%;
+            text-align: center;
+            color: #667eea;
+            font-size: .98rem;
+            opacity: 0.87;
+        }
+        .error-msg {
+            color: #d8000c;
+            background: #ffd2d2;
+            padding: 10px 13px;
+            border-radius: 8px;
+            margin-bottom: 7px;
+            font-size: 1rem;
+            text-align: center;
+        }
+        @media (max-width: 520px) {
+            .login-container {max-width:98vw;padding:20px 7vw;}
+            .login-header {padding:16px 0 12px 0;}
+        }
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <div class="login-header">
+        <h1>🤖 ATS Dashboard Login</h1>
+        <p>Sign in to access your AI-powered HR tools</p>
+    </div>
+    <div id="error" class="error-msg" style="display:none"></div>
+    <form class="login-form" autocomplete="off" onsubmit="login(event)">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input class="form-control" type="text" id="username" name="username" required placeholder="Username">
+        </div>
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input class="form-control" type="password" id="password" name="password" required minlength="6" placeholder="••••••••">
+        </div>
+        <button id="loginBtn" class="btn" type="submit">Login</button>
+    </form>
+    <div class="form-footer">
+        © 2025 AI-Powered ATS Dashboard
+    </div>
+</div>
+
+<script>
+async function login(event) {
+    event.preventDefault();
+
+    const btn = document.getElementById('loginBtn');
+    const errorDiv = document.getElementById('error');
+    btn.disabled = true;
+    btn.textContent = "Logging in...";
+    errorDiv.style.display = 'none';
+
+    const username = document.getElementById('username').value;
+    const password = document.getElementById('password').value;
+
+    const params = new URLSearchParams();
+    params.append("username", username);
+    params.append("password", password);
+
+    try {
+        const res = await fetch('/token', {
+            method: 'POST',
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: params.toString()
+        });
+
+        const data = await res.json();
+
+        if (res.ok && data.access_token) {
+            localStorage.setItem('access_token', data.access_token);
+            window.location.href = "index.html"; // ✅ Adjust if needed
+        } else {
+            showError(data.detail || "Invalid credentials. Try again.");
+        }
+    } catch (err) {
+        showError(`Server error. Please try again later. ${err}`);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = "Login";
+    }
+}
+
+function showError(msg) {
+    const errorBox = document.getElementById("error");
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+}
+</script>
+</body>
+</html>
