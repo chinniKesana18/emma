@@ -1,0 +1,19 @@
+= Build an Neo4j-backed Chatbot using Python
+
+This repository accompanies the link:https://graphacademy.neo4j.com/courses/llm-chatbot-python/?ref=github[Build an Neo4j-backed Chatbot using Python^] course on link:https://graphacademy.neo4j.com/?ref=github[Neo4j GraphAcademy^].
+
+For a complete walkthrough of this repository, link:https://graphacademy.neo4j.com/courses/llm-chatbot-python/?ref=github[enrol now^].
+
+
+== Running the application
+
+To run the application, you must install the libraries listed in `requirements.txt`.
+
+[source,sh]
+pip install -r requirements.txt
+
+----FOR BACKEND TESTING-----
+
+-> Then run the uvicorn command given in the docker-compose.yml for the particular app. 
+-> To access that on local host use http://127.0.0.1:8000/rag/docs/(app_name)
+

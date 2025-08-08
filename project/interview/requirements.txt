@@ -1,0 +1,7 @@
+pymongo
+fastapi
+uvicorn
+requests
+neo4j
+neo4j-driver
+python-dotenv
