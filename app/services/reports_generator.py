@@ -47,7 +47,7 @@ async def extract_info_from_conversation(conversation_text):
         - Make sure that interest field will be interested or not interested.
         - Ensure all keys are unique and values are deduplicated.
         - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
-        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `empty`.
+        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `Not available`.
         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
         - `avg_communication_score` must be a float value between 0.0 and 5.0.
         - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
