@@ -14,8 +14,7 @@ import requests
 
 openai.api_key =os.getenv("OPENAI_API_KEY")
 
-ist = tz("Asia/Kolkata")
-now_ist = datetime.now(ist)
+
 
 async def extract_info_from_conversation(conversation_text):
     prompt = f"""
@@ -103,6 +102,8 @@ async def generate_report_from_transcript(call_id: str,db):
         report_dict = report
     print("Converted report dictionary:", report_dict,type(report_dict))
     
+    ist = tz("Asia/Kolkata")
+    now_ist = datetime.now(ist)
      # Get current IST time and format it as a string
     created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z") 
   
