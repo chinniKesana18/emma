@@ -200,6 +200,7 @@ async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Que
     # Step 3: Render the prompt from template + data
     template_str = template_doc["template"]
     prompt = generate_script_text(candidate,job,template_str)
+
     logger.info(f"Generated script prompt for {candidate['name']}")
     
     # Step 4: Create config
