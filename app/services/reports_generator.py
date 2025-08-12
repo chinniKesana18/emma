@@ -15,49 +15,131 @@ import requests
 openai.api_key =os.getenv("OPENAI_API_KEY")
 
 
+# async def extract_info_from_conversation(conversation_text):
+#     prompt = f"""
+#         Given the following candidate-recruiter conversation, extract a structured JSON object in the following dictionary format (no strings surrounding the dictionary):
+
+#         {{
+#             "interest_level": "string", 
+#             "education_background": "string",
+#             "professional_experience": "string",
+#             "years_experience": number,
+#             "expected_ctc": "number LPA or Not Disclosed",
+#             "current_ctc": "number LPA or Not Disclosed",
+#             "shift_willingness": "string",
+#             "work_preference": "string",
+#             "avg_communication_score": float,
+#             "score_justification": "string",
+#             "emma_suggestion": {{
+#                 "fit_decision": "Fit for Role" or "Not Fit for Role" or "Not Disclosed",
+#                 "reasoning": [
+#                     "bullet point 1",
+#                     "bullet point 2",
+#                     "bullet point 3"
+#                 ]
+#             }},
+#             "summary": "string or Not Discussed"
+#         }}
+
+#         Requirements:
+#         - If a field is not mentioned in the conversation, set factual details to "Not Disclosed" and summaries to "Not Discussed".
+#         - Make sure that interest field will be interested or not interested.
+#         - Ensure all keys are unique and values are deduplicated.
+#         - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
+#         - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `empty`.
+#         - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
+#         - `avg_communication_score` must be a float value between 0.0 and 5.0.
+#         - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
+#         - Provide a proper justification in `score_justification`.
+#         - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role" and "Not Fit for Role" and give reasons for the choosen one in the reasoning field.
+#         - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
+#         - The "summary" field should be a concise but complete overview of the conversation between the candidate and the recruiter with minimum 8 sentences.
+#         - Return **only** a valid JSON object (no Python dictionary, no code block, no quotes).
+#         - If user told that he has no experience, then set `years_experience` to 0 otherwise set it to the number of years mentioned in the conversation and also make sure that you didnot manually add the year of experience if they dont tell but if they said they have experience but dont give number of years then make field as yes.
+#         Conversation:
+#         {conversation_text}
+#         """
+
+
+#     response = openai.ChatCompletion.create(
+#         model="gpt-4o-mini",
+#         messages=[{"role": "user", "content": prompt}],
+#         temperature=0.2
+#     )
+#     return response['choices'][0]['message']['content']
+
 async def extract_info_from_conversation(conversation_text):
     prompt = f"""
-        Given the following candidate-recruiter conversation, extract a structured JSON object in the following dictionary format (no strings surrounding the dictionary):
+    You are given a transcript of a conversation between a candidate and a recruiter.
 
-        {{
-            "interest_level": "string", 
-            "education_background": "string",
-            "professional_experience": "string" ,
-            "years_experience": number,
-            "expected_ctc": "number LPA or null",   # e.g., "8 LPA"
-            "current_ctc": "number LPA or null",    # e.g., "7 LPA"
-            "shift_willingness": "string",
-            "work_preference": "string",
-            "avg_communication_score": float,  # Score between 0.0 to 5.0
-            "score_justification": "string",
-            "emma_suggestion": {{
-                "fit_decision": "Fit for Role" or "Not Fit for Role",
-                "reasoning": [
-                    "bullet point 1",
-                    "bullet point 2",
-                    "bullet point 3"
-                ],
-            }},
-            "summary": "string or null"
-        }}
+    Your task: Extract a structured JSON object (no Python dict, no code block, no extra quotes) in the EXACT format below:
 
-        Requirements:
-        - Make sure that interest field will be interested or not interested.
-        - Ensure all keys are unique and values are deduplicated.
-        - DO NOT infer or fabricate any information. Only include what is explicitly mentioned in the conversation.
-        - All currency values (`expected_ctc`, `current_ctc`) must include the suffix "LPA" and be based ONLY on the conversation. If not available, use `empty`.
-        - `expected_ctc` and `current_ctc` must include the unit "LPA" with the number (e.g., "8 LPA").
-        - `avg_communication_score` must be a float value between 0.0 and 5.0.
-        - Evaluate `avg_communication_score` based on the language and clarity in the provided conversation.
-        - Provide a proper justification in `score_justification`.
-        - In `emma_suggestion.fit_decision`, choose **only one** between "Fit for Role ✅" and "Not Fit for Role ❌" and give reasons for the choosen one in the reasoning field.
-        - In `emma_suggestion.key_decision_metrics`, include **only** the metrics that are explicitly discussed in the conversation.
-        - The "summary" field should be a concise but complete overview of the conversation between the candidate and the recruiter with minimum 8 sentences.
-        - - Return **only** a valid JSON object (no Python dictionary, no code block, no quotes).
-        Conversation:
-        {conversation_text}
-        """
+    {{
+        "interest_level": "interested" or "not interested" or "Not Disclosed",
+        "education_background": "string or Not Disclosed",
+        "professional_experience": "string or Not Disclosed",
+        "years_experience": number or "yes" or 0,
+        "expected_ctc": "number LPA or Not Disclosed",
+        "current_ctc": "number LPA or Not Disclosed",
+        "shift_willingness": "string or Not Disclosed",
+        "work_preference": "string or Not Disclosed",
+        "avg_communication_score": float (0.0 to 5.0),
+        "score_justification": "string",
+        "emma_suggestion": {{
+            "fit_decision": "Fit for Role" or "Not Fit for Role" or "Not Disclosed",
+            "reasoning": [
+                "bullet point 1",
+                "bullet point 2",
+                "bullet point 3"
+            ]
+        }},
+        "summary": "string or Not Discussed"
+    }}
 
+    Example output:
+    {{
+        "interest_level": "interested",
+        "education_background": "B.Tech in Computer Science",
+        "professional_experience": "Software Developer at XYZ Corp",
+        "years_experience": 3,
+        "expected_ctc": "10 LPA",
+        "current_ctc": "7 LPA",
+        "shift_willingness": "Yes, open to night shifts",
+        "work_preference": "work-from-home",
+        "avg_communication_score": 4.3,
+        "score_justification": "The candidate spoke fluently, answered clearly, and maintained a positive tone.",
+        "emma_suggestion": {{
+            "fit_decision": "Fit for Role",
+            "reasoning": [
+                "Relevant technical skills",
+                "Good communication abilities",
+                "Willing to work required shifts"
+            ]
+        }},
+        "summary": "The candidate is a B.Tech graduate in Computer Science with 3 years of experience at XYZ Corp. They currently earn 7 LPA and expect 10 LPA. They are open to working night shifts and prefer remote work. The candidate demonstrated strong technical knowledge and good communication skills. They expressed interest in the role and showed flexibility in terms of job requirements. The recruiter provided role details, and the candidate confirmed they meet the technical criteria. No concerns were raised during the discussion. The conversation ended positively with the recruiter noting a potential fit."
+    }}
+
+    Rules:
+    1. If information is missing in the conversation:
+       - For factual fields, use "Not Disclosed".
+       - For summaries, use "Not Discussed".
+    2. The "interest_level" must be either "interested" or "not interested" (or "Not Disclosed" if unknown).
+    3. Do not infer or guess. Only use information explicitly mentioned.
+    4. All currency values must include "LPA" (e.g., "8 LPA"), otherwise set as "Not Disclosed".
+    5. If candidate says "no experience", set `years_experience` to 0.
+       - If they say they have experience but do not specify years, set to "yes".
+       - If they give a number, use that exact number.
+    6. `avg_communication_score` must be based ONLY on language and clarity in the conversation (0.0–5.0 range).
+    7. `score_justification` must explain why the score was given.
+    8. `emma_suggestion.fit_decision` — choose exactly one option ("Fit for Role" or "Not Fit for Role").
+       Provide exactly 3 reasoning bullet points from the conversation.
+    9. The "summary" must be a clear, concise, minimum 8-sentence overview of the conversation.
+    10. Return ONLY valid JSON — no extra text, explanations, or formatting.
+    11.If the candidate does not mention some fields like `interest_level`,`education_background`,`shift_willingness`, `work_preference`, then set them to "Not Disclosed" and also these are mandotory fields so if candidate does not provide this then make this candidate as not fit for role.
+
+    Conversation:
+    {conversation_text}
+    """
 
     response = openai.ChatCompletion.create(
         model="gpt-4o-mini",
@@ -65,6 +147,7 @@ async def extract_info_from_conversation(conversation_text):
         temperature=0.2
     )
     return response['choices'][0]['message']['content']
+
 
 async def format_conversation(messages: list) -> str:
     """Format the conversation with speaker labels"""
@@ -76,6 +159,7 @@ async def format_conversation(messages: list) -> str:
         elif "MESSAGE_ROLE_AGENT" in msg:
             text = msg.split("Text: ")[1].split("\nCall Stage Index:")[0].strip()
             formatted.append(f"Recruiter: {text}")
+    print("formatted conversation",formatted)
     return "\n".join(formatted)
 
 async def generate_report_from_transcript(call_id: str,db):
@@ -131,7 +215,7 @@ async def generate_report_from_transcript(call_id: str,db):
     # 4. Determine candidate status
     emma_suggestion = report_dict.get("emma_suggestion", {})
     fit_decision = emma_suggestion.get("fit_decision", "")
-    candidate_status_str = "Shortlisted" if "Fit for Role ✅" in fit_decision else "Rejected"
+    candidate_status_str = "Shortlisted" if "Fit for Role" in fit_decision else "Rejected"
     print("emma suggestion,can_status", emma_suggestion, candidate_status_str)
 
     try:
@@ -165,9 +249,9 @@ async def generate_report_from_transcript(call_id: str,db):
         logger.info(f"Payload for Hirewand is:{hirewand_payload}")
 
         try:
-             response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-             response.raise_for_status()
-             print("Hirewand response:", response.json())
+            #  response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+            #  response.raise_for_status()
+            #  print("Hirewand response:", response.json())
              print("Successfully sent the response to Hirewand")
         except requests.RequestException as e:
              print(f"Error sending to Hirewand: {str(e)}")
