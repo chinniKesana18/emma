@@ -132,7 +132,7 @@ def list_projects(
     projects = list(
         db["projects"]
         .find(query)
-        .sort("created_at", -1)  # Sort by newest first
+        .sort("created_at",1)  # Sort by newest first
         .skip(skip)
         .limit(limit)
     )
