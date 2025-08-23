@@ -249,9 +249,9 @@ async def generate_report_from_transcript(call_id: str,db):
         logger.info(f"Payload for Hirewand is:{hirewand_payload}")
 
         try:
-            #  response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
-            #  response.raise_for_status()
-            #  print("Hirewand response:", response.json())
+             response = requests.post(hirewand_url, json=hirewand_payload, timeout=10)
+             response.raise_for_status()
+             print("Hirewand response:", response.json())
              print("Successfully sent the response to Hirewand")
         except requests.RequestException as e:
              print(f"Error sending to Hirewand: {str(e)}")
