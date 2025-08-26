@@ -31,8 +31,8 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
     candidate_id = call_doc.get('candidate_id')
     campaign_id = call_doc.get('campaign_id')  
     project_id = call_doc.get('project_id')
-    ultravox_id = call_doc.get('ultravox_call_id')
-    print("candidate_idcampaign_id",candidate_id,ultravox_id)
+    ai_call_id = call_doc.get('ai_call_id')
+    print("candidate_idcampaign_id",candidate_id,ai_call_id)
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
         {
@@ -77,7 +77,7 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
         
         if candidate_id:
             # Check for callback entry
-            callback = db.schedule_callbacks.find_one({"call_id": ultravox_id})
+            callback = db.schedule_callbacks.find_one({"call_id": ai_call_id})
 
             if exotel_status == "completed":
                 # If no callback is scheduled, mark as completed

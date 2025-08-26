@@ -164,7 +164,7 @@ async def format_conversation(messages: list) -> str:
 
 async def generate_report_from_transcript(call_id: str,db):
     """Generate and store report for a call"""
-    transcript = db.call_transcripts.find_one({"ultravox_call_id": call_id})
+    transcript = db.call_transcripts.find_one({"ai_call_id": call_id})
     if not transcript:
         raise ValueError(f"No transcript found for callId: {call_id}")
     candidate_id = transcript.get("candidate_id")
@@ -191,7 +191,7 @@ async def generate_report_from_transcript(call_id: str,db):
     created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z") 
   
     data = db.call_reports.insert_one({
-        "ultravox_id": call_id,
+        "ai_call_id": call_id,
         "candidate_id": candidate_id,
         "interest_level": report_dict.get("interest_level"),
         "education_background": report_dict.get("education_background"),
@@ -208,7 +208,7 @@ async def generate_report_from_transcript(call_id: str,db):
         "summary":report_dict.get("summary")
     })
     result = db.call_logs.update_one(
-        {"ultravox_call_id": call_id},
+        {"ai_call_id": call_id},
         {"$set": {"summary":report_dict.get("summary")}}
     )
 
