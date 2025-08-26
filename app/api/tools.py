@@ -123,16 +123,16 @@ async def schedule_callback(payload: dict, db=Depends(get_db)):
 @router.post("/calls/save_summary")
 async def save_summary(payload: dict):
     logger.info(f"Save Summary Function called with Payload of: {payload}")
-    ultravox_call_id = payload.get("callId")
-    logger.info(f"Save Summary Called on ultravox id: {ultravox_call_id}")
+    ai_call_id = payload.get("callId")
+    logger.info(f"Save Summary Called on ultravox id: {ai_call_id}")
     summary_text = payload.get("summary")
 
-    if not ultravox_call_id or not summary_text:
+    if not ai_call_id or not summary_text:
         raise HTTPException(status_code=400, detail="Missing callId or conversationSummary")
 
     db = get_db()
     result = db.call_logs.update_one(
-        {"ultravox_call_id": ultravox_call_id},
+        {"ai_call_id": ai_call_id},
         {"$set": {
             "call_summary": summary_text,
             "updated_at": datetime.now(timezone.utc)
@@ -140,10 +140,10 @@ async def save_summary(payload: dict):
     )
 
     if result.modified_count == 0:
-        logger.warning(f"No matching call log found for Ultravox Call ID: {ultravox_call_id}")
+        logger.warning(f"No matching call log found for Ultravox Call ID: {ai_call_id}")
 
-    logger.info(f"Summary saved for Ultravox Call ID: {ultravox_call_id}")
-    return {"message": "Summary saved", "ultravox_call_id": ultravox_call_id}
+    logger.info(f"Summary saved for Ultravox Call ID: {ai_call_id}")
+    return {"message": "Summary saved", "ultravox_call_id": ai_call_id}
 
 
 #which is a webhook registered with ultravox so ultravox hits this everytime whenever call is ended
@@ -215,21 +215,20 @@ async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Que
         return False
 
     join_url = response.get('joinUrl')
-    ultravox_call_id = response.get('callId')
+    ai_call_id = response.get('callId')
 
     logger.info(f"JoinURL is: {join_url}")
-    logger.info(f"Call_Handler Ultravox ID: {ultravox_call_id}")
+    logger.info(f"Call_Handler Ultravox ID: {ai_call_id}")
 
     if not join_url:
         logger.error("Error: Failed to create Ultravox call")
         mark_call_failed(candidate["_id"], "No join URL")
         return False
- 
-    ultravox_call_id = response.get('callId')
-    print("ultravox_call_id",ultravox_call_id)
+    
+    print("ultravox_call_id",ai_call_id)
     result = db.call_logs.update_one(
         {"call_sid": CallSid},
-        {"$set": {"ultravox_call_id": ultravox_call_id}}
+        {"$set": {"ai_call_id": ai_call_id}}
     )
     join_url = response.get("joinUrl")
     if not join_url:

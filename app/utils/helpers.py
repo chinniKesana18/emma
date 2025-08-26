@@ -48,13 +48,13 @@ async def process_transcript_and_fetch_exotel(call_id: str, db):
     """Process transcript data and fetch Exotel details if needed"""
     try:
         # Check for duplicates first
-        existing_call = db.call_transcripts.find_one({"ultravox_call_id": call_id})
+        existing_call = db.call_transcripts.find_one({"ai_call_id": call_id})
         if existing_call:
             print(f"Duplicate Webhook: Call ID {call_id} exists")
             return
 
         # Get call log (which should contain the Exotel call_sid)
-        call_log = db.call_logs.find_one({"ultravox_call_id": call_id})
+        call_log = db.call_logs.find_one({"ai_call_id": call_id})
         if not call_log:
             print(f"No call log for {call_id}")
             return
@@ -87,7 +87,7 @@ async def process_transcript_and_fetch_exotel(call_id: str, db):
         ]
 
         call_record = {
-            "ultravox_call_id": call_id,
+            "ai_call_id": call_id,
             "candidate_id": candidate_id,
             "messages": messages,
             "created_at": datetime.now(timezone.utc)
