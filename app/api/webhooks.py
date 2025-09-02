@@ -179,10 +179,10 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
         # 🚀 Reschedule logic with retry tracking
         if final_status == "failed" and candidate_id and ai_call_id:
             last_callback = db.schedule_callbacks.find_one(
-                {"call_id": ai_call_id},
+                {"call_sid": exotel_call_sid},
                 sort=[("schedule_time", -1)]
             )
-
+            print("last_callback", last_callback)
             attempt_count = 0
             if last_callback:
                 attempt_count = last_callback.get("attempt_count", 0)
@@ -195,10 +195,10 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
                 db.schedule_callbacks.insert_one({
                     "candidate_id": candidate_id,
                     "schedule_time": schedule_time_str,
-                    "call_id": ai_call_id,
+                    "call_sid": exotel_call_sid,
                     "attempt_count": attempt_count + 1
                 })
-
+                print("Rescheduled at:", schedule_time_str)
                 # Log event in call_logs
                 db.call_logs.update_one(
                     {"call_sid": exotel_call_sid},
