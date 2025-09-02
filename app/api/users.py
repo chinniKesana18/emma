@@ -143,7 +143,7 @@ def get_team_members_relative_time(current_user: dict = Depends(get_current_user
             "last_login_display": get_relative_time(member.get("last_login_at")),
             "last_login_date": member.get("last_login_at").strftime("%Y-%m-%d") if member.get(
                 "last_login_at") else None,
-            "created_at": member["created_at"].strftime("%Y-%m-%d"),
+            "created_at": member["created_at"],
             "member_since": get_relative_time(member["created_at"])
         }
         for member in team_members
