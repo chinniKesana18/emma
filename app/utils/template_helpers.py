@@ -60,4 +60,14 @@ def generate_notes_section() -> str:
      - Day references ("tomorrow 3 PM", "next Monday")
      - Specific datetime ("2025-08-10 14:30")
      - Next weekday references like "next Sunday" are auto-calculated
+    - If the candidate says 'today at 5 PM', send 'today 17:00'
+    - If they say 'tomorrow at 3 PM', send 'tomorrow 15:00'
+    - If they say a specific date and time, send in 'YYYY-MM-DD HH:MM' format, e.g., '2025-08-10 14:30'
+    - If they say things like:
+       - 'Schedule 2 hours later' → send '2 hours later'
+       - 'Call me after 1 and a half hour' → send '1.5 hour'
+       - 'After 45 minutes' → send '45 minutes'
+       - 'In 2 hours 15 minutes' → send '2 hours 15 minutes'
+       - '1 hour 30 minutes from now' → send '1.5 hour'
+       - 'next day 9am' → send 'tomorrow 09:00'
 """
