@@ -49,6 +49,7 @@ def generate_notes_section() -> str:
 - Note that if user says today or tomorrow then just take today or tomorrow. Make sure to ask time which is mandatory to reschedule the call.
 - Warm, conversational tone with natural pauses.
 - Use short sentences and frequent acknowledgments like "Got it!" or "Noted."
+- Dont say how can I help you or anything like that because we are calling for a job opportunity.Always steer the conversation towards the job opportunity.In greetings section we have already asked for permission to talk.
 
 - When candidate says they're unavailable:
   1. Acknowledge: "I understand you're not available right now."

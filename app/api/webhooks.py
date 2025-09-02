@@ -162,8 +162,10 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
                 else:
                     schedule_time_str = callback.get("schedule_time")
                     schedule_time = datetime.strptime(schedule_time_str, "%Y-%m-%d %H:%M")
+                    schedule_time = IST.localize(schedule_time)
                     hitted_time = datetime.now(IST)
-
+                    print("hitted_time", hitted_time)
+                    print("schedule_time", schedule_time)
                     candidate_status = (
                         "Pre-Screening Completed" if hitted_time >= schedule_time
                         else "Pre-Screening Pending"
