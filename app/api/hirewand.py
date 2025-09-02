@@ -15,7 +15,6 @@ router = APIRouter(
 
 
 
-
 @router.post("/hirewand")
 async def receive_hirewand_candidate(
         payload: HirewandPayload,

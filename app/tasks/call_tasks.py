@@ -245,30 +245,110 @@ def start_campaign(project_id):
 
         raise
 
+# @celery_app.task
+# def check_campaign_completion(project_id):
+#     """
+#     Check if a campaign is complete and update project status accordingly
+#     """
+#     try:
+#         db = get_db()
+
+#         # Ensure ObjectId format
+#         if not isinstance(project_id, ObjectId):
+#             project_obj_id = ObjectId(project_id)
+#         else:
+#             project_obj_id = project_id
+#             project_id = str(project_id)
+
+#         # --- Call logs status counts ---
+#         pipeline = [
+#             {"$match": {"project_id": project_id}},
+#             {"$group": {
+#                 "_id": "$status",
+#                 "count": {"$sum": 1}
+#             }}
+#         ]
+#         status_counts = {result["_id"]: result["count"] for result in db.call_logs.aggregate(pipeline)}
+
+#         total_calls = sum(status_counts.values())
+#         completed_calls = status_counts.get("completed", 0)
+#         failed_calls = status_counts.get("failed", 0)
+#         pending_calls = (
+#             status_counts.get("queued", 0) +
+#             status_counts.get("in_progress", 0) +
+#             status_counts.get("initiated", 0) +
+#             status_counts.get("ringing", 0) +
+#             status_counts.get("scheduled", 0)
+#         )
+
+#         logger.info(f"[CELERY] Campaign {project_id} status - "
+#                     f"Total: {total_calls}, Completed: {completed_calls}, "
+#                     f"Failed: {failed_calls}, Pending: {pending_calls}")
+
+#         # --- Check candidate pre-screening pending ---
+#         pre_screening_pending_exists = db.candidates.find_one({
+#             "project_id": project_obj_id,
+#             "candidate_status": "Pre-screening pending"
+#         }) is not None
+
+#         # --- Decide status ---
+#         if pre_screening_pending_exists:
+#             logger.info(f"[CELERY] Campaign {project_id} has candidates in 'Pre-screening pending'.")
+#             project_status = "in_progress"
+#         elif pending_calls == 0 and total_calls > 0:
+#             project_status = "completed"
+#         else:
+#             project_status = "in_progress"
+
+#         # --- Update project in DB ---
+#         db.projects.update_one(
+#             {"_id": project_obj_id},
+#             {"$set": {
+#                 "status": project_status,
+#                 "completed_at": datetime.now(timezone.utc) if project_status == "completed" else None,
+#                 "final_stats": {
+#                     "total_calls": total_calls,
+#                     "completed_calls": completed_calls,
+#                     "failed_calls": failed_calls,
+#                     "success_rate": round((completed_calls / total_calls) * 100, 2) if total_calls > 0 else 0
+#                 }
+#             }}
+#         )
+
+#         logger.info(f"[CELERY] Campaign {project_id} marked as {project_status.upper()}!")
+#         return {"status": project_status, "stats": status_counts}
+
+#     except Exception as e:
+#         logger.error(f"[CELERY] Error checking campaign completion {project_id}: {str(e)}")
+#         raise
+
+
 @celery_app.task
 def check_campaign_completion(project_id):
     """
-    Check if a campaign is complete and update project status accordingly
+    Check if a campaign is complete and update project status accordingly.
+    Rules:
+      - Completed only if:
+          a) all candidates for the project are 'Pre-Screening Completed'
+          b) AND there are no pending call logs
+      - Otherwise in_progress
     """
     try:
         db = get_db()
 
-        # Ensure ObjectId format
+        # Ensure ObjectId format for candidates/projects collections
         if not isinstance(project_id, ObjectId):
             project_obj_id = ObjectId(project_id)
         else:
             project_obj_id = project_id
-            project_id = str(project_id)
+            project_id = str(project_id)  # keep string for call_logs schema
 
-        # --- Call logs status counts ---
+        # --- Call logs aggregation ---
         pipeline = [
-            {"$match": {"project_id": project_id}},
-            {"$group": {
-                "_id": "$status",
-                "count": {"$sum": 1}
-            }}
+            {"$match": {"project_id": project_id}},   # project_id stored as string in call_logs
+            {"$group": {"_id": "$status", "count": {"$sum": 1}}}
         ]
-        status_counts = {result["_id"]: result["count"] for result in db.call_logs.aggregate(pipeline)}
+        status_counts = {r["_id"]: r["count"] for r in db.call_logs.aggregate(pipeline)}
 
         total_calls = sum(status_counts.values())
         completed_calls = status_counts.get("completed", 0)
@@ -281,42 +361,61 @@ def check_campaign_completion(project_id):
             status_counts.get("scheduled", 0)
         )
 
-        logger.info(f"[CELERY] Campaign {project_id} status - "
+        logger.info(f"[CELERY] Campaign {project_id} call logs - "
                     f"Total: {total_calls}, Completed: {completed_calls}, "
                     f"Failed: {failed_calls}, Pending: {pending_calls}")
 
-        # --- Check candidate pre-screening pending ---
-        pre_screening_pending_exists = db.candidates.find_one({
-            "project_id": project_obj_id,
-            "status": "Pre-screening pending"
-        }) is not None
+        # --- Candidate aggregation ---
+        cand_pipeline = [
+            {"$match": {"project_id": project_obj_id}},  # here project_id is ObjectId in candidates collection
+            {"$group": {"_id": "$candidate_status", "count": {"$sum": 1}}}
+        ]
+        cand_counts = {r["_id"]: r["count"] for r in db.candidates.aggregate(cand_pipeline)}
 
-        # --- Decide status ---
-        if pre_screening_pending_exists:
-            logger.info(f"[CELERY] Campaign {project_id} has candidates in 'Pre-screening pending'.")
-            project_status = "in_progress"
-        elif pending_calls == 0 and total_calls > 0:
+        total_candidates = sum(cand_counts.values())
+        completed_candidates = cand_counts.get("Pre-Screening Completed", 0)
+
+        # A project is "all completed" only when every candidate is in "Pre-Screening Completed"
+        all_candidates_completed = (total_candidates > 0 and completed_candidates == total_candidates)
+
+        # Calls are "done" if none are in a pending state
+        calls_done = (pending_calls == 0)
+
+        # --- Decide project status ---
+        if all_candidates_completed and calls_done:
             project_status = "completed"
         else:
             project_status = "in_progress"
 
-        # --- Update project in DB ---
+        # --- Update project document ---
         db.projects.update_one(
             {"_id": project_obj_id},
             {"$set": {
                 "status": project_status,
                 "completed_at": datetime.now(timezone.utc) if project_status == "completed" else None,
                 "final_stats": {
+                    # Call stats
                     "total_calls": total_calls,
                     "completed_calls": completed_calls,
                     "failed_calls": failed_calls,
-                    "success_rate": round((completed_calls / total_calls) * 100, 2) if total_calls > 0 else 0
+                    "success_rate": round((completed_calls / total_calls) * 100, 2) if total_calls > 0 else 0,
+                    # Candidate stats
+                    "total_candidates": total_candidates,
+                    "completed_candidates": completed_candidates,
+                    "candidate_status_counts": cand_counts,
+                    # Transparency flags
+                    "all_candidates_completed": all_candidates_completed,
+                    "calls_done": calls_done
                 }
             }}
         )
 
         logger.info(f"[CELERY] Campaign {project_id} marked as {project_status.upper()}!")
-        return {"status": project_status, "stats": status_counts}
+        return {
+            "status": project_status,
+            "call_log_stats": status_counts,
+            "candidate_stats": cand_counts
+        }
 
     except Exception as e:
         logger.error(f"[CELERY] Error checking campaign completion {project_id}: {str(e)}")

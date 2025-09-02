@@ -151,7 +151,7 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     now = datetime.now(timezone.utc)
     print("noww", now)
     future_callbacks = list(db.schedule_callbacks.find({"candidate_id": candidate_id}))
-
+    print("future_callbacks", future_callbacks)
     reschedule_time = None
     for cb in future_callbacks:
         schedule_str = cb.get("schedule_time")
