@@ -241,8 +241,8 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
                     f"[WEBHOOK] Max retries reached for candidate {candidate_id}, marked as Pre-Screening Failed."
                 )
 
-        if campaign_id:
-            process_next_candidate_call.delay(campaign_id, candidate_id, project_id)
+        if project_id:
+            process_next_candidate_call.delay(candidate_id, project_id)
 
     logger.info(f"Exotel Status Webhook received for Call SID: {exotel_call_sid} | Event: {exotel_status}")
     return Response(status_code=200)
