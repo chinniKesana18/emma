@@ -46,12 +46,12 @@ celery_app.conf.update(
 )
 
 @celery_app.task
-def process_next_candidate_call(campaign_id, completed_candidate_id, project_id):
+def process_next_candidate_call(completed_candidate_id, project_id):
     # Get next candidate in campaign (excluding completed one)
-    logger.info(f"Processing next call in campaign {campaign_id}")
+    logger.info(f"Processing next call in campaign {project_id}")
     db = get_db()
     next_call = db.call_logs.find_one({
-        'campaign_id': campaign_id,
+        'project_id': project_id,
         'candidate_id': {'$ne': completed_candidate_id},
         'status': {'$in': ['scheduled', 'queued']}
     }, sort=[('created_at', 1)])
@@ -63,7 +63,7 @@ def process_next_candidate_call(campaign_id, completed_candidate_id, project_id)
         make_call.delay(next_call)
     else:
         # If no more calls are pending, trigger completion
-        logger.info(f"No more calls in campaign {campaign_id}")
+        logger.info(f"No more calls in campaign {project_id}")
         if project_id:
             check_campaign_completion.delay(project_id)
             
