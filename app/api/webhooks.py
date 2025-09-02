@@ -153,9 +153,9 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
             }}
         )
 
-        if candidate_id:
+        if candidate_id and ai_call_id:
             callback = db.schedule_callbacks.find_one({"call_id": ai_call_id})
-
+            print("callback", callback)
             if exotel_status == "completed":
                 if not callback:
                     candidate_status = "Pre-Screening Completed"
@@ -177,7 +177,7 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
             )
 
         # 🚀 Reschedule logic with retry tracking
-        if final_status == "failed" and candidate_id and ai_call_id:
+        if final_status == "failed" and candidate_id:
             last_callback = db.schedule_callbacks.find_one(
                 {"call_sid": exotel_call_sid},
                 sort=[("schedule_time", -1)]
