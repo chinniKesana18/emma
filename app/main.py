@@ -1,7 +1,5 @@
-import os
 from datetime import datetime, timezone
 
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from secure import Secure
@@ -17,7 +15,7 @@ from app.middleware.http_logger import HTTPLoggerMiddleware
 
 # REMOVED: Old scheduler imports
 # from app.utils.call_scheduler import lifespan, get_scheduler_health
-load_dotenv()
+
 app = FastAPI(
     title="Emma Recruitment AI",
     description="AI-driven recruitment calling platform",
@@ -26,7 +24,7 @@ app = FastAPI(
     redoc_url="/redoc",
 
 )
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGIN", "").split(",")
+
 # --- Init DB and Logging ---
 init_db()
 logger.info("FastAPI app initialized")
@@ -34,7 +32,7 @@ logger.info("FastAPI app initialized")
 # --- CORS Middleware ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
+    allow_origins=["http://localhost:3000", "https://emmahire.quiky.io"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

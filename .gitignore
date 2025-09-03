@@ -11,4 +11,4 @@ Dockerfile
 docker-compose.yml
 logs
 logs/app.log
-.gitlab-ci.yml
+
