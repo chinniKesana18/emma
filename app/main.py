@@ -26,7 +26,9 @@ app = FastAPI(
     redoc_url="/redoc",
  
 )
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGIN", "").split(",")
+# ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGIN", "").split(",")
+
+ALLOWED_ORIGINS = ["https://emmahire.quiky.io/"]
 # --- Init DB and Logging ---
 init_db()
 logger.info("FastAPI app initialized")
