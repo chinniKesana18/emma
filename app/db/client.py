@@ -16,4 +16,6 @@ db = client[db_name]
 def get_db():
     return db
 def init_db():
-    print(f"MongoDB connected to {db_name}")
+    print("MongoDB connected to emma_db")
+
+    
