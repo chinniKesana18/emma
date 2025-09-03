@@ -17,3 +17,5 @@ def get_db():
     return db
 def init_db():
     print("MongoDB connected to emma_db")
+
+    
