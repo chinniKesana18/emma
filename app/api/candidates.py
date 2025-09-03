@@ -36,9 +36,15 @@ file_path = os.path.join(save_directory, "invalid_candidates.csv")
 @router.post("/projects/{job_id}/upload-candidates")
 def upload_candidates(job_id: str, file: UploadFile = File(...), current_user: dict = Depends(get_current_user)):
     db = get_db()
-    contents = file.file.read().decode("utf-8")
+    # contents = file.file.read().decode("utf-8")
+    # reader = csv.DictReader(StringIO(contents))
+
+    contents = file.file.read().decode("utf-8-sig")
     reader = csv.DictReader(StringIO(contents))
-    file.file.close()  # Close the file
+    # Clean headers just in case
+    reader.fieldnames = [fn.strip().lstrip("\ufeff") for fn in reader.fieldnames]
+    file.file.close()
+
 
     try:
         job_object_id = ObjectId(job_id)
