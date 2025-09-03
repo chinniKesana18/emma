@@ -10,7 +10,7 @@ if not MONGO_URI:
     raise ValueError("MONGO_URI is not set in the environment")
 
 client = MongoClient(MONGO_URI)
-db_name=os.getenv("MONGO_DB_NAME")
+db_name=os.getenv("DB")
 db = client[db_name]
 
 def get_db():
