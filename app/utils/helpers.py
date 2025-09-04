@@ -13,8 +13,14 @@ from dotenv import load_dotenv
 load_dotenv()
 import xml.etree.ElementTree as ET
 from app.services.reports_generator import *
+import pytz
+from datetime import datetime, timezone,timedelta
+from app.tasks.call_tasks import process_next_candidate_call
 
 ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
+
+MAX_RETRIES = 2  
+IST = pytz.timezone("Asia/Kolkata") 
 
 def convert_objectid_to_str(document):
     if isinstance(document, dict):
@@ -41,6 +47,109 @@ def mark_call_failed(call_id, reason="Unknown error"):
     )
 
     logger.error(f"Call {call_id} marked as failed: {reason}")
+
+
+#webhook background which changes status of calls from ultravox and initiate a call to the next candidate in the campaign 
+async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
+    """Runs in background: check Ultravox, update call + candidate status, handle retries."""
+    exotel_call_sid = call_doc["call_sid"]
+    candidate_id = call_doc.get("candidate_id")
+    project_id = call_doc.get("project_id")
+    ai_call_id = call_doc.get("ai_call_id")
+
+    final_status = "completed" if exotel_status == "completed" else "failed"
+    candidate_status = "Pre-Screening Pending"
+
+    # 🔎 Ultravox verification if Exotel says "completed"
+    if exotel_status == "completed" and ai_call_id:
+        try:
+            ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
+            async with httpx.AsyncClient() as client:
+                resp = await client.get(
+                    ultravox_url,
+                    headers={"X-API-Key": ULTRAVOX_API_KEY},
+                    timeout=10.0
+                )
+            resp.raise_for_status()
+            data = resp.json()
+            end_reason = data.get("endReason")
+            if data.get("joined") is None and data.get("endReason") == "unjoined":
+                final_status = "failed"
+                candidate_status = "Pre-Screening Pending"
+            elif end_reason in ["timeout", "connection_error", "system_error"]:
+                final_status = "failed"
+                candidate_status = "Pre-Screening Pending"
+            else:
+                final_status = "completed"
+                candidate_status = "Pre-Screening Completed"
+        except Exception as e:
+            logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
+            
+    # Update call log
+    db.call_logs.update_one(
+        {"call_sid": exotel_call_sid},
+        {"$set": {"status": final_status, "ended_at": datetime.now(timezone.utc)}},
+    )
+
+    # Update candidate
+    if candidate_id:
+        db.candidates.update_one(
+            {"_id": ObjectId(candidate_id)},
+            {"$set": {"candidate_status": candidate_status}},
+        )
+
+    # Handle retry/reschedule if failed ----->resheduled logic is on hold for now
+    # if final_status == "failed" and candidate_id:
+    #     last_callback = db.schedule_callbacks.find_one(
+    #         {"call_sid": exotel_call_sid}, sort=[("schedule_time", -1)]
+    #     )
+    #     attempt_count = last_callback.get("attempt_count", 0) if last_callback else 0
+
+    #     if attempt_count < MAX_RETRIES:
+    #         reschedule_time = datetime.now(IST) + timedelta(minutes=15)
+    #         schedule_time_str = reschedule_time.strftime("%Y-%m-%d %H:%M")
+
+    #         db.schedule_callbacks.insert_one({
+    #             "candidate_id": candidate_id,
+    #             "schedule_time": schedule_time_str,
+    #             "call_sid": exotel_call_sid,
+    #             "attempt_count": attempt_count + 1
+    #         })
+
+    #         db.call_logs.update_one(
+    #             {"call_sid": exotel_call_sid},
+    #             {"$push": {
+    #                 "events": {
+    #                     "event_type": "reschedule",
+    #                     "attempt_count": attempt_count + 1,
+    #                     "schedule_time": schedule_time_str,
+    #                     "timestamp": datetime.now(timezone.utc)
+    #                 }
+    #             }}
+    #         )
+
+    #         logger.info(
+    #             f"[WEBHOOK] Rescheduled call for candidate {candidate_id} "
+    #             f"at {schedule_time_str} IST (attempt {attempt_count + 1})"
+    #         )
+    #     else:
+    #         db.call_logs.update_one(
+    #             {"call_sid": exotel_call_sid},
+    #             {"$push": {
+    #                 "events": {
+    #                     "event_type": "max_retries_reached",
+    #                     "attempt_count": attempt_count,
+    #                     "timestamp": datetime.now(timezone.utc)
+    #                 }
+    #             }}
+    #         )
+    #         logger.info(
+    #             f"[WEBHOOK] Max retries reached for candidate {candidate_id}, marked as Pre-Screening Failed."
+    #         )
+
+    # Kick off next candidate if project exists
+    if project_id:
+        process_next_candidate_call.delay(candidate_id, project_id)
 
 
 #processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
