@@ -59,7 +59,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
 
     final_status = "completed" if exotel_status == "completed" else "failed"
     candidate_status = "Pre-Screening Pending"
-
+    print("send reqent to the uvx")
     # 🔎 Ultravox verification if Exotel says "completed"
     if exotel_status == "completed" and ai_call_id:
         try:
@@ -72,6 +72,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
                 )
             resp.raise_for_status()
             data = resp.json()
+            print("ultravox  call data",data)
             end_reason = data.get("endReason")
             if data.get("joined") is None and data.get("endReason") == "unjoined":
                 final_status = "failed"
@@ -84,13 +85,14 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
                 candidate_status = "Pre-Screening Completed"
         except Exception as e:
             logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
-            
+        
     # Update call log
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
         {"$set": {"status": final_status, "ended_at": datetime.now(timezone.utc)}},
     )
-
+    print("final status is fromm uvx",final_status)
+    print("candidate status is from uvx",candidate_status)
     # Update candidate
     if candidate_id:
         db.candidates.update_one(
