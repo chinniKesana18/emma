@@ -61,29 +61,38 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     candidate_status = "Pre-Screening Pending"
     print("send reqent to the uvx")
     # 🔎 Ultravox verification if Exotel says "completed"
-    if exotel_status == "completed" and ai_call_id:
-        try:
-            ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
-            async with httpx.AsyncClient() as client:
-                resp = await client.get(
-                    ultravox_url,
-                    headers={"X-API-Key": ULTRAVOX_API_KEY},
-                    timeout=10.0
-                )
-            resp.raise_for_status()
-            data = resp.json()
-            print("ultravox  call data",data)
-            end_reason = data.get("endReason")
-            joined = data.get("joined")
-            print("end reason is and joined is",end_reason,joined)
-            if end_reason in ["hangup", "agent_hangup"] and joined is not None:
-                final_status = "completed"
-                candidate_status = "Pre-Screening Completed"
-            else:
+    if exotel_status == "completed":
+        if not ai_call_id:
+            # no AI call -> automatically fail
+            final_status = "failed"
+            candidate_status = "Pre-Screening Pending"
+        else:
+            try:
+                ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
+                async with httpx.AsyncClient() as client:
+                    resp = await client.get(
+                        ultravox_url,
+                        headers={"X-API-Key": ULTRAVOX_API_KEY},
+                        timeout=10.0
+                    )
+                resp.raise_for_status()
+                data = resp.json()
+                print("ultravox call data", data)
+
+                end_reason = data.get("endReason")
+                joined = data.get("joined")
+
+                if end_reason in ["hangup", "agent_hangup"] and joined is not None:
+                    final_status = "completed"
+                    candidate_status = "Pre-Screening Completed"
+                else:
+                    final_status = "failed"
+                    candidate_status = "Pre-Screening Pending"
+
+            except Exception as e:
+                logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
                 final_status = "failed"
                 candidate_status = "Pre-Screening Pending"
-        except Exception as e:
-            logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
         
     # Update call log
     db.call_logs.update_one(
