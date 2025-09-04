@@ -84,7 +84,7 @@ def make_call(self, call_doc):
         if not phone_number:
             raise ValueError(f"No phone number found for call {call_id}")
 
-        logger.info(f"[CELERY] Starting call {call_id} for {candidate_name} at {phone_number}")
+        logger.info(f"[CELERY] Starting call {call_id} for {candidate_name} at {phone_number} (INITIATED STATUS)")
 
         # Update call status
         db = get_db()
