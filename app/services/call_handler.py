@@ -3,9 +3,24 @@
 from app.db.client import get_db
 from app.core.logger import logger
 from bson import ObjectId
-
-from app.utils.helpers import mark_call_failed
 from app.utils.exotel_helper import *
+
+def mark_call_failed(call_id, reason="Unknown error"):
+    """Mark a call as failed in the database"""
+    db = get_db()
+
+    db.call_logs.update_one(
+        {"_id": call_id},
+        {"$set": {
+            "status": "failed",
+            "failure_reason": reason,
+            "failed_at": datetime.now(timezone.utc)
+ 
+        }}
+    )
+
+    logger.error(f"Call {call_id} marked as failed: {reason}")
+
 
 def trigger_call(call_doc: dict):
     """
