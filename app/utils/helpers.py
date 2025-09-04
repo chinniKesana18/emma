@@ -74,15 +74,14 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
             data = resp.json()
             print("ultravox  call data",data)
             end_reason = data.get("endReason")
-            if data.get("joined") is None and data.get("endReason") == "unjoined":
-                final_status = "failed"
-                candidate_status = "Pre-Screening Pending"
-            elif end_reason in ["timeout", "connection_error", "system_error"]:
-                final_status = "failed"
-                candidate_status = "Pre-Screening Pending"
-            else:
+            joined = data.get("joined")
+            print("end reason is and joined is",end_reason,joined)
+            if end_reason in ["hangup", "agent_hangup"] and joined is not None:
                 final_status = "completed"
                 candidate_status = "Pre-Screening Completed"
+            else:
+                final_status = "failed"
+                candidate_status = "Pre-Screening Pending"
         except Exception as e:
             logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
         
