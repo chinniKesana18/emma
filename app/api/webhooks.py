@@ -5,7 +5,7 @@ from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
 from bson import ObjectId
-from app.utils.helpers import process_transcript_and_fetch_exotel,verify_with_ultravox_and_update
+from app.utils.helpers import verify_with_ultravox_and_update
 
 
 router = APIRouter(
@@ -206,9 +206,10 @@ async def call_end_webhook(
 
         if not call_id:
             return {"message": "Invalid payload", "data_received": data}
-        print("data send to the background to process the tasks")
+        # print("data send to the background to process the tasks")
+        print("uvx is calling the webhook",call_id)
         # Check if we need to fetch Exotel details
-        background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
+        # background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
         return Response(status_code=204)
 
     except Exception as e:
