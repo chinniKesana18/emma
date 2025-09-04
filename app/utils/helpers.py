@@ -149,7 +149,9 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
 
     # Kick off next candidate if project exists
     if project_id:
+        await process_transcript_and_fetch_exotel(ai_call_id, db)
         process_next_candidate_call.delay(candidate_id, project_id)
+        
 
 
 #processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
