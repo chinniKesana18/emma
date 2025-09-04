@@ -57,7 +57,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     project_id = call_doc.get("project_id")
     ai_call_id = call_doc.get("ai_call_id")
 
-    final_status = "completed" if exotel_status == "completed" else "failed"
+    final_status = None
     candidate_status = "Pre-Screening Pending"
     print("send reqent to the uvx")
     # 🔎 Ultravox verification if Exotel says "completed"
@@ -93,6 +93,10 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
                 logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
                 final_status = "failed"
                 candidate_status = "Pre-Screening Pending"
+    else:
+        # Exotel itself says failed
+        final_status = "failed"
+        candidate_status = "Pre-Screening Pending"
         
     # Update call log
     db.call_logs.update_one(
