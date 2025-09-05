@@ -29,7 +29,7 @@ def get_ultravox_config(prompt: str) -> dict:
         "model": "fixie-ai/ultravox-70B",
         "voice": "Saavi-English-Indian",
         "temperature": 0.3,
-        "firstSpeaker": "FIRST_SPEAKER_AGENT",
+        # "firstSpeaker": "FIRST_SPEAKER_AGENT",
         "languageHint": "en-IN",
         "medium": {
             "exotel": {}
@@ -58,6 +58,14 @@ def get_ultravox_config(prompt: str) -> dict:
             "minimumTurnDuration": "0s",#0s
             "minimumInterruptionDuration": "0.09s", #0.09s (90ms)
             "frameActivationThreshold": 0.1 # 0.1
+        },
+        "firstSpeakerSettings": {
+            "user": {
+                "delay": "5s"
+            },
+            "agent": {
+                "prompt": "Use the systemPrompt to generate the initial greeting."
+            }
         },
         "selectedTools": [
             {
