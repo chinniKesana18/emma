@@ -65,6 +65,7 @@ async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
             )
         resp.raise_for_status()
         data = resp.json()
+        print("data from uvx",data)
         end_reason = data.get("endReason")
         joined = data.get("joined")
         ended = data.get("ended")
