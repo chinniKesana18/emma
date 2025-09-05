@@ -111,7 +111,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
                 logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
     else:
         # Exotel itself says failed
-        final_status = "Disconnected"
+        final_status = "failed"
         candidate_status = "Pre-Screening Pending"
         
     # Update call log
