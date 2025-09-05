@@ -59,7 +59,7 @@ def process_next_candidate_call(completed_candidate_id, project_id):
     if next_call:
         logger.info(f"Found next call candidate: {next_call.get('candidate_id')}")
         # Add a small delay between calls
-        time.sleep(10) 
+        time.sleep(30)  # 30 seconds delay
         make_call.delay(next_call)
     else:
         # If no more calls are pending, trigger completion
