@@ -14,6 +14,7 @@ load_dotenv()
 import xml.etree.ElementTree as ET
 from app.services.reports_generator import *
 import pytz
+import asyncio
 from datetime import datetime, timezone,timedelta
 from app.tasks.call_tasks import process_next_candidate_call
 
@@ -49,6 +50,39 @@ def mark_call_failed(call_id, reason="Unknown error"):
     logger.error(f"Call {call_id} marked as failed: {reason}")
 
 
+
+
+async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
+    """Poll Ultravox until call has a final endReason or retries exhausted."""
+    ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
+
+    for attempt in range(retries):
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                ultravox_url,
+                headers={"X-API-Key": ULTRAVOX_API_KEY},
+                timeout=10.0
+            )
+        resp.raise_for_status()
+        data = resp.json()
+        end_reason = data.get("endReason")
+        joined = data.get("joined")
+        ended = data.get("ended")
+
+        # ✅ Finalized case
+        if end_reason is not None and ended is not None:
+            if end_reason in ["hangup", "agent_hangup"] and joined is not None:
+                return "completed", "Pre-Screening Completed"
+            else:
+                return "Disconnected", "Pre-Screening Pending"
+
+        # ⏳ Still in-progress, wait and retry
+        await asyncio.sleep(delay)
+
+    # 😕 Timeout - treat as failed
+    return "Disconnected", "Pre-Screening Pending"
+
+
 #webhook background which changes status of calls from ultravox and initiate a call to the next candidate in the campaign 
 async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     """Runs in background: check Ultravox, update call + candidate status, handle retries."""
@@ -66,29 +100,12 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
             # no AI call -> automatically fail
             final_status = "Disconnected"
             candidate_status = "Pre-Screening Pending"
+            print("no ai call id")
         else:
             try:
-                ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
-                async with httpx.AsyncClient() as client:
-                    resp = await client.get(
-                        ultravox_url,
-                        headers={"X-API-Key": ULTRAVOX_API_KEY},
-                        timeout=10.0
-                    )
-                resp.raise_for_status()
-                data = resp.json()
-                print("ultravox call data", data)
-
-                end_reason = data.get("endReason")
-                joined = data.get("joined")
-
-                if end_reason in ["hangup", "agent_hangup"] and joined is not None:
-                    final_status = "completed"
-                    candidate_status = "Pre-Screening Completed"
-                else:
-                    final_status = "Disconnected"
-                    candidate_status = "Pre-Screening Pending"
-
+                final_status, candidate_status = await get_final_ultravox_status(ai_call_id)
+                print("final status is",final_status)
+                print("candidate status is",candidate_status)
             except Exception as e:
                 logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
     else:
