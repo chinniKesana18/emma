@@ -64,6 +64,24 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     project_id = call_doc.get("project_id")
     ai_call_id = call_doc.get("ai_call_id")
 
+    existing_log = db.call_logs.find_one({"ai_call_id": ai_call_id})
+    if existing_log and existing_log.get("status") == "not_interested":
+        logger.info(
+            f"[WEBHOOK] Candidate {candidate_id} marked not_interested "
+            f"(ai_call_id={ai_call_id}) → skipping UVX but continuing campaign"
+        )
+
+        # Mark call as ended
+        db.call_logs.update_one(
+            {"call_sid": exotel_call_sid},
+            {"$set": {"ended_at": datetime.now(timezone.utc)}}
+        )
+
+        # 🔄 Trigger next candidate right away
+        if project_id:
+            process_next_candidate_call.delay(candidate_id, project_id)
+        return  # 🚪 exit here → no UVX
+
     final_status = None
     candidate_status = "Pre-Screening Pending"
     print("send reqent to the uvx")
