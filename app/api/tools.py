@@ -145,7 +145,7 @@ async def save_summary(payload: dict):
     logger.info(f"Summary saved for Ultravox Call ID: {ai_call_id}")
     return {"message": "Summary saved", "ultravox_call_id": ai_call_id}
 
-@router.post("calls/store_uninterested_candidates")
+@router.post("/calls/store_uninterested_candidates")
 async def store_uninterested_candidates(payload: dict):
     logger.info(f"Store Uninterested Candidates Function called with Payload of: {payload}")
 
