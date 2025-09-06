@@ -160,7 +160,7 @@ async def store_uninterested_candidates(payload: dict):
         {"ai_call_id": ai_call_id},
         {"$set": {
             "status": "not_interested",
-            "interested_reason": False,
+            "reason":"not_interested" ,
             "updated_at": datetime.now(timezone.utc)
         }}
     )
@@ -168,8 +168,8 @@ async def store_uninterested_candidates(payload: dict):
     candidate_result = db.candidates.update_one(
         {"_id": ObjectId(candidate_id)},
         {"$set": {
-            "candidate_status": "pre-screening failed",
-            "interested_reason": False,
+            "candidate_status": "pre-screening Completed",
+            "reason": "not_interested",
             "updated_at": datetime.now(timezone.utc)
         }}
     )
