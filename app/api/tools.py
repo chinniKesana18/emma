@@ -145,6 +145,41 @@ async def save_summary(payload: dict):
     logger.info(f"Summary saved for Ultravox Call ID: {ai_call_id}")
     return {"message": "Summary saved", "ultravox_call_id": ai_call_id}
 
+@router.post("calls/store_uninterested_candidates")
+async def store_uninterested_candidates(payload: dict):
+    logger.info(f"Store Uninterested Candidates Function called with Payload of: {payload}")
+
+    
+    db = get_db()
+    ai_call_id = payload.get("callId")
+    candidate_id = payload.get("candidate_id")
+    if not ai_call_id or not candidate_id:
+        raise HTTPException(status_code=400, detail="Missing callId or candidate_id")
+        
+    result = db.call_logs.update_one(
+        {"ai_call_id": ai_call_id},
+        {"$set": {
+            "status": "not_interested",
+            "interested_reason": False,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+
+    candidate_result = db.candidates.update_one(
+        {"_id": ObjectId(candidate_id)},
+        {"$set": {
+            "candidate_status": "pre-screening failed",
+            "interested_reason": False,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+
+    if result.modified_count == 0:
+        logger.warning(f"No matching call log found for Call SID: {ai_call_id}")
+
+    logger.info(f"Uninterested reason saved for Call SID: {ai_call_id}")
+    return {"message": "Uninterested reason saved", "call_sid": ai_call_id}
+
 @router.get("/connect_call")
 async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Query(...)):
     db = get_db()

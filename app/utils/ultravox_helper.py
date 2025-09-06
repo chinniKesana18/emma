@@ -62,6 +62,37 @@ def get_ultravox_config(prompt: str) -> dict:
         "selectedTools": [
             {
                 "temporaryTool": {
+                    "modelToolName": "store_uninterested_candidates",
+                    "description": "Use this tool **only when the candidate explicitly states they are not interested**. It will:"
+                    "1. Mark the candidate as 'Not Interested'."
+                    "2. Update the candidate status in the system."
+                    "3. Ensure no further follow-ups are scheduled for this candidate.",
+                    "automaticParameters": [
+                        {
+                            "name": "callId",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "knownValue": "KNOWN_PARAM_CALL_ID"
+                        }
+                    ],
+                    "dynamicParameters": [
+                        {
+                            "name": "candidate_id",
+                            "location": "PARAMETER_LOCATION_BODY",
+                            "schema": {
+                                "type": "string",
+                                "description": "The unique ID of the candidate to mark as not interested."
+                            },
+                            "required": True
+                        }
+                    ],
+                    "http": {
+                        "baseUrlPattern": f"{NGROK_URL}/calls/store_uninterested_candidates",
+                        "httpMethod": "POST"
+                    }
+                }
+            },
+            {
+                "temporaryTool": {
                     "modelToolName": "scheduleCallback",
                     "description": "Schedule a callback when the candidate is not available right now. Ask them when they would be available and schedule accordingly.",
                     "automaticParameters": [
