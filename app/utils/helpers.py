@@ -153,23 +153,29 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     #         logger.info(
     #             f"[WEBHOOK] Max retries reached for candidate {candidate_id}, marked as Pre-Screening Failed."
     #         )
-
+    status_final=None
      # ✅ Only proceed if Ultravox confirms completion
     if final_status == "completed" and candidate_status == "Pre-Screening Completed":
         # fetch call details (Exotel duration + recording url)
         duration,recording_url = await fetch_call_details(exotel_call_sid)
         if duration and duration > 30 and recording_url:
             # await process_transcript_and_fetch_exotel(ai_call_id, db)
-            await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
+            final_status,candidate_status,status_final=await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
         else:
             logger.info(f"Call {exotel_call_sid} skipped — duration too short ({duration}s)")
             # Exotel itself says failed
             final_status = "call_incomplete"
             candidate_status = "Pre-Screening Pending"
+
+    update_data = {"status": final_status, "ended_at": datetime.now(timezone.utc)}
+    if status_final:
+        update_data["status_final"] = status_final
+
      # Update call log
+    
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
-        {"$set": {"status": final_status, "ended_at": datetime.now(timezone.utc)}},
+        {"$set": update_data},
     )
     print("final status is fromm uvx",final_status)
     print("candidate status is from uvx",candidate_status)
@@ -376,13 +382,27 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
         "score_justification": report_dict.get("score_justification"),
         "emma_suggestion":report_dict.get("emma_suggestion"),
         "generated_at": created_at_str,
-        "summary":report_dict.get("summary")
+        "summary":report_dict.get("summary"),
+        "conversation_finished": report_dict.get("conversation_finished")
     })
     result = db.call_logs.update_one(
         {"ai_call_id": call_id},
         {"$set": {"summary":report_dict.get("summary")}}
     )
-
+    conversation_finished = report_dict.get("conversation_finished")
+    if conversation_finished is True:
+        final_status = "completed"
+        candidate_status = "Pre-Screening Completed"
+    elif conversation_finished is False:
+        final_status = "call_incomplete"
+        candidate_status = "Pre-Screening Pending"
+        status_final = "report_incomplete"
+    else:
+        final_status = "failed"
+        candidate_status = "Pre-Screening Failed"
+        status_final = "report_missing"
+    print("conversation_finished",conversation_finished)
+    
     # 4. Determine candidate status
     emma_suggestion = report_dict.get("emma_suggestion", {})
     fit_decision = emma_suggestion.get("fit_decision", "")
@@ -429,7 +449,7 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
     else:
          print(f"Skipping status push. pipeline_id={pipeline_id}, accountid={accountid}, status={candidate_status_str}")
 
-    return report_dict
+    return final_status,candidate_status,status_final
 
 
 def clean_candidate_report(data: dict) -> dict:
