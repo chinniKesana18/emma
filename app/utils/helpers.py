@@ -209,7 +209,7 @@ async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
 #             return
 
 #         # Get call log (which should contain the Exotel call_sid)
-#         call_log = db.call_logs.find_one({"ai_call_id": call_id})
+#         call_log = db.calsl_logs.find_one({"ai_call_id": call_id})
 #         if not call_log:
 #             print(f"No call log for {call_id}")
 #             return
