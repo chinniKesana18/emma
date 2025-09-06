@@ -10,7 +10,7 @@ from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
 from bson import ObjectId
 from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
 from app.services.script_generator import generate_script_text
-from app.utils.helpers import mark_call_failed,process_transcript_and_fetch_exotel
+from app.utils.helpers import mark_call_failed
 from io import BytesIO
 import requests
 import os
