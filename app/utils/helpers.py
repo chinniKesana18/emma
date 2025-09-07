@@ -210,7 +210,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
      # ✅ Only proceed if Ultravox confirms completion
     if final_status == "completed" and candidate_status == "Pre-Screening Completed":
         # fetch call details (Exotel duration + recording url)
-        exe_duration,recording_url = await fetch_call_details(exotel_call_sid)
+        recording_url = await fetch_call_details(exotel_call_sid)
         if duration and duration > 30 and recording_url:
             # await process_transcript_and_fetch_exotel(ai_call_id, db)
             final_status,candidate_status,status_final=await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
@@ -220,7 +220,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
             final_status = "call_incomplete"
             candidate_status = "Pre-Screening Pending"
 
-    update_data = {"status": final_status,"exe_duration":exe_duration,"ended_at": datetime.now(timezone.utc)}
+    update_data = {"status": final_status,"duration":duration,"ended_at": datetime.now(timezone.utc)}
     if status_final:
         update_data["status_final"] = status_final
 
@@ -354,14 +354,14 @@ async def fetch_call_details(call_sid):
                     {
                         "$set": {
                             "recording_url": recording_url,
-                            "duration": int(duration) if duration else None,
+                            "exe_duration": int(duration) if duration else None,
                             "call_details_fetched_at": datetime.now(timezone.utc)
                         }
                     }
                 )
  
                 logger.info(f"Successfully fetched details for call {call_sid}, duration={duration}")
-                return int(duration),recording_url
+                return recording_url
  
             except Exception as e:
                 logger.error(f"Attempt {attempt+1}: Error fetching call details for {call_sid}: {str(e)}")
