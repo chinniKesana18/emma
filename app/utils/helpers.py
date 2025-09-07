@@ -390,9 +390,11 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
         {"$set": {"summary":report_dict.get("summary")}}
     )
     conversation_finished = report_dict.get("conversation_finished")
+    status_final = None
     if conversation_finished is True:
         final_status = "completed"
         candidate_status = "Pre-Screening Completed"
+        status_final = "report_completed" 
     elif conversation_finished is False:
         final_status = "call_incomplete"
         candidate_status = "Pre-Screening Pending"
