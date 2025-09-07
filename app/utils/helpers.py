@@ -1,6 +1,6 @@
 from bson import ObjectId
 import datetime
-from datetime import timezone
+from datetime import timezone,datetime
 from app.db.client import get_db
 from app.core.logger import logger
 import os
@@ -56,6 +56,58 @@ def mark_call_failed(call_id, reason="Unknown error"):
     logger.error(f"Call {call_id} marked as failed: {reason}")
 
 
+def calculate_uvx_duration(joined: str, ended: str) -> float | None:
+    """
+    Calculate call duration (in seconds) from Ultravox timestamps.
+    Subtracts 5 seconds from the total (never returns <0).
+    """
+    if not joined or not ended:
+        return None
+
+    try:
+        joined_dt = datetime.fromisoformat(joined.replace("Z", "+00:00"))
+        ended_dt = datetime.fromisoformat(ended.replace("Z", "+00:00"))
+        duration = (ended_dt - joined_dt).total_seconds()
+        adjusted = max(duration - 5, 0)  # ensure it doesn't go negative
+        return round(adjusted, 2)
+    except Exception:
+        return None
+
+async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
+    """Poll Ultravox until call has a final endReason or retries exhausted."""
+    ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
+
+    for attempt in range(retries):
+        async with httpx.AsyncClient() as client:
+            resp = await client.get(
+                ultravox_url,
+                headers={"X-API-Key": ULTRAVOX_API_KEY},
+                timeout=10.0
+            )
+        resp.raise_for_status()
+        data = resp.json()
+        print("data from uvx",data)
+        end_reason = data.get("endReason")
+        joined = data.get("joined")
+        ended = data.get("ended")
+
+        # ✅ Calculate duration (if timestamps exist, minus 5s)
+        duration = calculate_uvx_duration(joined, ended)
+
+        # ✅ Finalized case
+        if end_reason is not None and ended is not None:
+            if end_reason in ["hangup", "agent_hangup"] and joined is not None:
+                return "completed", "Pre-Screening Completed",duration
+            else:
+                return "Disconnected", "Pre-Screening Pending",duration
+
+        # ⏳ Still in-progress, wait and retry
+        await asyncio.sleep(delay)
+
+    # 😕 Timeout - treat as failed
+    return "Disconnected", "Pre-Screening Pending",None
+
+
 #webhook background which changes status of calls from ultravox and initiate a call to the next candidate in the campaign 
 async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     """Runs in background: check Ultravox, update call + candidate status, handle retries."""
@@ -83,6 +135,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
         return  # 🚪 exit here → no UVX
 
     final_status = None
+    duration = None
     candidate_status = "Pre-Screening Pending"
     print("send reqent to the uvx")
     # 🔎 Ultravox verification if Exotel says "completed"
@@ -94,9 +147,9 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
             print("no ai call id")
         else:
             try:
-                final_status, candidate_status = await get_final_ultravox_status(ai_call_id)
+                final_status, candidate_status,duration = await get_final_ultravox_status(ai_call_id)
                 print("final status is",final_status)
-                print("candidate status is",candidate_status)
+                print("candidate status is",candidate_status,duration)
             except Exception as e:
                 logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
     else:
@@ -157,7 +210,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
      # ✅ Only proceed if Ultravox confirms completion
     if final_status == "completed" and candidate_status == "Pre-Screening Completed":
         # fetch call details (Exotel duration + recording url)
-        duration,recording_url = await fetch_call_details(exotel_call_sid)
+        exe_duration,recording_url = await fetch_call_details(exotel_call_sid)
         if duration and duration > 30 and recording_url:
             # await process_transcript_and_fetch_exotel(ai_call_id, db)
             final_status,candidate_status,status_final=await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
@@ -167,7 +220,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
             final_status = "call_incomplete"
             candidate_status = "Pre-Screening Pending"
 
-    update_data = {"status": final_status, "ended_at": datetime.now(timezone.utc)}
+    update_data = {"status": final_status,"exe_duration":exe_duration,"ended_at": datetime.now(timezone.utc)}
     if status_final:
         update_data["status_final"] = status_final
 
@@ -191,36 +244,7 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
     if project_id:
         process_next_candidate_call.delay(candidate_id, project_id)
 
-async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
-    """Poll Ultravox until call has a final endReason or retries exhausted."""
-    ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
 
-    for attempt in range(retries):
-        async with httpx.AsyncClient() as client:
-            resp = await client.get(
-                ultravox_url,
-                headers={"X-API-Key": ULTRAVOX_API_KEY},
-                timeout=10.0
-            )
-        resp.raise_for_status()
-        data = resp.json()
-        print("data from uvx",data)
-        end_reason = data.get("endReason")
-        joined = data.get("joined")
-        ended = data.get("ended")
-
-        # ✅ Finalized case
-        if end_reason is not None and ended is not None:
-            if end_reason in ["hangup", "agent_hangup"] and joined is not None:
-                return "completed", "Pre-Screening Completed"
-            else:
-                return "Disconnected", "Pre-Screening Pending"
-
-        # ⏳ Still in-progress, wait and retry
-        await asyncio.sleep(delay)
-
-    # 😕 Timeout - treat as failed
-    return "Disconnected", "Pre-Screening Pending"
 
 #processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
 # async def process_transcript_and_fetch_exotel(call_id: str, db):
@@ -549,19 +573,38 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                 * If they dont say current ctc and expected ctc then dont make them as not fit for role but analyze the candidate skills and project experience and then make the decision for experienced candidates.
             6. `avg_communication_score` must be based ONLY on language and clarity in the conversation (0.0–5.0 range).
             7. `score_justification` must explain why the score was given.
-            8. Fit Decision Rules:
-            For Freshers:
-            - ONLY check these mandatory fields: interest_level, education_background, shift_willingness, work_preference
-            - If all these fields are provided and the candidate is interested, mark as "Fit for Role"
-            - Ignore experience, CTC, and other factors for freshers
-            For Experienced Candidates:
-            - Consider all fields including professional_experience, years_experience, and CTCs
-            - Evaluate based on complete profile
-            9. The "summary" must be a clear, concise, minimum 8-sentence overview of the conversation.
-            10. Return ONLY valid JSON — no extra text, explanations, or formatting.
-            11. Mandatory fields check:
-                - For ALL candidates: interest_level, education_background, shift_willingness, work_preference
-                - If any mandatory field is "Not Disclosed", mark as "Not Fit for Role"
+            8. The "summary" must be a clear, concise, minimum 8-sentence overview of the conversation.
+            9. Return ONLY valid JSON — no extra text, explanations, or formatting.
+            10.`Fit Decision Rules`:
+                Freshers:
+                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
+                2. Evaluation logic:
+                - interest_level must be "interested"; otherwise mark as "Not Fit for Role"
+                - shift_willingness:
+                    * If it contains negative words like "not comfortable", "no", "cannot", "not willing" → "Not Fit for Role"
+                    * Otherwise → acceptable
+                - work_preference:
+                    * "work from office" or "hybrid" → acceptable
+                    * Anything else conflicting with role → "Not Fit for Role"
+                - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role"
+                3. Only if all four mandatory fields are positive/acceptable → "Fit for Role"
+
+                Experienced Candidates:
+                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
+                2. Additional fields to evaluate: professional_experience, years_experience, current_ctc, expected_ctc
+                3. Evaluation logic:
+                - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role"
+                - professional_experience / years_experience:
+                    * If candidate gives numbers → use exact value
+                    * If not specified but experienced → set as "yes"
+                - CTC fields:
+                    * If not disclosed → do not disqualify automatically
+                    * Evaluate skills and project experience to decide fit
+                - interest_level = "not interested" → "Not Fit for Role"
+                - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
+                4. Final decision:
+                - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
+                - Any negative field → "Not Fit for Role"
 
         Candidate conversation:
         {text}
