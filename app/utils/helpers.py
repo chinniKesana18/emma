@@ -448,7 +448,7 @@ async def process_transcript_uvx(call_id: str, db):
             return
 
         # Get call log (which should contain the Exotel call_sid)
-        call_log = db.calsl_logs.find_one({"ai_call_id": call_id})
+        call_log = db.call_logs.find_one({"ai_call_id": call_id})
         if not call_log:
             print(f"No call log for {call_id}")
             return
