@@ -232,7 +232,7 @@ async def get_candidates_by_project(
     db=Depends(get_db),
 
     page: int = Query(1, ge=1),
-    limit: int = Query(10, le=10),
+    limit: int = Query(10, le=30),
     candidate_status: Optional[List[CandidateStatus]] = Query(None)
 ):
     projection = {
