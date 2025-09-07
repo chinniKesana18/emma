@@ -4,10 +4,8 @@ from datetime import timezone,datetime
 from app.db.client import get_db
 from app.core.logger import logger
 import os
-import json
 import requests
 import httpx
-import time
 from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 load_dotenv()
@@ -17,17 +15,15 @@ import pytz
 import asyncio
 from datetime import datetime, timezone,timedelta
 from app.tasks.call_tasks import process_next_candidate_call
-from openai import AsyncOpenAI
-from io import BytesIO
+from app.services.reports_generator import extract_info_from_transcribe
+
 
 ULTRAVOX_API_KEY = os.getenv("ULTRAVOX_API_KEY")
-OPENAI_KEY = os.getenv("OPENAI_API_KEY")
-EXOTEL_TOKEN= os.getenv("EXOTEL_API_TOKEN")
-EXOTEL_KEY= os.getenv("EXOTEL_API_KEY")
+
 
 MAX_RETRIES = 2  
 IST = pytz.timezone("Asia/Kolkata") 
-client = AsyncOpenAI(api_key=OPENAI_KEY)
+
 
 def convert_objectid_to_str(document):
     if isinstance(document, dict):
@@ -246,71 +242,6 @@ async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
 
 
 
-#processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
-# async def process_transcript_and_fetch_exotel(call_id: str, db):
-#     """Process transcript data and fetch Exotel details if needed"""
-#     try:
-#         # Check for duplicates first
-#         existing_call = db.call_transcripts.find_one({"ai_call_id": call_id})
-#         if existing_call:
-#             print(f"Duplicate Webhook: Call ID {call_id} exists")
-#             return
-
-#         # Get call log (which should contain the Exotel call_sid)
-#         call_log = db.calsl_logs.find_one({"ai_call_id": call_id})
-#         if not call_log:
-#             print(f"No call log for {call_id}")
-#             return
-            
-#         candidate_id = call_log.get("candidate_id")
-#         if not candidate_id:
-#             print(f"No candidate_id for {call_id}")
-#             return
-        
-#           # ⛔ Ensure duration > 30 seconds before processing
-#         duration = call_log.get("duration")
-#         if not duration or duration <= 30:
-#             print(f"Skipping transcript for {call_id}: duration too short ({duration})")
-#             return
-
-#         # Check if we need to fetch Exotel recording URL
-#         if not call_log.get("recording_url"):
-#             call_sid = call_log.get("call_sid")
-#             if call_sid:
-#                 # Fetch Exotel details synchronously since it has its own retry logic
-#                 # In process_transcript_and_fetch_exotel function, change this line:
-#                 success = await fetch_call_details(call_sid)
-#                 if not success:
-#                     print(f"Failed to fetch Exotel details for call_sid {call_sid}")
-
-#         # Get Ultravox transcript
-#         async with httpx.AsyncClient() as client:
-#             url = f"https://api.ultravox.ai/api/calls/{call_id}/messages"
-#             headers = {"X-API-Key": ULTRAVOX_API_KEY}
-#             response = await client.get(url, headers=headers)
-#             response.raise_for_status()
-#             messages_data = response.json()
-
-#         messages = [
-#             f"Role: {msg['role']}\nText: {msg.get('text', '')}\nCall Stage Index: {msg['callStageMessageIndex']}\n\n"
-#             for msg in messages_data.get("results", [])
-#         ]
-
-#         call_record = {
-#             "ai_call_id": call_id,
-#             "candidate_id": candidate_id,
-#             "messages": messages,
-#             "created_at": datetime.now(timezone.utc)
-#         }
-        
-#         db.call_transcripts.insert_one(call_record)
-        
-#         # Only generate report if not a rescheduled call
-#         # if not db.schedule_callbacks.find_one({"call_id": call_id}):
-#         await generate_report_from_transcript(call_id, db)
-            
-#     except Exception as e:
-#         print(f"Error processing transcript {call_id}: {str(e)}")
 
 async def fetch_call_details(call_sid):
     print("called from webhook to get recording url")
@@ -371,27 +302,52 @@ async def fetch_call_details(call_sid):
         return False
  
 
-async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id: str,db):
+async def generate_report_from_transcript_ai(recording_url, candidate_id, call_id: str, db):
     """Generate and store report for a call"""
-    report=await extract_info_from_transcribe(recording_url)
-    print("report",report)
-    # 1. First check if report is a string if string it converts to dictionary
-    if isinstance(report, str):
+    # Step 1: Get UVX report
+    uvx_report = await process_transcript_uvx(call_id, db)
+    if isinstance(uvx_report, str):
         try:
-            report_dict = ast.literal_eval(report)
-        except (ValueError, SyntaxError) as e:
-            print(f"Error converting report string to dictionary: {e}")
-            report_dict = {} 
+            uvx_report = ast.literal_eval(uvx_report)
+        except Exception:
+            uvx_report = {}
+    uvx_report = uvx_report or {}
+    print("UVX report:", uvx_report)
+
+    # Step 2: Check completeness
+    transcription_text = uvx_report.get("transcription_text")
+    conversation_finished = uvx_report.get("conversation_finished")
+
+    if transcription_text and transcription_text.strip() != "" and transcription_text != "incomplete":
+        # Case A: UVX transcript is complete → use UVX report
+        report_dict = uvx_report
+        print("Using UVX report")
+        
     else:
-        report_dict = report
-    print("Converted report dictionary:", report_dict,type(report_dict))
-    
-    ist = tz("Asia/Kolkata")
-    now_ist = datetime.now(ist)
-     # Get current IST time and format it as a string
-    created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z") 
-  
-    data = db.call_reports.insert_one({
+        #  Case B: UVX transcript incomplete → fallback to audio transcription
+        print("Transcript incomplete → falling back to audio transcription")
+        data_save= db.uvx_reports.insert_one({
+            "ai_call_id": call_id,
+            "candidate_id": candidate_id,
+            "report": uvx_report
+        })
+        print("UVX report saved with ID:", data_save.inserted_id)
+        transcribe_report = await extract_info_from_transcribe(recording_url)
+        if isinstance(transcribe_report, str):
+            try:
+                report_dict = ast.literal_eval(transcribe_report)
+            except Exception:
+                report_dict = {}
+        else:
+            report_dict = transcribe_report or {}
+        conversation_finished = report_dict.get("conversation_finished")
+        print("Using Transcribe report")
+
+    now_ist = datetime.now(IST)
+    created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z")
+
+    # Save report
+    db.call_reports.insert_one({
         "ai_call_id": call_id,
         "candidate_id": candidate_id,
         "interest_level": report_dict.get("interest_level"),
@@ -404,21 +360,22 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
         "work_preference": report_dict.get("work_preference"),
         "avg_communication_score": report_dict.get("avg_communication_score"),
         "score_justification": report_dict.get("score_justification"),
-        "emma_suggestion":report_dict.get("emma_suggestion"),
+        "emma_suggestion": report_dict.get("emma_suggestion"),
         "generated_at": created_at_str,
-        "summary":report_dict.get("summary"),
-        "conversation_finished": report_dict.get("conversation_finished")
+        "summary": report_dict.get("summary"),
+        "conversation_finished": conversation_finished
     })
-    result = db.call_logs.update_one(
+
+    db.call_logs.update_one(
         {"ai_call_id": call_id},
-        {"$set": {"summary":report_dict.get("summary")}}
+        {"$set": {"summary": report_dict.get("summary")}}
     )
-    conversation_finished = report_dict.get("conversation_finished")
-    status_final = None
+
+    # Step 3: Decide status based on conversation_finished
     if conversation_finished is True:
         final_status = "completed"
         candidate_status = "Pre-Screening Completed"
-        status_final = "report_completed" 
+        status_final = "report_completed"
     elif conversation_finished is False:
         final_status = "call_incomplete"
         candidate_status = "Pre-Screening Pending"
@@ -427,7 +384,9 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
         final_status = "failed"
         candidate_status = "Pre-Screening Failed"
         status_final = "report_missing"
-    print("conversation_finished",conversation_finished)
+
+    print("Final conversation_finished:", conversation_finished)
+    print("Final status:", final_status, candidate_status, status_final)
     
     # 4. Determine candidate status
     emma_suggestion = report_dict.get("emma_suggestion", {})
@@ -478,159 +437,57 @@ async def generate_report_from_transcript_ai(recording_url,candidate_id,call_id:
     return final_status,candidate_status,status_final
 
 
-def clean_candidate_report(data: dict) -> dict:
-    # Ensure CTC fields are strings with LPA
-    for field in ["expected_ctc", "current_ctc"]:
-        if isinstance(data.get(field), (int, float)):
-            data[field] = f"{data[field]} LPA"
+#processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
+async def process_transcript_uvx(call_id: str, db):
+    """Process transcript data and fetch Exotel details if needed"""
+    try:
+        # Check for duplicates first
+        existing_call = db.call_transcripts.find_one({"ai_call_id": call_id})
+        if existing_call:
+            print(f"Duplicate Webhook: Call ID {call_id} exists")
+            return
 
-    # Normalize values for fresher check
-    prof_exp = str(data.get("professional_experience", "")).lower()
-    yrs_exp = str(data.get("years_experience", "")).lower()
+        # Get call log (which should contain the Exotel call_sid)
+        call_log = db.calsl_logs.find_one({"ai_call_id": call_id})
+        if not call_log:
+            print(f"No call log for {call_id}")
+            return
+            
+        candidate_id = call_log.get("candidate_id")
+        if not candidate_id:
+            print(f"No candidate_id for {call_id}")
+            return
+        
+        # Get Ultravox transcript
+        async with httpx.AsyncClient() as client:
+            url = f"https://api.ultravox.ai/api/calls/{call_id}/messages"
+            headers = {"X-API-Key": ULTRAVOX_API_KEY}
+            response = await client.get(url, headers=headers)
+            response.raise_for_status()
+            messages_data = response.json()
 
-    fresher_keywords = ["fresher", "intern", "internship", "0", "0 years"]
-    is_fresher = any(
-        kw in prof_exp or kw in yrs_exp
-        for kw in fresher_keywords
-    )
-
-    # Decide required fields
-    if is_fresher:
-        required = ["interest_level", "shift_willingness", "work_preference", "education_background"]
-    else:
-        required = [
-            "interest_level", "education_background", "professional_experience",
-            "years_experience", "current_ctc",
-            "shift_willingness", "work_preference"
+        messages = [
+            f"Role: {msg['role']}\nText: {msg.get('text', '')}\nCall Stage Index: {msg['callStageMessageIndex']}\n\n"
+            for msg in messages_data.get("results", [])
         ]
 
-    finished = all(data.get(f) and data[f] != "Not Disclosed" for f in required)
-    data["conversation_finished"] = finished
-    return data
+        call_record = {
+            "ai_call_id": call_id,
+            "candidate_id": candidate_id,
+            "messages": messages,
+            "created_at": datetime.now(timezone.utc)
+        }
+        
+        db.call_transcripts.insert_one(call_record)
+        
+        # Only generate report if not a rescheduled call
+        # if not db.schedule_callbacks.find_one({"call_id": call_id}):
+        data=await generate_report_from_transcript(call_id, db)
 
-async def extract_info_from_transcribe(recording_url: str) -> dict:
-    """Transcribe the audio from Exotel and extract candidate info as structured JSON."""
-    try:
-        # Async fetch from Exotel
-        async with httpx.AsyncClient() as http_client:
-            response = await http_client.get(
-                recording_url,
-                auth=(EXOTEL_KEY, EXOTEL_TOKEN)
-            )
-
-        if response.status_code != 200:
-            return {"error": f"Failed to fetch recording: {response.status_code}"}
-
-        audio_bytes = BytesIO(response.content)
-
-        # Async transcription
-        transcript = await client.audio.transcriptions.create(
-            model="whisper-1",
-            file=("audio.mp3", audio_bytes, "audio/mpeg")
-        )
-        text = transcript.text
-
-        # Prompt for structured JSON
-        prompt = f"""
-        Extract the following structured JSON strictly (valid JSON only, no comments):
-
-        {{
-            "interest_level": "interested" or "not interested" or "Not Disclosed",
-            "education_background": "string or Not Disclosed",
-            "professional_experience": "Fresher" or "string" or "Not Disclosed",
-            "years_experience": "Fresher" or number or "yes" or 0,
-            "expected_ctc": "number LPA or Not Disclosed",
-            "current_ctc": "– or number LPA or Not Disclosed or -",
-            "shift_willingness": "string or Not Disclosed",
-            "work_preference": "string or Not Disclosed",
-            "avg_communication_score": float (0.0 to 5.0),
-            "score_justification": "string",
-            "emma_suggestion": {{
-                "fit_decision": "Fit for Role" or "Not Fit for Role" or "Not Disclosed",
-                "reasoning": [
-                    "bullet point 1",
-                    "bullet point 2",
-                    "bullet point 3"
-                ]
-            }},
-            "summary": "string or Not Discussed"
-        }}
-        Rules:
-            1. If information is missing in the conversation:
-            - For factual fields, use "Not Disclosed".
-            - For summaries, use "Not Discussed".
-            2. The "interest_level" must be either "interested" or "not interested" (or "Not Disclosed" if unknown).
-            3. Do not infer or guess. Only use information explicitly mentioned.
-            4. All currency values must include "LPA" (e.g., "8 LPA"), otherwise set as "Not Disclosed".
-            5. For handling experience:
-            - If candidate is a fresher:
-                * Set `professional_experience` to "Fresher" OR equivalent terms like "Intern"(add the information regarding the internship if user provide otherwise just "Intern") or "0 years".
-                * Set `years_experience` to "Fresher"
-                * Set `current_ctc` to "–"
-            - If experienced candidate:
-                * If they don't specify years but have experience, set to "yes"
-                * If they give a number, use that exact number
-                * If they dont say current ctc and expected ctc then dont make them as not fit for role but analyze the candidate skills and project experience and then make the decision for experienced candidates.
-            6. `avg_communication_score` must be based ONLY on language and clarity in the conversation (0.0–5.0 range).
-            7. `score_justification` must explain why the score was given.
-            8. The "summary" must be a clear, concise, minimum 8-sentence overview of the conversation.
-            9. Return ONLY valid JSON — no extra text, explanations, or formatting.
-            10.`Fit Decision Rules`:
-                Freshers:
-                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
-                2. Evaluation logic:
-                - interest_level must be "interested"; otherwise mark as "Not Fit for Role"
-                - shift_willingness:
-                    * If it contains negative words like "not comfortable", "no", "cannot", "not willing" → "Not Fit for Role"
-                    * Otherwise → acceptable
-                - work_preference:
-                    * "work from office" or "hybrid" → acceptable
-                    * Anything else conflicting with role → "Not Fit for Role"
-                - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role"
-                3. Only if all four mandatory fields are positive/acceptable → "Fit for Role"
-
-                Experienced Candidates:
-                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
-                2. Additional fields to evaluate: professional_experience, years_experience, current_ctc, expected_ctc
-                3. Evaluation logic:
-                - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role"
-                - professional_experience / years_experience:
-                    * If candidate gives numbers → use exact value
-                    * If not specified but experienced → set as "yes"
-                - CTC fields:
-                    * If not disclosed → do not disqualify automatically
-                    * Evaluate skills and project experience to decide fit
-                - interest_level = "not interested" → "Not Fit for Role"
-                - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
-                4. Final decision:
-                - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
-                - Any negative field → "Not Fit for Role"
-
-        Candidate conversation:
-        {text}
-        """
-
-        # Async completion
-        response = await client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": "You are a strict JSON generator."},
-                {"role": "user", "content": prompt}
-            ],
-            temperature=0
-        )
-
-        raw = response.choices[0].message.content.strip()
-
-        try:
-            data = json.loads(raw)
-        except json.JSONDecodeError:
-            return {"error": "Invalid JSON returned from AI", "raw": raw}
-
-        cleaned = clean_candidate_report(data)
-        return cleaned
+        return data
+            
     except Exception as e:
-        return {"error": str(e)}
+        print(f"Error processing transcript {call_id}: {str(e)}")
 
 
 #Fetching call details in exotel using callsid
