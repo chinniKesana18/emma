@@ -137,7 +137,7 @@ class ReportRequest(BaseModel):
     """
     Request model for report generation.
     """
-    ultravox_call_id: str = Field(..., description="Ultravox call identifier")
+    ai_call_id: str = Field(..., description="voice agent call identifier")
     force_regenerate: bool = Field(
         False,
         description="Force regeneration even if report already exists"
@@ -146,7 +146,7 @@ class ReportRequest(BaseModel):
     class Config:
         schema_extra = {
             "example": {
-                "ultravox_call_id": "550e8400-e29b-41d4-a716-446655440000",
+                "ai_call_id": "550e8400-e29b-41d4-a716-446655440000",
                 "force_regenerate": False
             }
         }

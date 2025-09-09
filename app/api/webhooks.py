@@ -5,7 +5,8 @@ from app.db.client import get_db
 from app.core.logger import logger
 from datetime import datetime, timezone,timedelta
 from bson import ObjectId
-from app.utils.helpers import verify_with_ultravox_and_update
+# from app.utils.helpers import verify_with_voice_agent_and_update
+from app.tasks.call_tasks import verify_with_voice_agent_and_update_task
 
 
 router = APIRouter(
@@ -176,6 +177,8 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
     if not call_doc:
         return {"message": "Call not found", "status": exotel_status}
 
+    # Convert ObjectId to str
+    call_doc["_id"] = str(call_doc["_id"])
     # Always log event immediately
     db.call_logs.update_one(
         {"call_sid": exotel_call_sid},
@@ -185,35 +188,36 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
         },
     )
 
-    # 🏃 Run Ultravox + final updates in background
+    # 🏃 Run voice agent data + final updates in background
     if exotel_status in ["completed", "busy", "no-answer", "failed"]:
-        background_tasks.add_task(verify_with_ultravox_and_update, db, call_doc, exotel_status)
+        # background_tasks.add_task(verify_with_voice_agent_and_update, db, call_doc, exotel_status)
+        verify_with_voice_agent_and_update_task.delay(call_doc, exotel_status)
 
     return Response(status_code=200)
 
 
-@router.post("/calls/transcriptions")
-async def call_end_webhook(
-    request: Request,
-    background_tasks: BackgroundTasks,
-):
-    """Webhook endpoint that responds immediately and processes in background"""
-    try:
-        db=get_db()
-        data = await request.json()
-        call_data = data.get("call", {})
-        call_id = call_data["callId"]
+# @router.post("/calls/transcriptions")
+# async def call_end_webhook(
+#     request: Request,
+#     background_tasks: BackgroundTasks,
+# ):
+#     """Webhook endpoint that responds immediately and processes in background"""
+#     try:
+#         db=get_db()
+#         data = await request.json()
+#         call_data = data.get("call", {})
+#         call_id = call_data["callId"]
 
-        if not call_id:
-            return {"message": "Invalid payload", "data_received": data}
-        # print("data send to the background to process the tasks")
-        print("uvx is calling the webhook",call_id)
-        # Check if we need to fetch Exotel details
-        # background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
-        return Response(status_code=204)
+#         if not call_id:
+#             return {"message": "Invalid payload", "data_received": data}
+#         # print("data send to the background to process the tasks")
+#         print("uvx is calling the webhook",call_id)
+#         # Check if we need to fetch Exotel details
+#         # background_tasks.add_task(process_transcript_and_fetch_exotel, call_id, db)
+#         return Response(status_code=204)
 
-    except Exception as e:
-        print(f"Error in webhook handler: {str(e)}")
-        raise HTTPException(status_code=500, detail="Internal server error")
+#     except Exception as e:
+#         print(f"Error in webhook handler: {str(e)}")
+#         raise HTTPException(status_code=500, detail="Internal server error")
 
 
