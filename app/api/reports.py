@@ -48,7 +48,7 @@ def list_reports(
             {
                 "_id": 0,
                 "call_id": 1,
-                "ultravox_call_id": 1,
+                "ai_call_id": 1,
                 "interest_level": 1,
                 "professional_experience": 1,
                 "avg_communication_score": 1,
@@ -62,7 +62,7 @@ def list_reports(
         for report_doc in cursor:
             # Convert to response format
             report_dict = {k: v for k, v in report_doc.items()
-                           if k not in ["call_id", "ultravox_call_id", "created_at"]}
+                           if k not in ["call_id", "ai_call_id", "created_at"]}
             metadata = report_dict.pop("metadata", {})
 
             try:
@@ -154,7 +154,7 @@ def get_report_statistics(
 async def generate_report_endpoint(call_id: str,db=Depends(get_db)):
     """Endpoint to manually trigger report generation."""
     try:
-        existing_report = db.call_reports.find_one({"ultravox_id": call_id})
+        existing_report = db.call_reports.find_one({"ai_call_id": call_id})
         print("existing_report",existing_report)
         doc = convert_objectid_to_str(existing_report)
         if doc:

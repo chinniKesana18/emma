@@ -20,7 +20,7 @@ if not NGROK_URL:
     logger.error("NGROK_URL is not set in environment!")
 
 
-def get_ultravox_config(prompt: str) -> dict:
+def get_voice_agent_config(prompt: str) -> dict:
     """
     Builds the Ultravox call configuration payload with tool function calling (schedule/reschedule).
     """
@@ -174,11 +174,11 @@ def get_ultravox_config(prompt: str) -> dict:
     }
 
 
-def create_ultravox_call(payload: dict) -> dict:
+def create_voice_agent_call(payload: dict) -> dict:
 
     try:
-        # logger.info(f"Creating Ultravox call with payload: {payload}")
-        logger.info(f"Creating Ultravox call with payload: in helpers" )
+        # logger.info(f"Creating voice agent call with payload: {payload}")
+        logger.info(f"Creating voice agent call with payload: in helpers" )
 
         response = requests.post(
             ULTRAVOX_API_URL,
@@ -192,7 +192,7 @@ def create_ultravox_call(payload: dict) -> dict:
         response.raise_for_status()
 
         data = response.json()
-        logger.info(f"Ultravox call created successfully. Response: data response from ultravox in helpers response")
+        logger.info(f"voice agent call created successfully. Response: data response from ultravox in helpers response")
         return data
 
     except requests.RequestException as e:

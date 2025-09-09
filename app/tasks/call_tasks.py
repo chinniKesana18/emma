@@ -344,6 +344,69 @@ def check_campaign_completion(project_id):
         raise
 
 
+@celery_app.task
+def verify_with_voice_agent_and_update_task(call_doc, exotel_status):
+    from datetime import datetime, timezone
+    from bson import ObjectId
+    import asyncio
+    from app.utils.helpers import get_final_voice_agent_status, fetch_call_details,generate_report_from_transcript_ai
+    db = get_db()  # your existing DB getter
+    print("call_doc in celery",call_doc)
+    exotel_call_sid = call_doc["call_sid"]
+    candidate_id = call_doc.get("candidate_id")
+    project_id = call_doc.get("project_id")
+    ai_call_id = call_doc.get("ai_call_id")
+
+    # --- Your existing logic unchanged ---
+    existing_log = db.call_logs.find_one({"ai_call_id": ai_call_id})
+    if existing_log and existing_log.get("status") == "not_interested":
+        db.call_logs.update_one(
+            {"call_sid": exotel_call_sid},
+            {"$set": {"ended_at": datetime.now(timezone.utc)}}
+        )
+        if project_id:
+            process_next_candidate_call.delay(candidate_id, project_id)
+        return
+
+    final_status = None
+    duration = None
+    candidate_status = "Pre-Screening Pending"
+
+    if exotel_status == "completed":
+        if not ai_call_id:
+            final_status = "Disconnected"
+        else:
+            try:
+                final_status, candidate_status, duration = asyncio.run(get_final_voice_agent_status(ai_call_id))
+            except Exception as e:
+                final_status = "failed"
+    else:
+        final_status = "failed"
+
+    status_final = None
+
+    if final_status == "completed" and candidate_status == "Pre-Screening Completed":
+        recording_url = asyncio.run(fetch_call_details(exotel_call_sid))
+        if duration and duration > 30 and recording_url:
+            final_status, candidate_status, status_final = asyncio.run(
+                generate_report_from_transcript_ai(recording_url, candidate_id, ai_call_id, db)
+            )
+        else:
+            final_status = "call_incomplete"
+            candidate_status = "Pre-Screening Pending"
+
+    update_data = {"status": final_status, "duration": duration, "ended_at": datetime.now(timezone.utc)}
+    if status_final:
+        update_data["status_final"] = status_final
+
+    db.call_logs.update_one({"call_sid": exotel_call_sid}, {"$set": update_data})
+
+    if candidate_id:
+        db.candidates.update_one({"_id": ObjectId(candidate_id)}, {"$set": {"candidate_status": candidate_status}})
+
+    if project_id:
+        process_next_candidate_call.delay(candidate_id, project_id)
+
 
 # Optional: Clean up old completed tasks
 @celery_app.task
