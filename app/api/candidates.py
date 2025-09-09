@@ -182,7 +182,7 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
     # Fetch call logs with call_summary for this candidate
     call_logs = list(db.call_logs.find(
         {"candidate_id": candidate_id},
-        {"call_outcome": 1, "call_duration": 1, "recording_url": 1, "created_at": 1, "ultravox_call_id": 1, "_id": 1}
+        {"attempt_count": 1, "duration": 1, "recording_url": 1, "created_at": 1, "ai_call_id": 1, "_id": 1}
     ))
 
     # Convert ObjectId to string for each call log

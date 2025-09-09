@@ -155,7 +155,7 @@ def get_call_status(
         "attempt_count": call.get("attempt_count", 0),
         "failure_reason": call.get("failure_reason"),
         "call_sid": call.get("call_sid"),
-        "ultravox_call_id": call.get("ultravox_call_id"),
+        "ai_call_id": call.get("ai_call_id"),
         "last_attempted_at": call.get("last_attempted_at"),
         "created_at": call.get("created_at"),
         "events": call.get("events", []),

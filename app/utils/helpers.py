@@ -52,9 +52,9 @@ def mark_call_failed(call_id, reason="Unknown error"):
     logger.error(f"Call {call_id} marked as failed: {reason}")
 
 
-def calculate_uvx_duration(joined: str, ended: str) -> float | None:
+def calculate_voice_agent_duration(joined: str, ended: str) -> float | None:
     """
-    Calculate call duration (in seconds) from Ultravox timestamps.
+    Calculate call duration (in seconds) from agent timestamps.
     Subtracts 5 seconds from the total (never returns <0).
     """
     if not joined or not ended:
@@ -69,14 +69,14 @@ def calculate_uvx_duration(joined: str, ended: str) -> float | None:
     except Exception:
         return None
 
-async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
-    """Poll Ultravox until call has a final endReason or retries exhausted."""
-    ultravox_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
+async def get_final_voice_agent_status(ai_call_id: str, retries=5, delay=5):
+    """Poll voice_agent until call has a final endReason or retries exhausted."""
+    voice_agent_url = f"https://api.ultravox.ai/api/calls/{ai_call_id}"
 
     for attempt in range(retries):
         async with httpx.AsyncClient() as client:
             resp = await client.get(
-                ultravox_url,
+                voice_agent_url,
                 headers={"X-API-Key": ULTRAVOX_API_KEY},
                 timeout=10.0
             )
@@ -88,7 +88,7 @@ async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
         ended = data.get("ended")
 
         # ✅ Calculate duration (if timestamps exist, minus 5s)
-        duration = calculate_uvx_duration(joined, ended)
+        duration = calculate_voice_agent_duration(joined, ended)
 
         # ✅ Finalized case
         if end_reason is not None and ended is not None:
@@ -104,141 +104,141 @@ async def get_final_ultravox_status(ai_call_id: str, retries=5, delay=5):
     return "Disconnected", "Pre-Screening Pending",None
 
 
-#webhook background which changes status of calls from ultravox and initiate a call to the next candidate in the campaign 
-async def verify_with_ultravox_and_update(db, call_doc, exotel_status):
-    """Runs in background: check Ultravox, update call + candidate status, handle retries."""
-    exotel_call_sid = call_doc["call_sid"]
-    candidate_id = call_doc.get("candidate_id")
-    project_id = call_doc.get("project_id")
-    ai_call_id = call_doc.get("ai_call_id")
+# #webhook background which changes status of calls from and initiate a call to the next candidate in the campaign 
+# async def verify_with_voice_agent_and_update(db, call_doc, exotel_status):
+#     """Runs in background: check Ultravox, update call + candidate status, handle retries."""
+#     exotel_call_sid = call_doc["call_sid"]
+#     candidate_id = call_doc.get("candidate_id")
+#     project_id = call_doc.get("project_id")
+#     ai_call_id = call_doc.get("ai_call_id")
 
-    existing_log = db.call_logs.find_one({"ai_call_id": ai_call_id})
-    if existing_log and existing_log.get("status") == "not_interested":
-        logger.info(
-            f"[WEBHOOK] Candidate {candidate_id} marked not_interested "
-            f"(ai_call_id={ai_call_id}) → skipping UVX but continuing campaign"
-        )
+#     existing_log = db.call_logs.find_one({"ai_call_id": ai_call_id})
+#     if existing_log and existing_log.get("status") == "not_interested":
+#         logger.info(
+#             f"[WEBHOOK] Candidate {candidate_id} marked not_interested "
+#             f"(ai_call_id={ai_call_id}) → skipping UVX but continuing campaign"
+#         )
 
-        # Mark call as ended
-        db.call_logs.update_one(
-            {"call_sid": exotel_call_sid},
-            {"$set": {"ended_at": datetime.now(timezone.utc)}}
-        )
+#         # Mark call as ended
+#         db.call_logs.update_one(
+#             {"call_sid": exotel_call_sid},
+#             {"$set": {"ended_at": datetime.now(timezone.utc)}}
+#         )
 
-        # 🔄 Trigger next candidate right away
-        if project_id:
-            process_next_candidate_call.delay(candidate_id, project_id)
-        return  # 🚪 exit here → no UVX
+#         # 🔄 Trigger next candidate right away
+#         if project_id:
+#             process_next_candidate_call.delay(candidate_id, project_id)
+#         return  # 🚪 exit here → no UVX
 
-    final_status = None
-    duration = None
-    candidate_status = "Pre-Screening Pending"
-    print("send reqent to the uvx")
-    # 🔎 Ultravox verification if Exotel says "completed"
-    if exotel_status == "completed":
-        if not ai_call_id:
-            # no AI call -> automatically fail
-            final_status = "Disconnected"
-            candidate_status = "Pre-Screening Pending"
-            print("no ai call id")
-        else:
-            try:
-                final_status, candidate_status,duration = await get_final_ultravox_status(ai_call_id)
-                print("final status is",final_status)
-                print("candidate status is",candidate_status,duration)
-            except Exception as e:
-                logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
-    else:
-        # Exotel itself says failed
-        final_status = "failed"
-        candidate_status = "Pre-Screening Pending"
+#     final_status = None
+#     duration = None
+#     candidate_status = "Pre-Screening Pending"
+#     print("send reqent to the uvx")
+#     # 🔎  verification if Exotel says "completed"
+#     if exotel_status == "completed":
+#         if not ai_call_id:
+#             # no AI call -> automatically fail
+#             final_status = "Disconnected"
+#             candidate_status = "Pre-Screening Pending"
+#             print("no ai call id")
+#         else:
+#             try:
+#                 final_status, candidate_status,duration = await get_final_ultravox_status(ai_call_id)
+#                 print("final status is",final_status)
+#                 print("candidate status is",candidate_status,duration)
+#             except Exception as e:
+#                 logger.error(f"[WEBHOOK] Ultravox check failed for call {ai_call_id}: {e}")
+#     else:
+#         # Exotel itself says failed
+#         final_status = "failed"
+#         candidate_status = "Pre-Screening Pending"
         
 
-    # Handle retry/reschedule if failed ----->resheduled logic is on hold for now
-    # if final_status == "failed" and candidate_id:
-    #     last_callback = db.schedule_callbacks.find_one(
-    #         {"call_sid": exotel_call_sid}, sort=[("schedule_time", -1)]
-    #     )
-    #     attempt_count = last_callback.get("attempt_count", 0) if last_callback else 0
+#     # Handle retry/reschedule if failed ----->resheduled logic is on hold for now
+#     # if final_status == "failed" and candidate_id:
+#     #     last_callback = db.schedule_callbacks.find_one(
+#     #         {"call_sid": exotel_call_sid}, sort=[("schedule_time", -1)]
+#     #     )
+#     #     attempt_count = last_callback.get("attempt_count", 0) if last_callback else 0
 
-    #     if attempt_count < MAX_RETRIES:
-    #         reschedule_time = datetime.now(IST) + timedelta(minutes=15)
-    #         schedule_time_str = reschedule_time.strftime("%Y-%m-%d %H:%M")
+#     #     if attempt_count < MAX_RETRIES:
+#     #         reschedule_time = datetime.now(IST) + timedelta(minutes=15)
+#     #         schedule_time_str = reschedule_time.strftime("%Y-%m-%d %H:%M")
 
-    #         db.schedule_callbacks.insert_one({
-    #             "candidate_id": candidate_id,
-    #             "schedule_time": schedule_time_str,
-    #             "call_sid": exotel_call_sid,
-    #             "attempt_count": attempt_count + 1
-    #         })
+#     #         db.schedule_callbacks.insert_one({
+#     #             "candidate_id": candidate_id,
+#     #             "schedule_time": schedule_time_str,
+#     #             "call_sid": exotel_call_sid,
+#     #             "attempt_count": attempt_count + 1
+#     #         })
 
-    #         db.call_logs.update_one(
-    #             {"call_sid": exotel_call_sid},
-    #             {"$push": {
-    #                 "events": {
-    #                     "event_type": "reschedule",
-    #                     "attempt_count": attempt_count + 1,
-    #                     "schedule_time": schedule_time_str,
-    #                     "timestamp": datetime.now(timezone.utc)
-    #                 }
-    #             }}
-    #         )
+#     #         db.call_logs.update_one(
+#     #             {"call_sid": exotel_call_sid},
+#     #             {"$push": {
+#     #                 "events": {
+#     #                     "event_type": "reschedule",
+#     #                     "attempt_count": attempt_count + 1,
+#     #                     "schedule_time": schedule_time_str,
+#     #                     "timestamp": datetime.now(timezone.utc)
+#     #                 }
+#     #             }}
+#     #         )
 
-    #         logger.info(
-    #             f"[WEBHOOK] Rescheduled call for candidate {candidate_id} "
-    #             f"at {schedule_time_str} IST (attempt {attempt_count + 1})"
-    #         )
-    #     else:
-    #         db.call_logs.update_one(
-    #             {"call_sid": exotel_call_sid},
-    #             {"$push": {
-    #                 "events": {
-    #                     "event_type": "max_retries_reached",
-    #                     "attempt_count": attempt_count,
-    #                     "timestamp": datetime.now(timezone.utc)
-    #                 }
-    #             }}
-    #         )
-    #         logger.info(
-    #             f"[WEBHOOK] Max retries reached for candidate {candidate_id}, marked as Pre-Screening Failed."
-    #         )
-    status_final=None
-     # ✅ Only proceed if Ultravox confirms completion
-    if final_status == "completed" and candidate_status == "Pre-Screening Completed":
-        # fetch call details (Exotel duration + recording url)
-        recording_url = await fetch_call_details(exotel_call_sid)
-        if duration and duration > 30 and recording_url:
-            # await process_transcript_and_fetch_exotel(ai_call_id, db)
-            final_status,candidate_status,status_final=await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
-        else:
-            logger.info(f"Call {exotel_call_sid} skipped — duration too short ({duration}s)")
-            # Exotel itself says failed
-            final_status = "call_incomplete"
-            candidate_status = "Pre-Screening Pending"
+#     #         logger.info(
+#     #             f"[WEBHOOK] Rescheduled call for candidate {candidate_id} "
+#     #             f"at {schedule_time_str} IST (attempt {attempt_count + 1})"
+#     #         )
+#     #     else:
+#     #         db.call_logs.update_one(
+#     #             {"call_sid": exotel_call_sid},
+#     #             {"$push": {
+#     #                 "events": {
+#     #                     "event_type": "max_retries_reached",
+#     #                     "attempt_count": attempt_count,
+#     #                     "timestamp": datetime.now(timezone.utc)
+#     #                 }
+#     #             }}
+#     #         )
+#     #         logger.info(
+#     #             f"[WEBHOOK] Max retries reached for candidate {candidate_id}, marked as Pre-Screening Failed."
+#     #         )
+#     status_final=None
+#      # ✅ Only proceed if Ultravox confirms completion
+#     if final_status == "completed" and candidate_status == "Pre-Screening Completed":
+#         # fetch call details (Exotel duration + recording url)
+#         recording_url = await fetch_call_details(exotel_call_sid)
+#         if duration and duration > 30 and recording_url:
+#             # await process_transcript_and_fetch_exotel(ai_call_id, db)
+#             final_status,candidate_status,status_final=await generate_report_from_transcript_ai(recording_url,candidate_id,ai_call_id,db)
+#         else:
+#             logger.info(f"Call {exotel_call_sid} skipped — duration too short ({duration}s)")
+#             # Exotel itself says failed
+#             final_status = "call_incomplete"
+#             candidate_status = "Pre-Screening Pending"
 
-    update_data = {"status": final_status,"duration":duration,"ended_at": datetime.now(timezone.utc)}
-    if status_final:
-        update_data["status_final"] = status_final
+#     update_data = {"status": final_status,"duration":duration,"ended_at": datetime.now(timezone.utc)}
+#     if status_final:
+#         update_data["status_final"] = status_final
 
-     # Update call log
+#      # Update call log
     
-    db.call_logs.update_one(
-        {"call_sid": exotel_call_sid},
-        {"$set": update_data},
-    )
-    print("final status is fromm uvx",final_status)
-    print("candidate status is from uvx",candidate_status)
+#     db.call_logs.update_one(
+#         {"call_sid": exotel_call_sid},
+#         {"$set": update_data},
+#     )
+#     print("final status is fromm uvx",final_status)
+#     print("candidate status is from uvx",candidate_status)
 
-    # Update candidate
-    if candidate_id:
-        db.candidates.update_one(
-            {"_id": ObjectId(candidate_id)},
-            {"$set": {"candidate_status": candidate_status}},
-        )
+#     # Update candidate
+#     if candidate_id:
+#         db.candidates.update_one(
+#             {"_id": ObjectId(candidate_id)},
+#             {"$set": {"candidate_status": candidate_status}},
+#         )
 
-    # Kick off next candidate if project exists
-    if project_id:
-        process_next_candidate_call.delay(candidate_id, project_id)
+#     # Kick off next candidate if project exists
+#     if project_id:
+#         process_next_candidate_call.delay(candidate_id, project_id)
 
 
 
@@ -305,33 +305,37 @@ async def fetch_call_details(call_sid):
 async def generate_report_from_transcript_ai(recording_url, candidate_id, call_id: str, db):
     """Generate and store report for a call"""
     # Step 1: Get UVX report
-    uvx_report = await process_transcript_uvx(call_id, db)
-    if isinstance(uvx_report, str):
+    voice_agent_report = await process_transcript_voice_agent(call_id, db)
+    if isinstance(voice_agent_report, str):
         try:
-            uvx_report = ast.literal_eval(uvx_report)
+            voice_agent_report = ast.literal_eval(voice_agent_report)
         except Exception:
-            uvx_report = {}
-    uvx_report = uvx_report or {}
-    print("UVX report:", uvx_report)
-
+            voice_agent_report = {}
+    voice_agent_report = voice_agent_report or {}
+    print("voice_agent_report:", voice_agent_report)
+    data_save= db.voice_agent_reports.insert_one({
+            "ai_call_id": call_id,
+            "candidate_id": candidate_id,
+            "report": voice_agent_report
+        })
+    print("voice_agent_report saved with ID:", data_save.inserted_id)
     # Step 2: Check completeness
-    transcription_text = uvx_report.get("transcription_text")
-    conversation_finished = uvx_report.get("conversation_finished")
+    transcription_text = voice_agent_report.get("transcription_text")
+    conversation_finished = voice_agent_report.get("conversation_finished")
 
     if transcription_text and transcription_text.strip() != "" and transcription_text != "incomplete":
         # Case A: UVX transcript is complete → use UVX report
-        report_dict = uvx_report
-        print("Using UVX report")
+        report_dict = voice_agent_report
+        print("Using voice_agent_report report")
         
     else:
         #  Case B: UVX transcript incomplete → fallback to audio transcription
         print("Transcript incomplete → falling back to audio transcription")
-        data_save= db.uvx_reports.insert_one({
-            "ai_call_id": call_id,
-            "candidate_id": candidate_id,
-            "report": uvx_report
-        })
-        print("UVX report saved with ID:", data_save.inserted_id)
+        db.voice_agent_reports.update_one(
+            {"ai_call_id": call_id},
+            {"$set": {"transcription_text": "incomplete"}}
+        )
+         # Fetch recording and run transcription
         transcribe_report = await extract_info_from_transcribe(recording_url)
         if isinstance(transcribe_report, str):
             try:
@@ -438,7 +442,7 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
 
 
 #processing the transcriptions of calls and calling the call_details function to fetch call details from exotel
-async def process_transcript_uvx(call_id: str, db):
+async def process_transcript_voice_agent(call_id: str, db):
     """Process transcript data and fetch Exotel details if needed"""
     try:
         # Check for duplicates first
@@ -458,7 +462,7 @@ async def process_transcript_uvx(call_id: str, db):
             print(f"No candidate_id for {call_id}")
             return
         
-        # Get Ultravox transcript
+        # Get voice agent transcript
         async with httpx.AsyncClient() as client:
             url = f"https://api.ultravox.ai/api/calls/{call_id}/messages"
             headers = {"X-API-Key": ULTRAVOX_API_KEY}

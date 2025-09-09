@@ -8,7 +8,7 @@ from datetime import datetime,timezone,timedelta
 from app.models.schemas import CallResponse
 from app.utils.call_outcome import get_call_outcome, CallOutcomeEnum
 from bson import ObjectId
-from app.utils.ultravox_helper import get_ultravox_config, create_ultravox_call
+from app.utils.voice_agent_helper import get_voice_agent_config, create_voice_agent_call
 from app.services.script_generator import generate_script_text
 from app.utils.helpers import mark_call_failed
 from io import BytesIO
@@ -124,7 +124,7 @@ async def schedule_callback(payload: dict, db=Depends(get_db)):
 async def save_summary(payload: dict):
     logger.info(f"Save Summary Function called with Payload of: {payload}")
     ai_call_id = payload.get("callId")
-    logger.info(f"Save Summary Called on ultravox id: {ai_call_id}")
+    logger.info(f"Save Summary Called on voice agent id: {ai_call_id}")
     summary_text = payload.get("summary")
 
     if not ai_call_id or not summary_text:
@@ -140,10 +140,10 @@ async def save_summary(payload: dict):
     )
 
     if result.modified_count == 0:
-        logger.warning(f"No matching call log found for Ultravox Call ID: {ai_call_id}")
+        logger.warning(f"No matching call log found for voice agent Call ID: {ai_call_id}")
 
-    logger.info(f"Summary saved for Ultravox Call ID: {ai_call_id}")
-    return {"message": "Summary saved", "ultravox_call_id": ai_call_id}
+    logger.info(f"Summary saved for voice agent Call ID: {ai_call_id}")
+    return {"message": "Summary saved", "voice_agent_call_id": ai_call_id}
 
 @router.post("/calls/store_uninterested_candidates")
 async def store_uninterested_candidates(payload: dict):
@@ -213,29 +213,29 @@ async def connect_exotel_call( CustomField : str = Query(...),CallSid: str = Que
     logger.info(f"Generated script prompt for {candidate['name']}: {prompt}...")  # Log first 100 chars
     
     # Step 4: Create config
-    ultravox_config = get_ultravox_config(prompt)
-    logger.info(f"Creating Ultravox call with payload:")
+    voice_agent_config = get_voice_agent_config(prompt)
+    logger.info(f"Creating voice_agent call with payload:")
     
-    response = create_ultravox_call(ultravox_config)
-    logger.info(f"Response from Ultravox is: {response.get('callId')}")
+    response = create_voice_agent_call(voice_agent_config)
+    logger.info(f"Response from voice_agent is: {response.get('callId')}")
     
     if response is None:
-        logger.error("Ultravox failed to create call")
-        mark_call_failed(candidate["_id"], "Ultravox API failure")
+        logger.error("voice_agent failed to create call")
+        mark_call_failed(candidate["_id"], "voice_agent API failure")
         return False
 
     join_url = response.get('joinUrl')
     ai_call_id = response.get('callId')
 
     logger.info(f"JoinURL is: {join_url}")
-    logger.info(f"Call_Handler Ultravox ID: {ai_call_id}")
+    logger.info(f"Call_Handler voice_agent ID: {ai_call_id}")
 
     if not join_url:
-        logger.error("Error: Failed to create Ultravox call")
+        logger.error("Error: Failed to create voice_agent call")
         mark_call_failed(candidate["_id"], "No join URL")
         return False
     
-    print("ultravox_call_id",ai_call_id)
+    print("voice_agent_call_id",ai_call_id)
     result = db.call_logs.update_one(
         {"call_sid": CallSid},
         {"$set": {"ai_call_id": ai_call_id}}

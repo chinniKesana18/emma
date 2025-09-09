@@ -29,7 +29,7 @@ def trigger_call(call_doc: dict):
     This function:
     1. Fetches related data (candidate, job, project)
     2. Generates the script
-    3. Creates an Ultravox call
+    3. Creates an voice agent call
     4. Initiates a Twilio call
     5. Updates the call log
     """
