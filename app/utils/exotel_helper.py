@@ -43,6 +43,31 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
         data=data,
         timeout=60
     )
+    # --- Check for 403 or error response ---
+    # if response.status_code != 200:
+    #     try:
+    #         # Extract message from XML
+    #         msg_match = re.search(r"<Message>(.*?)</Message>", response_data)
+    #         error_message = msg_match.group(1) if msg_match else "Unknown error"
+    #     except Exception:
+    #         error_message = "Unknown error"
+
+    #     # Update call log with error
+    #     db.call_logs.update_one(
+    #         {"_id": str(call_id)},
+    #         {"$set": {
+    #             "status": f"FAILED_{response.status_code}",
+    #             "error_message": error_message,
+    #             "started_at": datetime.now(timezone.utc)
+    #         }}
+    #     )
+    #     print(f"Call failed with status {response.status_code}: {error_message}")
+    #     return {
+    #         "call_sid": None,
+    #         "call_status": f"FAILED_{response.status_code}",
+    #         "error_message": error_message
+    #     }
+    
     print(f"Exotel initial response {response}")
     response_data = response.text
     print("Exotel call initiated successfully", response_data)

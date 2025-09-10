@@ -5,6 +5,7 @@ from app.core.logger import logger
 from bson import ObjectId
 from app.utils.exotel_helper import *
 from datetime import timezone,datetime
+from app.tasks.call_tasks import process_next_candidate_call
 
 def mark_call_failed(call_id, reason="Unknown error"):
     """Mark a call as failed in the database"""
@@ -52,15 +53,22 @@ def trigger_call(call_doc: dict):
             logger.error("Invalid candidate, job, or project ID")
             mark_call_failed(call_doc["_id"], "Missing required data")
             return False
-        
-        call_response=initiate_exotel_call(call_doc["phone_number"],call_doc["candidate_id"],call_doc["_id"])
-        call_sid = call_response.get("call_sid")
-        call_status = call_response.get("call_status")
-        print("call_sid123333",call_sid)
+        call_sid=None
+        try:
+            call_response=initiate_exotel_call(call_doc["phone_number"],call_doc["candidate_id"],call_doc["_id"])
+            call_sid=call_response['call_sid']
+            print("call_sid123333",call_sid)
+        except Exception as e:
+            print(f"error is {e}")
 
         if not call_sid:
-            logger.error("Twilio failed to initiate call")
-            mark_call_failed(call_doc["_id"],f"Exotel failure: {call_status}")
+            logger.error("exotel failed to initiate call")
+            db.candidates.update_one(
+                {"_id": ObjectId(call_doc["candidate_id"])},
+                {"$set": {"candidate_call_status": "Call Failed"}}
+            )
+            process_next_candidate_call(call_doc["candidate_id"], call_doc["project_id"])
+            mark_call_failed(call_doc["_id"], "Twilio API failure")
             return False
 
         logger.info(f"Call initiated to {candidate['name']} | Twilio SID: {call_sid}")
