@@ -7,7 +7,6 @@ import os
 import re
 import datetime
 from datetime import timezone
-from app.tasks.call_tasks import process_next_candidate_call
 
 load_dotenv()
 
@@ -105,6 +104,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str,project_
             }}
         )
         if result.matched_count > 0:
+            from app.tasks.call_tasks import process_next_candidate_call
             process_next_candidate_call(candidate_id,project_id)
             print("Call log updated successfully.")
         else:
