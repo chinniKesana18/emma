@@ -323,7 +323,7 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
     transcription_text = voice_agent_report.get("transcription_text")
     conversation_finished = voice_agent_report.get("conversation_finished")
 
-    if transcription_text and transcription_text.strip() != "" and transcription_text != "incomplete":
+    if transcription_text and transcription_text.strip() != "" and transcription_text != "Incomplete":
         # Case A: UVX transcript is complete → use UVX report
         report_dict = voice_agent_report
         print("Using voice_agent_report report")
@@ -345,7 +345,7 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
         else:
             report_dict = transcribe_report or {}
         conversation_finished = report_dict.get("conversation_finished")
-        print("Using Transcribe report")
+        print("Using Transcribe report",transcribe_report)
 
     now_ist = datetime.now(IST)
     created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z")
