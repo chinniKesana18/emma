@@ -7,6 +7,7 @@ import os
 import re
 import datetime
 from datetime import timezone
+from app.tasks.call_tasks import process_next_candidate_call
 
 load_dotenv()
 
@@ -22,7 +23,7 @@ NGROK_URL = os.getenv("NGROK_URL")
 
 print("flow id",FLOW_ID,os.getenv("EXOTEL_PHONE_NUMBER"))
 # Make the POST request to Exotel
-def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
+def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str,project_id:str):
     db=get_db()
     data = {
         "From": phone_number,
@@ -104,6 +105,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
             }}
         )
         if result.matched_count > 0:
+            process_next_candidate_call(candidate_id,project_id)
             print("Call log updated successfully.")
         else:
             print("No document found with the given _id.")

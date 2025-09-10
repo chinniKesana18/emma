@@ -5,7 +5,7 @@ from app.core.logger import logger
 from bson import ObjectId
 from app.utils.exotel_helper import *
 from datetime import timezone,datetime
-from app.tasks.call_tasks import process_next_candidate_call
+
 
 def mark_call_failed(call_id, reason="Unknown error"):
     """Mark a call as failed in the database"""
@@ -55,7 +55,7 @@ def trigger_call(call_doc: dict):
             return False
         call_sid=None
         try:
-            call_response=initiate_exotel_call(call_doc["phone_number"],call_doc["candidate_id"],call_doc["_id"])
+            call_response=initiate_exotel_call(call_doc["phone_number"],call_doc["candidate_id"],call_doc["_id"],call_doc["project_id"])
             call_sid=call_response['call_sid']
             print("call_sid123333",call_sid)
         except Exception as e:
@@ -67,7 +67,7 @@ def trigger_call(call_doc: dict):
                 {"_id": ObjectId(call_doc["candidate_id"])},
                 {"$set": {"candidate_call_status": "Call Failed"}}
             )
-            process_next_candidate_call(call_doc["candidate_id"], call_doc["project_id"])
+            # process_next_candidate_call(call_doc["candidate_id"], call_doc["project_id"])
             mark_call_failed(call_doc["_id"], "Twilio API failure")
             return False
 
