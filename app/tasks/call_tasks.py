@@ -67,7 +67,7 @@ def process_next_candidate_call(completed_candidate_id, project_id):
         if project_id:
             check_campaign_completion.delay(project_id)
             
-@celery_app.task(bind=True, max_retries=2)
+@celery_app.task(bind=True, max_retries=1)
 def make_call(self, call_doc):
     try:
         print("candidate_id in clery234",call_doc)
