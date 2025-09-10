@@ -80,6 +80,7 @@ def make_call(self, call_doc):
         candidate_name = call_doc.get('candidate_name', 'Unknown')
         phone_number = call_doc.get('phone_number')
         candidate_id=call_doc.get('candidate_id')
+        project_id=call_doc.get('project_id')
         print("candidate_id in clery",candidate_id,candidate_name,phone_number)
         if not phone_number:
             raise ValueError(f"No phone number found for call {call_id}")
@@ -123,25 +124,32 @@ def make_call(self, call_doc):
                 )
                 raise self.retry(countdown=300)  # Retry in 5 minutes
             else:
-                raise Exception("Call initiation failed")
+                # Final failure after retries exhausted
+                logger.error(f"[CELERY] Call {call_id} permanently failed")
 
+                db.call_logs.update_one(
+                    {"_id": call_id},
+                    {"$set": {
+                        "status": "failed",
+                        "failed_at": datetime.now(timezone.utc),
+                        "failure_reason": "Max retries reached",
+                        "final_attempt": True,
+                        "attempt_count": self.max_retries + 1
+                    }}
+                )
+
+                # 🚀 Move to next candidate
+                if project_id and candidate_id:
+                    from app.tasks.call_tasks import process_next_candidate_call
+                    process_next_candidate_call.delay(candidate_id, project_id)
+
+                # Still raise so Celery logs it
+                raise Exception("Call initiation failed")
+            
     except Exception as e:
         logger.error(f"[CELERY] Call {call_id} failed: {str(e)}")
 
-        # After max retries, mark as permanently failed
-        if self.request.retries >= self.max_retries:
-            db = get_db()
-            db.call_logs.update_one(
-                {"_id": call_id},
-                {"$set": {
-                    "status": "failed",
-                    "failed_at": datetime.now(timezone.utc),
-                    "failure_reason": str(e),
-                    "final_attempt": True,
-                    "attempt_count": self.max_retries + 1
-                }}
-            )
-            logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
+        logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
 
         raise
 
