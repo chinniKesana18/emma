@@ -13,7 +13,6 @@ import xml.etree.ElementTree as ET
 from app.services.reports_generator import *
 import pytz
 import asyncio
-from datetime import datetime, timezone,timedelta
 from app.tasks.call_tasks import process_next_candidate_call
 from app.services.reports_generator import extract_info_from_transcribe
 
