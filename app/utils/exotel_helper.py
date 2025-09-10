@@ -61,8 +61,10 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
     from_match = re.search(r'From>(.*?)</From>', response_data)
     to_match = re.search(r'<To>(.*?)</To>', response_data)
     print("call_id33333",call_id,type(call_id))
-    call_from = from_match.group(1)
-    call_to = to_match.group(1)
+    if from_match:
+        call_from = from_match.group(1)
+    if to_match:
+        call_to = to_match.group(1)
     
     try:
         print("566666",call_sid,call_to,call_from,call_id)
@@ -73,7 +75,7 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str):
                 "From":call_from,
                 "call_sid": call_sid,
                 "status": call_status, 
-                "started_at": datetime.datetime.now(timezone.utc)
+                "started_at": datetime.now(timezone.utc)
             }}
         )
         if result.matched_count > 0:
