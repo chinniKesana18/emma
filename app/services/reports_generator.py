@@ -50,6 +50,7 @@ async def extract_info_from_conversation(conversation_text):
         "summary": "string or Not Discussed",
         "transcription_text": "complete or Incomplete",
         "reason_for_incomplete": "string or Not Applicable",
+        "conversation_finished": true or false
     }}
 
     Rules:
@@ -102,6 +103,21 @@ async def extract_info_from_conversation(conversation_text):
             4. Final decision:
             - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
             - Any negative field → "Not Fit for Role"
+    ### Conversation Finished Rule (important):
+        - `"conversation_finished" = true` if:  
+        1. All required fields are filled (not `"Not Disclosed"`), OR  
+        2. Any required field has a **negative response** (e.g., `"not interested"`, `"not willing"`, `"cannot"`, `"no"`).  
+
+        - `"conversation_finished" = false` only if:  
+        - Some required fields are missing/`"Not Disclosed"`, **AND**  
+        - None of the required fields are negative.It means
+            -The candidate did not reject/deny anything.
+            -They either gave positive answers or left some fields blank i.e "Not Disclosed".  
+
+        Examples:  
+        - All fields filled positively → true  
+        - One field negative (e.g., `"not interested"`) → true  
+        - Missing fields but no negatives → false  
 
     IMPORTANT INSTRUCTION (STRICTLY FOLLOW):
     - Return ONLY the JSON object. No explanations, no apologies, no additional text.
@@ -135,8 +151,8 @@ async def extract_info_from_conversation(conversation_text):
     except json.JSONDecodeError:
         return {"error": "Invalid JSON returned from AI", "raw": raw}
 
-    cleaned = clean_candidate_report(data)
-    return cleaned
+    # cleaned = clean_candidate_report(data)
+    return data
 
 async def format_conversation(messages: list) -> str:
     """Format the conversation with speaker labels"""
@@ -241,7 +257,8 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                     "bullet point 3"
                 ]
             }},
-            "summary": "string or Not Discussed"
+            "summary": "string or Not Discussed",
+            "conversation_finished": true or false
         }}
         Rules:
             1. If information is missing in the conversation:
@@ -293,6 +310,22 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                 4. Final decision:
                 - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
                 - Any negative field → "Not Fit for Role"
+            
+        ### Conversation Finished Rule (important):
+            - `"conversation_finished" = true` if:  
+            1. All required fields are filled (not `"Not Disclosed"`), OR  
+            2. Any required field has a **negative response** (e.g., `"not interested"`, `"not willing"`, `"cannot"`, `"no"`).  
+
+            - `"conversation_finished" = false` only if:  
+            - Some required fields are missing/`"Not Disclosed"`, **AND**  
+            - None of the required fields are negative.It means
+                -The candidate did not reject/deny anything.
+                -They either gave positive answers or left some fields blank i.e "Not Disclosed".  
+
+            Examples:  
+            - All fields filled positively → true  
+            - One field negative (e.g., `"not interested"`) → true  
+            - Missing fields but no negatives → false  
 
         Candidate conversation:
         {text}
@@ -315,7 +348,7 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
         except json.JSONDecodeError:
             return {"error": "Invalid JSON returned from AI", "raw": raw}
 
-        cleaned = clean_candidate_report(data)
-        return cleaned
+        # cleaned = clean_candidate_report(data)
+        return data
     except Exception as e:
         return {"error": str(e)}
