@@ -190,6 +190,7 @@ async def twilio_status_webhook(request: Request, background_tasks: BackgroundTa
 
     # 🏃 Run voice agent data + final updates in background
     if exotel_status in ["completed", "busy", "no-answer", "failed"]:
+        print("calling the background task using celery from webhook")
         # background_tasks.add_task(verify_with_voice_agent_and_update, db, call_doc, exotel_status)
         verify_with_voice_agent_and_update_task.delay(call_doc, exotel_status)
 
