@@ -104,8 +104,6 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str,project_
             }}
         )
         if result.matched_count > 0:
-            from app.tasks.call_tasks import process_next_candidate_call
-            process_next_candidate_call.delay(candidate_id,project_id)
             print("Call log updated successfully.")
         else:
             print("No document found with the given _id.")
