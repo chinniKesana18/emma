@@ -140,6 +140,7 @@ def make_call(self, call_doc):
 
                 # 🚀 Move to next candidate
                 if project_id and candidate_id:
+                    print("moving to the next candidate if any from celery make call after retry failed")
                     from app.tasks.call_tasks import process_next_candidate_call
                     process_next_candidate_call.delay(candidate_id, project_id)
 
@@ -373,6 +374,7 @@ def verify_with_voice_agent_and_update_task(call_doc, exotel_status):
             {"$set": {"ended_at": datetime.now(timezone.utc)}}
         )
         if project_id:
+            print("candidate is not interested and moving to the next one")
             process_next_candidate_call.delay(candidate_id, project_id)
         return
 
@@ -413,6 +415,7 @@ def verify_with_voice_agent_and_update_task(call_doc, exotel_status):
         db.candidates.update_one({"_id": ObjectId(candidate_id)}, {"$set": {"candidate_status": candidate_status}})
 
     if project_id:
+        print("moving to the next candidate if any")
         process_next_candidate_call.delay(candidate_id, project_id)
 
 
