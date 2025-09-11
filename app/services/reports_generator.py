@@ -308,6 +308,7 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                     * "work from office" or "hybrid" → acceptable
                     * Anything else conflicting with role → "Not Fit for Role"
                 - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role"
+                -If any of the mandatory fields are "Not Disclosed" → "Not Fit for Role"
                 3. Only if all four mandatory fields are positive/acceptable → "Fit for Role"
 
                 Experienced Candidates:
@@ -323,6 +324,7 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                     * Evaluate skills and project experience to decide fit
                 - interest_level = "not interested" → "Not Fit for Role"
                 - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
+                - If any of the mandatory fields are "Not Disclosed" → "Not Fit for Role"
                 4. Final decision:
                 - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
                 - Any negative field → "Not Fit for Role"\
