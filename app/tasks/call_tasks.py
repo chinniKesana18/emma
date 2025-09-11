@@ -67,7 +67,7 @@ def process_next_candidate_call(completed_candidate_id, project_id):
         if project_id:
             check_campaign_completion.delay(project_id)
             
-@celery_app.task(bind=True, max_retries=1)
+@celery_app.task(bind=True, max_retries=0)
 def make_call(self, call_doc):
     try:
         print("candidate_id in clery234",call_doc)
@@ -143,16 +143,24 @@ def make_call(self, call_doc):
                     print("moving to the next candidate if any from celery make call after retry failed")
                     from app.tasks.call_tasks import process_next_candidate_call
                     process_next_candidate_call.delay(candidate_id, project_id)
-
-                # Still raise so Celery logs it
-                raise Exception("Call initiation failed")
             
     except Exception as e:
-        logger.error(f"[CELERY] Call {call_id} failed: {str(e)}")
+        db.call_logs.update_one(
+            {"_id": call_id},
+            {"$set": {
+                "status": "failed",
+                "failed_at": datetime.now(timezone.utc),
+                "failure_reason": str(e),
+                "final_attempt": True
+            }}
+        )
 
-        logger.error(f"[CELERY] Call {call_id} permanently failed after {self.max_retries} attempts")
+        # Move on to next candidate, even on unexpected exceptions
+        if project_id and candidate_id:
+            process_next_candidate_call.delay(candidate_id, project_id)
 
-        raise
+        # ⚠️ Don't raise again, else Celery blocks here
+        return {"status": "failed", "call_id": str(call_id)}
 
 
 @celery_app.task
