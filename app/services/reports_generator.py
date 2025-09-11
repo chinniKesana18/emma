@@ -23,7 +23,13 @@ async def extract_info_from_conversation(conversation_text):
 
     You are given a transcript of a conversation between a candidate and a recruiter.
 
-    you an ai assistantant extracting candidate information from an interview transcript,so you have to decide the transcript is enough data to decide the candidate is fit or not fit for the role and also you have to keep mind that sometimes if candidate is fresher we get the required fields in transcripts but it makes not fit for role so at that times we need to give "transcription_text" value so make sure this is main thing in our evaluation and also you have to give the reason for incomplete if the transcription_text is Incomplete. 
+    Your task is to decide if the transcript contains enough data to determine whether the candidate is "Fit" or "Not Fit" for the role. 
+    Special note: 
+    - Sometimes if the candidate is a fresher, even if we get the required fields, they may still be "Not Fit for Role". 
+    - In such cases, you must mark "transcription_text" properly. 
+    - If the transcript does not contain enough information to evaluate fit (mandatory+ additional fields(if user is fresher then dont consider current ctc but if user is experienced then check that also) missing), then you must set "transcription_text": "Incomplete" and give the reason in "reason_for_incomplete".
+
+
     Conversation:
 
     Your task: Extract a structured JSON object (no Python dict, no code block, no extra quotes) in the EXACT format below:
@@ -103,6 +109,16 @@ async def extract_info_from_conversation(conversation_text):
             4. Final decision:
             - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
             - Any negative field → "Not Fit for Role"
+        11. Interest Level Rule (very important):
+            - "interest_level" must capture the candidate's INITIAL or stated interest in the role.
+            - If the candidate shows interest at any point, set "interest_level": "interested" 
+            (even if they later reject due to shift/work preference or other conditions).
+            - Do NOT change "interest_level" to "not interested" based on shift or work preference responses.
+            - Rejections due to shifts, work preference, or conditions must be reflected only in:
+                - "shift_willingness"
+                - "work_preference"
+                - "emma_suggestion.fit_decision" = "Not Fit for Role"
+
     ### Conversation Finished Rule (important):
         - `"conversation_finished" = true` if:  
         1. All required fields are filled (not `"Not Disclosed"`), OR  
@@ -309,7 +325,16 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                 - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
                 4. Final decision:
                 - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
-                - Any negative field → "Not Fit for Role"
+                - Any negative field → "Not Fit for Role"\
+            11. Interest Level Rule (very important):
+                - "interest_level" must capture the candidate's INITIAL or stated interest in the role.
+                - If the candidate shows interest at any point, set "interest_level": "interested" 
+                (even if they later reject due to shift/work preference or other conditions).
+                - Do NOT change "interest_level" to "not interested" based on shift or work preference responses.
+                - Rejections due to shifts, work preference, or conditions must be reflected only in:
+                    - "shift_willingness"
+                    - "work_preference"
+                    - "emma_suggestion.fit_decision" = "Not Fit for Role"
             
         ### Conversation Finished Rule (important):
             - `"conversation_finished" = true` if:  
