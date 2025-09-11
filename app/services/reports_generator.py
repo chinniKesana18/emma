@@ -36,13 +36,13 @@ async def extract_info_from_conversation(conversation_text):
 
     {{
         "interest_level": "interested" or "not interested" or "Not Disclosed",
-        "education_background": "string or Not Disclosed",
+        "education_background": "Highest qualification mentioned (e.g., 'B.Tech in Computer Science', 'MBA', 'B.Sc Physics') or 'Not Disclosed'",
         "professional_experience": "Fresher" or "string" or "Not Disclosed",
         "years_experience": "Fresher" or number or "yes" or 0,
         "expected_ctc": "number LPA or Not Disclosed",
         "current_ctc": "– or number LPA or Not Disclosed",
-        "shift_willingness": "string or Not Disclosed",
-        "work_preference": "string or Not Disclosed",
+        "shift_willingness": "Yes" or "No" or "Not Disclosed" or "comfortable with" or "Not comfortable" or "Not Disclosed",
+        "work_preference": "Work from office" or "Hybrid" or "Remote" or "Not Disclosed",
         "avg_communication_score": float (0.0 to 5.0),
         "score_justification": "string",
         "emma_suggestion": {{
@@ -256,13 +256,13 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
 
         {{
             "interest_level": "interested" or "not interested" or "Not Disclosed",
-            "education_background": "string or Not Disclosed",
+            "education_background": "Highest qualification mentioned (e.g., 'B.Tech in Computer Science', 'MBA', 'B.Sc Physics') or 'Not Disclosed'",
             "professional_experience": "Fresher" or "string" or "Not Disclosed",
             "years_experience": "Fresher" or number or "yes" or 0,
             "expected_ctc": "number LPA or Not Disclosed",
             "current_ctc": "– or number LPA or Not Disclosed or -",
-            "shift_willingness": "string or Not Disclosed",
-            "work_preference": "string or Not Disclosed",
+            "shift_willingness": "Yes" or "No" or "Not Disclosed" or "comfortable with" or "Not comfortable" or "Not Disclosed",
+            "work_preference": "Work from office" or "Hybrid" or "Remote" or "Not Disclosed",
             "avg_communication_score": float (0.0 to 5.0),
             "score_justification": "string",
             "emma_suggestion": {{

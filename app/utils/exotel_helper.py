@@ -115,3 +115,17 @@ def initiate_exotel_call(phone_number: str,candidate_id:str,call_id:str,project_
         "call_to": call_to, 
     }
 
+def is_number_dnd(phone_number):
+    """
+    Check if the given phone number is DND enabled using Exotel Number Lookup API
+    """
+    url = f"https://{SUBDOMAIN}/v1/Accounts/{ACCOUNT_SID}/Numbers/{phone_number}.json"
+    response = requests.get(url, auth=(API_KEY, API_TOKEN))
+
+    if response.status_code == 200:
+        data = response.json()
+        dnd_status = data.get("Numbers", {}).get("DND")
+        return dnd_status == "Yes"
+    else:
+        print(f"Failed to check DND status for {phone_number}: {response.text}")
+        return False
