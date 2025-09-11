@@ -334,17 +334,26 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
             {"ai_call_id": call_id},
             {"$set": {"transcription_type": "audio_url"}}
         )
-         # Fetch recording and run transcription
-        transcribe_report = await extract_info_from_transcribe(recording_url)
-        if isinstance(transcribe_report, str):
-            try:
-                report_dict = ast.literal_eval(transcribe_report)
-            except Exception:
-                report_dict = {}
-        else:
-            report_dict = transcribe_report or {}
+
+        # Always try 2 times
+        final_report = {}
+        for attempt in range(2):
+            transcribe_report = await extract_info_from_transcribe(recording_url)
+            if isinstance(transcribe_report, str):
+                try:
+                    final_report = ast.literal_eval(transcribe_report)
+                except Exception:
+                    final_report = {}
+            else:
+                final_report = transcribe_report or {}
+
+            print(f"Transcription attempt {attempt+1}:", final_report)
+
+        # Use the second attempt result
+        report_dict = final_report
         conversation_finished = report_dict.get("conversation_finished")
-        print("Using Transcribe report",transcribe_report)
+        print("Using Transcribe report (final after 2 tries)", report_dict)
+
 
     now_ist = datetime.now(IST)
     created_at_str = now_ist.strftime("%Y-%m-%d %H:%M:%S %Z%z")
