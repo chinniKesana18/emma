@@ -321,7 +321,7 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
     # Step 2: Check completeness
     transcription_text = voice_agent_report.get("transcription_text")
     conversation_finished = voice_agent_report.get("conversation_finished")
-
+    print("transcription_text:", transcription_text,conversation_finished)
     if transcription_text and transcription_text.strip() != "" and transcription_text != "Incomplete":
         # Case A: UVX transcript is complete → use UVX report
         report_dict = voice_agent_report
@@ -332,7 +332,7 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
         print("Transcript incomplete → falling back to audio transcription")
         db.voice_agent_reports.update_one(
             {"ai_call_id": call_id},
-            {"$set": {"transcription_text": "incomplete"}}
+            {"$set": {"transcription_type": "audio_url"}}
         )
          # Fetch recording and run transcription
         transcribe_report = await extract_info_from_transcribe(recording_url)
