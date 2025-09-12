@@ -14,4 +14,7 @@ logs
 logs/app.log
 .gitlab-ci.yml
 
-poc
+poc.gitignore
+Dockerfile
+compose.yml
+requirements.txt
