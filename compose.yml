@@ -1,35 +1,25 @@
-version: '3.8'
-
 services:
-  redis:
-    image: redis:7
-    ports:
-      - "6379:6379"
-    restart: unless-stopped
-
   app:
     build: .
     ports:
-      - "8020:8000"
+      - "8022:8000"
     env_file:
       - .env
     environment:
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL}
       PYTHONPATH: /app
       PYTHONUNBUFFERED: 1
     volumes:
       - .:/app
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     restart: unless-stopped
-    depends_on:
-      - redis
 
   celery_worker:
     build: .
     env_file:
       - .env
     environment:
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL}
       PYTHONPATH: /app
       PYTHONUNBUFFERED: 1
     volumes:
@@ -37,15 +27,13 @@ services:
     working_dir: /app
     command: celery -A app.tasks.call_tasks.celery_app worker --loglevel=${CELERY_LOG_LEVEL:-INFO} --concurrency=1 --queues=calls,callbacks,celery
     restart: unless-stopped
-    depends_on:
-      - redis
 
   flower:
     build: .
     env_file:
       - .env
     environment:
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: ${REDIS_URL}
     ports:
       - "5555:5555"
     volumes:
@@ -53,5 +41,4 @@ services:
     working_dir: /app
     command: celery -A app.tasks.call_tasks.celery_app flower --port=5555
     restart: unless-stopped
-    depends_on:
-      - redis
+
