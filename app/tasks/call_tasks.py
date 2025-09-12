@@ -10,7 +10,7 @@ from datetime import datetime, timezone, timedelta
 from bson import ObjectId
 import os
 import time
-from app.utils.exotel_helper import is_number_dnd
+# from app.utils.exotel_helper import is_number_dnd
 # Create Celery app with proper Redis URL handling
 REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
 REDIS_PORT = os.getenv('REDIS_PORT', '6379')
@@ -205,23 +205,23 @@ def start_campaign(project_id):
             logger.warning(f"[CELERY] No calls found for campaign {campaign_id}")
             return {"status": "no_calls", "calls_queued": 0}
         
-        phone_number = first_call.get("phone_number")
-        if is_number_dnd(phone_number):
-            logger.warning(f"[CELERY] Number {phone_number} is in DND. Marking call as failed.")
-            db.call_logs.update_one(
-                {"_id": first_call["_id"]},
-                {"$set": {
-                    "status": "failed",
-                    "failure_reason": "Number in DND",
-                    "failed_at": datetime.now(timezone.utc),
-                    "final_attempt": True
-                }}
-            )
-            # Move to next candidate if any
-            candidate_id = first_call.get("candidate_id")
-            if candidate_id:
-                process_next_candidate_call.delay(candidate_id, project_id)
-            return {"status": "failed_dnd", "calls_queued": 0}
+        # phone_number = first_call.get("phone_number")
+        # if is_number_dnd(phone_number):
+        #     logger.warning(f"[CELERY] Number {phone_number} is in DND. Marking call as failed.")
+        #     db.call_logs.update_one(
+        #         {"_id": first_call["_id"]},
+        #         {"$set": {
+        #             "status": "failed",
+        #             "failure_reason": "Number in DND",
+        #             "failed_at": datetime.now(timezone.utc),
+        #             "final_attempt": True
+        #         }}
+        #     )
+        #     # Move to next candidate if any
+        #     candidate_id = first_call.get("candidate_id")
+        #     if candidate_id:
+        #         process_next_candidate_call.delay(candidate_id, project_id)
+        #     return {"status": "failed_dnd", "calls_queued": 0}
 
         # Update status to queued (only for this first call)
         db.call_logs.update_one(

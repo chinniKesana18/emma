@@ -45,17 +45,18 @@ def start_call(candidate_id: str, current_user: dict = Depends(get_current_user)
 
     # Insert the call_doc into the call_logs collection
     result = db.call_logs.insert_one(call_doc)
-    if is_number_dnd(call_doc["phone_number"]):
-        logger.info(f"Number {call_doc['phone_number']} is in DND. Marking call as failed.")
-        db.call_logs.update_one(
-            {"_id": call_doc["_id"]},
-            {"$set": {
-                "status": "failed",
-                "failure_reason": "Number is in DND",
-                "failed_at": datetime.now(timezone.utc)
-            }}
-        )
-        return {"message": "Call not initiated. Number is in DND.", "call_id": str(call_doc["_id"])}
+    # if is_number_dnd(call_doc["phone_number"]):
+    #     logger.info(f"Number {call_doc['phone_number']} is in DND. Marking call as failed.")
+    #     db.call_logs.update_one(
+    #         {"_id": call_doc["_id"]},
+    #         {"$set": {
+    #             "status": "failed",
+    #             "failure_reason": "Number is in DND",
+    #             "failed_at": datetime.now(timezone.utc)
+    #         }}
+    #     )
+    #     return {"message": "Call not initiated. Number is in DND.", "call_id": str(call_doc["_id"])}
+    
     trigger_call(call_doc)
     return {"message": "Call started", "call_id": str(call_doc["_id"])}
 
