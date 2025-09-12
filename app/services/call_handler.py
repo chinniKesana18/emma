@@ -67,6 +67,14 @@ def trigger_call(call_doc: dict):
                 {"_id": ObjectId(call_doc["candidate_id"])},
                 {"$set": {"candidate_call_status": "Call Failed"}}
             )
+            db.call_logs.update_one(
+                {"_id": call_doc["_id"]},
+                {"$set": {
+                    "status": "failed",
+                    "failure_reason": "Exotel call initiation failed",
+                    "failed_at": datetime.now(timezone.utc)
+                }}
+            )
             # process_next_candidate_call(call_doc["candidate_id"], call_doc["project_id"])
             mark_call_failed(call_doc["_id"], "Twilio API failure")
             return False
