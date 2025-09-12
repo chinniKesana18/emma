@@ -17,5 +17,4 @@ logs/app.log
 Dockerfile
 compose.yml
 requirements.txt
-.gitignore
 
