@@ -1,0 +1,2 @@
+name,email,phone_number,error
+Manasa Ungarala,manasa.ungarala@kodefast.net,+91986604098,Invalid phone number. Please provide a valid 10-digit number or one starting with '+91'.
