@@ -18,3 +18,7 @@ poc.gitignore
 Dockerfile
 compose.yml
 requirements.txt
+.gitignore
+Dockerfile
+compose.yml
+requirements.txt
