@@ -24,8 +24,8 @@ async def extract_info_from_conversation(conversation_text):
     You are given a transcript of a conversation between a candidate and a recruiter.
 
     Your task is to decide if the transcript contains enough data to determine whether the candidate is "Fit" or "Not Fit" for the role. 
-    Special note: 
-    - Sometimes if the candidate is a fresher, even if we get the required fields, they may still be "Not Fit for Role". 
+    Special note:
+    - All fields are mandatory except current_ctc when you make the transcription_text as "complete" or Not.
     - In such cases, you must mark "transcription_text" properly. 
     - If the transcript does not contain enough information to evaluate fit (mandatory+ additional fields(if user is fresher then dont consider current ctc but if user is experienced then check that also) missing), then you must set "transcription_text": "Incomplete" and give the reason in "reason_for_incomplete".
 
@@ -95,7 +95,9 @@ async def extract_info_from_conversation(conversation_text):
                 - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role".
                 - location:
                     * If "Bangalore" or "Chennai" → acceptable.
-                    * Else → relocation_willingness must be "Yes".
+                    - If relocation_willingness = "Yes" → acceptable.
+                    - Else → "Not Fit for Role".
+                    - if users is not from bangalore or chennai then check relocation_willingness if it is yes then only consider it as acceptable otherwise "Not Fit for Role".
                 - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
                 - Only if all mandatory fields are positive → "Fit for Role".
 
@@ -112,8 +114,10 @@ async def extract_info_from_conversation(conversation_text):
                 - interest_level = "not interested" → "Not Fit for Role".
                 - shift_willingness & work_preference same rules as freshers.
                 - location:
-                    * "Bangalore" or "Chennai" → acceptable.
-                    * Else → relocation_willingness must be "Yes".
+                    - If "Bangalore" or "Chennai" → acceptable.
+                    - If relocation_willingness = "Yes" → acceptable.
+                    - Else → "Not Fit for Role".
+                    - if users is not from bangalore or chennai then check relocation_willingness if it is yes then only consider it as acceptable otherwise "Not Fit for Role".
                 - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
             4. Final decision:
                 - All mandatory fields positive/acceptable, plus skills/experience reasonable → "Fit for Role".
@@ -322,9 +326,11 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                         * "Work from office" or "Hybrid" → acceptable.
                         * Else → "Not Fit for Role".
                     - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role".
-                    - location:
-                        * If "Bangalore" or "Chennai" → acceptable.
-                        * Else → relocation_willingness must be "Yes".
+                     location:
+                        - If "Bangalore" or "Chennai" → acceptable.
+                        - If relocation_willingness = "Yes" → acceptable.
+                        - Else → "Not Fit for Role".
+                        - if users is not from bangalore or chennai then check relocation_willingness if it is yes then only consider it as acceptable otherwise "Not Fit for Role".
                     - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
                     - Only if all mandatory fields are positive → "Fit for Role".
 
@@ -340,9 +346,11 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                         * If not disclosed → do not disqualify automatically, evaluate skills & experience.
                     - interest_level = "not interested" → "Not Fit for Role".
                     - shift_willingness & work_preference same rules as freshers.
-                    - location:
-                        * "Bangalore" or "Chennai" → acceptable.
-                        * Else → relocation_willingness must be "Yes".
+                     location:
+                        - If "Bangalore" or "Chennai" → acceptable.
+                        - If relocation_willingness = "Yes" → acceptable.
+                        - Else → "Not Fit for Role".
+                        - if users is not from bangalore or chennai then check relocation_willingness if it is yes then only consider it as acceptable otherwise "Not Fit for Role".
                     - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
                 4. Final decision:
                     - All mandatory fields positive/acceptable, plus skills/experience reasonable → "Fit for Role".
