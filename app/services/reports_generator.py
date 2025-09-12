@@ -43,6 +43,9 @@ async def extract_info_from_conversation(conversation_text):
         "current_ctc": "– or number LPA or Not Disclosed",
         "shift_willingness": "Yes" or "No" or "Not Disclosed" or "comfortable with" or "Not comfortable" or "Not Disclosed",
         "work_preference": "Work from office" or "Hybrid" or "Remote" or "Not Disclosed",
+        "location": "Bangalore" or "Chennai" or "Other city name" or "Not Disclosed",
+        "relocation_willingness": "Yes" or "No" or "Not Disclosed",
+        "f2f_weekday_availability": "Yes" or "No" or "Not Disclosed",
         "avg_communication_score": float (0.0 to 5.0),
         "score_justification": "string",
         "emma_suggestion": {{
@@ -81,34 +84,40 @@ async def extract_info_from_conversation(conversation_text):
         9. Return ONLY valid JSON — no extra text, explanations, or formatting.
         10.`Fit Decision Rules`:
             Freshers:
-            1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
+            1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference, location, f2f_weekday_availability
             2. Evaluation logic:
-            - interest_level must be "interested"; otherwise mark as "Not Fit for Role"
-            - shift_willingness:
-                * If it contains negative words like "not comfortable", "no", "cannot", "not willing" → "Not Fit for Role"
-                * Otherwise → acceptable
-            - work_preference:
-                * "work from office" or "hybrid" → acceptable
-                * Anything else conflicting with role → "Not Fit for Role"
-            - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role"
-            3. Only if all four mandatory fields are positive/acceptable → "Fit for Role"
+                - interest_level must be "interested"; otherwise → "Not Fit for Role".
+                - shift_willingness:
+                    * If negative (e.g., "not comfortable", "no") → "Not Fit for Role".
+                - work_preference:
+                    * "Work from office" or "Hybrid" → acceptable.
+                    * Else → "Not Fit for Role".
+                - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role".
+                - location:
+                    * If "Bangalore" or "Chennai" → acceptable.
+                    * Else → relocation_willingness must be "Yes".
+                - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
+                - Only if all mandatory fields are positive → "Fit for Role".
 
             Experienced Candidates:
-            1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
-            2. Additional fields to evaluate: professional_experience, years_experience, current_ctc, expected_ctc
+            1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference, location, f2f_weekday_availability
+            2. Additional fields: professional_experience, years_experience, current_ctc, expected_ctc
             3. Evaluation logic:
-            - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role"
-            - professional_experience / years_experience:
-                * If candidate gives numbers → use exact value
-                * If not specified but experienced → set as "yes"
-            - CTC fields:
-                * If not disclosed → do not disqualify automatically
-                * Evaluate skills and project experience to decide fit
-            - interest_level = "not interested" → "Not Fit for Role"
-            - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
+                - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role".
+                - Experience:
+                    * If number given → use it.
+                    * If unspecified but experienced → set as "yes".
+                - CTC fields:
+                    * If not disclosed → do not disqualify automatically, evaluate skills & experience.
+                - interest_level = "not interested" → "Not Fit for Role".
+                - shift_willingness & work_preference same rules as freshers.
+                - location:
+                    * "Bangalore" or "Chennai" → acceptable.
+                    * Else → relocation_willingness must be "Yes".
+                - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
             4. Final decision:
-            - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
-            - Any negative field → "Not Fit for Role"
+                - All mandatory fields positive/acceptable, plus skills/experience reasonable → "Fit for Role".
+                - Any negative field → "Not Fit for Role".
         11. Interest Level Rule (very important):
             - "interest_level" must capture the candidate's INITIAL or stated interest in the role.
             - If the candidate shows interest at any point, set "interest_level": "interested" 
@@ -117,6 +126,9 @@ async def extract_info_from_conversation(conversation_text):
             - Rejections due to shifts, work preference, or conditions must be reflected only in:
                 - "shift_willingness"
                 - "work_preference"
+                - "location"
+                - "relocation_willingness"
+                - "f2f_weekday_availability"
                 - "emma_suggestion.fit_decision" = "Not Fit for Role"
 
     ### Conversation Finished Rule (important):
@@ -263,6 +275,9 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
             "current_ctc": "– or number LPA or Not Disclosed or -",
             "shift_willingness": "Yes" or "No" or "Not Disclosed" or "comfortable with" or "Not comfortable" or "Not Disclosed",
             "work_preference": "Work from office" or "Hybrid" or "Remote" or "Not Disclosed",
+            "location": "Bangalore" or "Chennai" or "Other city name" or "Not Disclosed",
+            "relocation_willingness": "Yes" or "No" or "Not Disclosed",
+            "f2f_weekday_availability": "Yes" or "No" or "Not Disclosed",
             "avg_communication_score": float (0.0 to 5.0),
             "score_justification": "string",
             "emma_suggestion": {{
@@ -278,8 +293,8 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
         }}
         Rules:
             1. If information is missing in the conversation:
-            - For factual fields, use "Not Disclosed".
-            - For summaries, use "Not Discussed".
+                - For factual fields, use "Not Disclosed".
+                - For summaries, use "Not Discussed".
             2. The "interest_level" must be either "interested" or "not interested" (or "Not Disclosed" if unknown).
             3. Do not infer or guess. Only use information explicitly mentioned.
             4. All currency values must include "LPA" (e.g., "8 LPA"), otherwise set as "Not Disclosed".
@@ -298,36 +313,40 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
             9. Return ONLY valid JSON — no extra text, explanations, or formatting.
             10.`Fit Decision Rules`:
                 Freshers:
-                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
+                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference, location, f2f_weekday_availability
                 2. Evaluation logic:
-                - interest_level must be "interested"; otherwise mark as "Not Fit for Role"
-                - shift_willingness:
-                    * If it contains negative words like "not comfortable", "no", "cannot", "not willing" → "Not Fit for Role"
-                    * Otherwise → acceptable
-                - work_preference:
-                    * "work from office" or "hybrid" → acceptable
-                    * Anything else conflicting with role → "Not Fit for Role"
-                - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role"
-                -If any of the mandatory fields are "Not Disclosed" → "Not Fit for Role"
-                3. Only if all four mandatory fields are positive/acceptable → "Fit for Role"
+                    - interest_level must be "interested"; otherwise → "Not Fit for Role".
+                    - shift_willingness:
+                        * If negative (e.g., "not comfortable", "no") → "Not Fit for Role".
+                    - work_preference:
+                        * "Work from office" or "Hybrid" → acceptable.
+                        * Else → "Not Fit for Role".
+                    - education_background must not be "Not Disclosed"; otherwise → "Not Fit for Role".
+                    - location:
+                        * If "Bangalore" or "Chennai" → acceptable.
+                        * Else → relocation_willingness must be "Yes".
+                    - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
+                    - Only if all mandatory fields are positive → "Fit for Role".
 
                 Experienced Candidates:
-                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference
-                2. Additional fields to evaluate: professional_experience, years_experience, current_ctc, expected_ctc
+                1. Mandatory fields: interest_level, education_background, shift_willingness, work_preference, location, f2f_weekday_availability
+                2. Additional fields: professional_experience, years_experience, current_ctc, expected_ctc
                 3. Evaluation logic:
-                - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role"
-                - professional_experience / years_experience:
-                    * If candidate gives numbers → use exact value
-                    * If not specified but experienced → set as "yes"
-                - CTC fields:
-                    * If not disclosed → do not disqualify automatically
-                    * Evaluate skills and project experience to decide fit
-                - interest_level = "not interested" → "Not Fit for Role"
-                - shift_willingness & work_preference follow same negative/acceptable rules as Freshers
-                - If any of the mandatory fields are "Not Disclosed" → "Not Fit for Role"
+                    - If any mandatory field is "Not Disclosed" or negative → "Not Fit for Role".
+                    - Experience:
+                        * If number given → use it.
+                        * If unspecified but experienced → set as "yes".
+                    - CTC fields:
+                        * If not disclosed → do not disqualify automatically, evaluate skills & experience.
+                    - interest_level = "not interested" → "Not Fit for Role".
+                    - shift_willingness & work_preference same rules as freshers.
+                    - location:
+                        * "Bangalore" or "Chennai" → acceptable.
+                        * Else → relocation_willingness must be "Yes".
+                    - f2f_weekday_availability must be "Yes", otherwise "Not Fit for Role".
                 4. Final decision:
-                - All mandatory fields positive/acceptable, experience evaluated, and CTC considered → "Fit for Role"
-                - Any negative field → "Not Fit for Role"\
+                    - All mandatory fields positive/acceptable, plus skills/experience reasonable → "Fit for Role".
+                    - Any negative field → "Not Fit for Role".
             11. Interest Level Rule (very important):
                 - "interest_level" must capture the candidate's INITIAL or stated interest in the role.
                 - If the candidate shows interest at any point, set "interest_level": "interested" 
@@ -336,6 +355,9 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                 - Rejections due to shifts, work preference, or conditions must be reflected only in:
                     - "shift_willingness"
                     - "work_preference"
+                    - "location"
+                    - "relocation_willingness"
+                    - "f2f_weekday_availability"
                     - "emma_suggestion.fit_decision" = "Not Fit for Role"
             
         ### Conversation Finished Rule (important):
