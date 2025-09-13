@@ -28,7 +28,7 @@ async def extract_info_from_conversation(conversation_text):
     - All fields are mandatory except current_ctc when you make the transcription_text as "complete" or Not.
     - In such cases, you must mark "transcription_text" properly. 
     - If the transcript does not contain enough information to evaluate fit (mandatory+ additional fields(if user is fresher then dont consider current ctc but if user is experienced then check that also) missing), then you must set "transcription_text": "Incomplete" and give the reason in "reason_for_incomplete".
-
+    - If required fields are missing but no negatives, then it must be conversation_finished is "false", even if the call got cutoff or ended.
 
     Conversation:
 
@@ -136,6 +136,7 @@ async def extract_info_from_conversation(conversation_text):
                 - "emma_suggestion.fit_decision" = "Not Fit for Role"
 
     ### Conversation Finished Rule (important):
+        "conversation_finished" does NOT mean the call ended. It is a logical decision flag. 
         - `"conversation_finished" = true` if:  
         1. All required fields are filled (not `"Not Disclosed"`), OR  
         2. Any required field has a **negative response** (e.g., `"not interested"`, `"not willing"`, `"cannot"`, `"no"`).  
@@ -145,7 +146,7 @@ async def extract_info_from_conversation(conversation_text):
         - None of the required fields are negative.It means
             -The candidate did not reject/deny anything.
             -They either gave positive answers or left some fields blank i.e "Not Disclosed".  
-
+        - Even if the call ends, drops, or is cutoff midway → it must still be `"false"` if required fields are missing and no negatives were given.
         Examples:  
         - All fields filled positively → true  
         - One field negative (e.g., `"not interested"`) → true  
@@ -369,6 +370,7 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
                     - "emma_suggestion.fit_decision" = "Not Fit for Role"
             
         ### Conversation Finished Rule (important):
+            "conversation_finished" does NOT mean the call ended. It is a logical decision flag. 
             - `"conversation_finished" = true` if:  
             1. All required fields are filled (not `"Not Disclosed"`), OR  
             2. Any required field has a **negative response** (e.g., `"not interested"`, `"not willing"`, `"cannot"`, `"no"`).  
@@ -378,7 +380,7 @@ async def extract_info_from_transcribe(recording_url: str) -> dict:
             - None of the required fields are negative.It means
                 -The candidate did not reject/deny anything.
                 -They either gave positive answers or left some fields blank i.e "Not Disclosed".  
-
+            - Even if the call ends, drops, or is cutoff midway → it must still be `"false"` if required fields are missing and no negatives were given.
             Examples:  
             - All fields filled positively → true  
             - One field negative (e.g., `"not interested"`) → true  
