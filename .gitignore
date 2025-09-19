@@ -13,7 +13,6 @@ docker-compose.yml
 logs
 logs/app.log
 .gitlab-ci.yml
-.gitattributes
 Dockerfile
 compose.yml
 requirements.txt
