@@ -182,38 +182,48 @@ def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
     return reports
 
 
-
-
-@router.post("/campaigns/{campaign_id}/export-reports")
-async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
+@router.post("/projects/{project_id}/export-reports")
+async def export_reports_by_project(project_id: str, db=Depends(get_db)):
     """
-    Export all call reports for a given campaign_id into CSV,
-    including candidate details with specific fields and order.
+    Export all call reports for a given project_id into CSV.
+    Steps:
+      1. Find all candidates for the project.
+      2. Find all call_reports for those candidates.
+      3. Export into CSV with candidate + emma details.
     """
     try:
-        # Step 1: Fetch all call reports under the campaign
-        call_reports = list(db.call_reports.find({"campaign_id": campaign_id}))
- 
+        # Step 1: Find candidates under this project
+        candidates = list(db.candidates.find({"project_id": ObjectId(project_id)}, {"_id": 1}))
+        candidate_ids = [str(c["_id"]) for c in candidates]
+
+        if not candidate_ids:
+            return {
+                "status": "failed",
+                "message": f"No candidates found for project_id {project_id}"
+            }
+
+        # Step 2: Find call reports for these candidates
+        call_reports = list(db.call_reports.find({"candidate_id": {"$in": candidate_ids}}))
         if not call_reports:
             return {
                 "status": "failed",
-                "message": f"No reports found for campaign_id {campaign_id}"
+                "message": f"No call reports found for candidates under project_id {project_id}"
             }
- 
-        # Step 2: Prepare rows with candidate details
+
+        # Step 3: Prepare rows
         rows = []
         for report in call_reports:
             doc = convert_objectid_to_str(report)
- 
+
             candidate_id = doc.get("candidate_id")
             candidate_doc = None
             if candidate_id:
                 candidate_doc = db.candidates.find_one({"_id": ObjectId(candidate_id)})
-             # Extract emma suggestion
+
             emma = doc.get("emma_suggestion", {})
             fit_decision = emma.get("fit_decision")
             reasoning_list = emma.get("reasoning", [])
- 
+
             row = {
                 "candidate_name": None,
                 "candidate_phone_number": None,
@@ -234,7 +244,7 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
                 "generated_at": doc.get("created_at"),
                 "call_summary": doc.get("call_summary"),
             }
- 
+
             if candidate_doc:
                 candidate_doc = convert_objectid_to_str(candidate_doc)
                 row.update({
@@ -243,17 +253,17 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
                     "candidate_email": candidate_doc.get("email"),
                     "candidate_status": candidate_doc.get("candidate_status"),
                 })
- 
+
             rows.append(row)
- 
-        # Step 3: Generate CSV with strict field order
+
+        # Step 4: Generate CSV
         fieldnames = [
             "candidate_name",
             "candidate_phone_number",
             "candidate_email",
             "candidate_status",
-            "emma_suggestion",      # Fit for Role / Not Fit for Role
-            "emma_reasoning", 
+            "emma_suggestion",
+            "emma_reasoning",
             "interest_level",
             "education_background",
             "professional_experience",
@@ -267,20 +277,20 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
             "generated_at",
             "call_summary",
         ]
- 
+
         output = io.StringIO()
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
         output.seek(0)
- 
+
         return StreamingResponse(
             output,
             media_type="text/csv",
             headers={
-                "Content-Disposition": f"attachment; filename=campaign_{campaign_id}_reports.csv"
+                "Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"
             }
         )
- 
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
