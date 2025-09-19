@@ -184,36 +184,167 @@ def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
 
 
 
+# @router.post("/campaigns/{campaign_id}/export-reports")
+# async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
+#     """
+#     Export all call reports for a given campaign_id into CSV,
+#     including candidate details with specific fields and order.
+#     """
+#     try:
+#         # Step 1: Fetch all call reports under the campaign
+#         call_reports = list(db.call_reports.find({"campaign_id": campaign_id}))
+ 
+#         if not call_reports:
+#             return {
+#                 "status": "failed",
+#                 "message": f"No reports found for campaign_id {campaign_id}"
+#             }
+ 
+#         # Step 2: Prepare rows with candidate details
+#         rows = []
+#         for report in call_reports:
+#             doc = convert_objectid_to_str(report)
+ 
+#             candidate_id = doc.get("candidate_id")
+#             candidate_doc = None
+#             if candidate_id:
+#                 candidate_doc = db.candidates.find_one({"_id": ObjectId(candidate_id)})
+#              # Extract emma suggestion
+#             emma = doc.get("emma_suggestion", {})
+#             fit_decision = emma.get("fit_decision")
+#             reasoning_list = emma.get("reasoning", [])
+ 
+#             row = {
+#                 "candidate_name": None,
+#                 "candidate_phone_number": None,
+#                 "candidate_email": None,
+#                 "candidate_status": None,
+#                 "emma_suggestion": "Fit for Role" if fit_decision == "Fit for Role" else "Not Fit for Role",
+#                 "emma_reasoning": " | ".join(reasoning_list) if reasoning_list else None,
+#                 "interest_level": doc.get("interest_level"),
+#                 "education_background": doc.get("education_background"),
+#                 "professional_experience": doc.get("professional_experience"),
+#                 "years_experience": doc.get("years_experience"),
+#                 "expected_ctc": doc.get("expected_ctc"),
+#                 "current_ctc": doc.get("current_ctc"),
+#                 "shift_willingness": doc.get("shift_willingness"),
+#                 "work_preference": doc.get("work_preference"),
+#                 "avg_communication_score": doc.get("avg_communication_score"),
+#                 "score_justification": doc.get("score_justification"),
+#                 "generated_at": doc.get("created_at"),
+#                 "call_summary": doc.get("call_summary"),
+#             }
+ 
+#             if candidate_doc:
+#                 candidate_doc = convert_objectid_to_str(candidate_doc)
+#                 row.update({
+#                     "candidate_name": candidate_doc.get("name"),
+#                     "candidate_phone_number": candidate_doc.get("phone_number"),
+#                     "candidate_email": candidate_doc.get("email"),
+#                     "candidate_status": candidate_doc.get("candidate_status"),
+#                 })
+ 
+#             rows.append(row)
+ 
+#         # Step 3: Generate CSV with strict field order
+#         fieldnames = [
+#             "candidate_name",
+#             "candidate_phone_number",
+#             "candidate_email",
+#             "candidate_status",
+#             "emma_suggestion",      # Fit for Role / Not Fit for Role
+#             "emma_reasoning", 
+#             "interest_level",
+#             "education_background",
+#             "professional_experience",
+#             "years_experience",
+#             "expected_ctc",
+#             "current_ctc",
+#             "shift_willingness",
+#             "work_preference",
+#             "avg_communication_score",
+#             "score_justification",
+#             "generated_at",
+#             "call_summary",
+#         ]
+ 
+#         output = io.StringIO()
+#         writer = csv.DictWriter(output, fieldnames=fieldnames)
+#         writer.writeheader()
+#         writer.writerows(rows)
+#         output.seek(0)
+ 
+#         return StreamingResponse(
+#             output,
+#             media_type="text/csv",
+#             headers={
+#                 "Content-Disposition": f"attachment; filename=campaign_{campaign_id}_reports.csv"
+#             }
+#         )
+ 
+#     except Exception as e:
+#         raise HTTPException(status_code=500, detail=str(e))
+
+
+
 @router.post("/campaigns/{campaign_id}/export-reports")
 async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
     """
-    Export all call reports for a given campaign_id into CSV,
-    including candidate details with specific fields and order.
+    Export all call reports for a given campaign_id into CSV.
+    Handles both cases:
+    1. Reports directly tagged with campaign_id
+    2. Reports indirectly linked through project_id -> candidates
     """
     try:
-        # Step 1: Fetch all call reports under the campaign
-        call_reports = list(db.call_reports.find({"campaign_id": campaign_id}))
- 
-        if not call_reports:
+        all_reports = []
+
+        # Case 1: Direct campaign_id reports
+        direct_reports = list(db.call_reports.find({"campaign_id": campaign_id}))
+        all_reports.extend(direct_reports)
+
+        # Case 2: Reports linked via project -> candidates
+        project_doc = db.projects.find_one({"campaign_id": campaign_id})
+        if project_doc:
+            project_id = project_doc["_id"]
+
+            candidates = list(db.candidates.find({"project_id": project_id}, {"_id": 1}))
+            candidate_ids = [str(c["_id"]) for c in candidates]
+
+            if candidate_ids:
+                project_reports = list(
+                    db.call_reports.find({"candidate_id": {"$in": candidate_ids}})
+                )
+                all_reports.extend(project_reports)
+
+        if not all_reports:
             return {
                 "status": "failed",
                 "message": f"No reports found for campaign_id {campaign_id}"
             }
- 
-        # Step 2: Prepare rows with candidate details
+
+        # Deduplicate in case of overlap (same report fetched twice)
+        seen = set()
+        unique_reports = []
+        for r in all_reports:
+            rid = str(r["_id"])
+            if rid not in seen:
+                seen.add(rid)
+                unique_reports.append(r)
+
+        # Prepare rows
         rows = []
-        for report in call_reports:
+        for report in unique_reports:
             doc = convert_objectid_to_str(report)
- 
+
             candidate_id = doc.get("candidate_id")
             candidate_doc = None
             if candidate_id:
                 candidate_doc = db.candidates.find_one({"_id": ObjectId(candidate_id)})
-             # Extract emma suggestion
+
             emma = doc.get("emma_suggestion", {})
             fit_decision = emma.get("fit_decision")
             reasoning_list = emma.get("reasoning", [])
- 
+
             row = {
                 "candidate_name": None,
                 "candidate_phone_number": None,
@@ -234,7 +365,7 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
                 "generated_at": doc.get("created_at"),
                 "call_summary": doc.get("call_summary"),
             }
- 
+
             if candidate_doc:
                 candidate_doc = convert_objectid_to_str(candidate_doc)
                 row.update({
@@ -243,17 +374,17 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
                     "candidate_email": candidate_doc.get("email"),
                     "candidate_status": candidate_doc.get("candidate_status"),
                 })
- 
+
             rows.append(row)
- 
-        # Step 3: Generate CSV with strict field order
+
+        # CSV output
         fieldnames = [
             "candidate_name",
             "candidate_phone_number",
             "candidate_email",
             "candidate_status",
-            "emma_suggestion",      # Fit for Role / Not Fit for Role
-            "emma_reasoning", 
+            "emma_suggestion",
+            "emma_reasoning",
             "interest_level",
             "education_background",
             "professional_experience",
@@ -267,13 +398,13 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
             "generated_at",
             "call_summary",
         ]
- 
+
         output = io.StringIO()
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
         output.seek(0)
- 
+
         return StreamingResponse(
             output,
             media_type="text/csv",
@@ -281,6 +412,6 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
                 "Content-Disposition": f"attachment; filename=campaign_{campaign_id}_reports.csv"
             }
         )
- 
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
