@@ -252,7 +252,8 @@ async def export_reports_by_campaign(campaign_id: str, db=Depends(get_db)):
             "candidate_phone_number",
             "candidate_email",
             "candidate_status",
-            "emma_suggestion",
+            "emma_suggestion",      # Fit for Role / Not Fit for Role
+            "emma_reasoning", 
             "interest_level",
             "education_background",
             "professional_experience",
