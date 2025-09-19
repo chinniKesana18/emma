@@ -362,6 +362,8 @@ async def generate_report_from_transcript_ai(recording_url, candidate_id, call_i
     db.call_reports.insert_one({
         "ai_call_id": call_id,
         "candidate_id": candidate_id,
+        "campaign_id": campaign_id,
+        "project_id": project_id,
         "interest_level": report_dict.get("interest_level"),
         "education_background": report_dict.get("education_background"),
         "professional_experience": report_dict.get("professional_experience"),
