@@ -1,5 +1,0 @@
-.gitignore merge=ours
-.gitlab-ci.yml merge=ours
-Dockerfile merge=ours
-compose.yml merge=ours
-requirements.txt merge=ours
