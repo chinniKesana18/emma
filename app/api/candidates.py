@@ -230,69 +230,255 @@ async def get_candidate(candidate_id: str, db=Depends(get_db)):
 async def get_candidates_by_project(
     project_id: str,
     db=Depends(get_db),
-
     page: int = Query(1, ge=1),
     limit: int = Query(10, le=30),
-    candidate_status: Optional[List[CandidateStatus]] = Query(None)
+    candidate_status: Optional[List[str]] = Query(None),
+    interest_level: Optional[str] = Query(None),
+    years_experience: Optional[str] = Query(None),
+    current_ctc: Optional[str] = Query(None),
+    communication_score: Optional[float] = Query(None)
 ):
-    projection = {
-        "_id": 1, "name": 1, "email": 1, "phone_number": 1,
-        "candidate_status": 1, "job_id": 1
-    }
+    print(f"🚀 DEBUG: Starting API call with parameters:")
+    print(f"   - project_id: {project_id}")
+    print(f"   - page: {page}, limit: {limit}")
+    print(f"   - candidate_status: {candidate_status}")
+    print(f"   - interest_level: {interest_level}")
+    print(f"   - years_experience: {years_experience}")
+    print(f"   - current_ctc: {current_ctc}")
+    print(f"   - communication_score: {communication_score}")
+    
     skip = (page - 1) * limit
+    print(f"📄 DEBUG: Pagination - skip: {skip}, limit: {limit}")
 
+    # ---- build project_id filter (support ObjectId and string) ----
     filters = []
     try:
-        object_id = ObjectId(project_id)
-        filters.append({"project_id": object_id})
-    except Exception:
-        pass
-
+        oid = ObjectId(project_id)
+        filters.append({"project_id": oid})
+        print(f"🔑 DEBUG: Added ObjectId filter: {{'project_id': {oid}}}")
+    except Exception as e:
+        print(f"❌ DEBUG: Failed to create ObjectId: {e}")
+    
     filters.append({"project_id": project_id})
-    project_found = False
-    for f in filters:
-        if db.candidates.count_documents(f) > 0:
+    print(f"🔑 DEBUG: Added string filter: {{'project_id': '{project_id}'}}")
+    print(f"🔑 DEBUG: All filters to test: {filters}")
+
+    # pick the working filter (exists in candidates)
+    project_filter = None
+    for i, f in enumerate(filters):
+        count = db.candidates.count_documents(f)
+        print(f"🔍 DEBUG: Filter {i+1} {f} found {count} candidates")
+        if count > 0:
             project_filter = f
-            project_found = True
+            print(f"✅ DEBUG: Selected working filter: {project_filter}")
             break
 
-    if not project_found:
-        raise HTTPException(status_code=404, detail="Candidate not found for this project")
+    if not project_filter:
+        print("❌ DEBUG: No candidates found for any filter")
+        raise HTTPException(status_code=404, detail="No candidates found for this project")
 
+    # Get sample candidates to see what we're working with
+    sample_candidates = list(db.candidates.find(project_filter).limit(3))
+    print(f"🔍 DEBUG: Sample candidates found: {len(sample_candidates)}")
+    for i, candidate in enumerate(sample_candidates):
+        print(f"   Candidate {i+1}: id={candidate.get('_id')}, name={candidate.get('name')}, status={candidate.get('candidate_status')}")
+
+    # include candidate_status filter if provided
+    original_project_filter = project_filter.copy()
     if candidate_status:
         project_filter["candidate_status"] = {"$in": candidate_status}
+        print(f"📊 DEBUG: Added candidate_status filter: {project_filter}")
+        
+        # Check how many candidates match after status filter
+        status_count = db.candidates.count_documents(project_filter)
+        print(f"📊 DEBUG: After status filter, found {status_count} candidates")
+    else:
+        print("📊 DEBUG: No candidate_status filter applied")
 
-    total_candidates = db.candidates.count_documents(project_filter)
-    if total_candidates == 0:
-        raise HTTPException(status_code=404, detail="Candidate not found for this candidate_status")
+    # ---- Check call_reports collection ----
+    print(f"\n🔍 DEBUG: Checking call_reports collection...")
+    
+    # Get sample candidate IDs to check call records
+    sample_candidate_ids = [str(c["_id"]) for c in sample_candidates]
+    print(f"🔍 DEBUG: Sample candidate IDs: {sample_candidate_ids}")
+    
+    for cand_id in sample_candidate_ids[:2]:  # Check first 2
+        call_records = list(db.call_reports.find({"candidate_id": cand_id}))
+        print(f"📞 DEBUG: Candidate {cand_id} has {len(call_records)} call records")
+        for j, record in enumerate(call_records):
+            print(f"   Record {j+1}: interest_level={record.get('interest_level')}, years_exp={record.get('years_experience')}, ctc={record.get('current_ctc')}, comm_score={record.get('avg_communication_score')}")
 
-    candidate_list = list(
-        db.candidates.find(project_filter, projection).skip(skip).limit(limit)
-    )
+    # Check if there are any call records with the requested interest_level
+    if interest_level:
+        interest_count = db.call_reports.count_documents({"interest_level": interest_level})
+        print(f"📞 DEBUG: Total call records with interest_level '{interest_level}': {interest_count}")
+        
+        # Show some examples
+        interest_samples = list(db.call_reports.find({"interest_level": interest_level}).limit(3))
+        print(f"📞 DEBUG: Sample call records with interest_level '{interest_level}':")
+        for i, record in enumerate(interest_samples):
+            print(f"   Record {i+1}: candidate_id={record.get('candidate_id')}, interest_level={record.get('interest_level')}")
+
+    # ---- aggregation pipeline ----
+    print(f"\n🔧 DEBUG: Building aggregation pipeline...")
+    
+    pipeline = [
+        # Step 1: Match candidates by project_id and candidate_status
+        {"$match": project_filter},
+        
+        # Step 2: Lookup call_reports for each candidate
+        {
+            "$lookup": {
+                "from": "call_reports",
+                "let": {"cand_id": {"$toString": "$_id"}},
+                "pipeline": [
+                    {"$match": {"$expr": {"$eq": ["$candidate_id", "$$cand_id"]}}}
+                ],
+                "as": "call_records"
+            }
+        },
+        
+        # Step 3: Add a field to determine if candidate has call records
+        {
+            "$addFields": {
+                "has_call_records": {"$gt": [{"$size": "$call_records"}, 0]},
+                "call_record": {"$arrayElemAt": ["$call_records", 0]}  # Get first call record
+            }
+        }
+    ]
+
+    print(f"🔧 DEBUG: Initial pipeline steps: {len(pipeline)}")
+    print(f"🔧 DEBUG: Match filter: {project_filter}")
+
+    # Test pipeline so far
+    test_pipeline = pipeline.copy()
+    test_results = list(db.candidates.aggregate(test_pipeline + [{"$limit": 3}]))
+    print(f"🔧 DEBUG: After lookup, got {len(test_results)} candidates")
+    for i, result in enumerate(test_results):
+        call_records_count = len(result.get("call_records", []))
+        has_records = result.get("has_call_records", False)
+        call_record = result.get("call_record", {})
+        print(f"   Candidate {i+1}: name={result.get('name')}, call_records_count={call_records_count}, has_records={has_records}")
+        if call_record:
+            print(f"      Call record: interest={call_record.get('interest_level')}, exp={call_record.get('years_experience')}")
+
+    # ---- Apply call_record filters only if any are provided ----
+    call_match_conditions = []
+    
+    if interest_level:
+        call_match_conditions.append({"call_record.interest_level": interest_level})
+        print(f"🎯 DEBUG: Added interest_level filter: call_record.interest_level = '{interest_level}'")
+    if years_experience:
+        call_match_conditions.append({"call_record.years_experience": years_experience})
+        print(f"🎯 DEBUG: Added years_experience filter: call_record.years_experience = '{years_experience}'")
+    if current_ctc:
+        call_match_conditions.append({"call_record.current_ctc": current_ctc})
+        print(f"🎯 DEBUG: Added current_ctc filter: call_record.current_ctc = '{current_ctc}'")
+    if communication_score is not None:
+        call_match_conditions.append({"call_record.avg_communication_score": communication_score})
+        print(f"🎯 DEBUG: Added communication_score filter: call_record.avg_communication_score = {communication_score}")
+
+    print(f"🎯 DEBUG: Total call_match_conditions: {len(call_match_conditions)}")
+    print(f"🎯 DEBUG: Call match conditions: {call_match_conditions}")
+
+    # If any call record filters are provided, apply them
+    if call_match_conditions:
+        match_filter = {
+            "$and": [
+                {"has_call_records": True},  # Must have call records
+                {"$and": call_match_conditions}  # Must match all call record filters
+            ]
+        }
+        pipeline.append({"$match": match_filter})
+        print(f"🎯 DEBUG: Added call record match filter: {match_filter}")
+        
+        # Test after call record filters
+        test_results_after_filter = list(db.candidates.aggregate(pipeline + [{"$limit": 10}]))
+        print(f"🎯 DEBUG: After call record filters, got {len(test_results_after_filter)} candidates")
+        for i, result in enumerate(test_results_after_filter):
+            call_record = result.get("call_record", {})
+            print(f"   Filtered candidate {i+1}: name={result.get('name')}, interest={call_record.get('interest_level')}")
+    else:
+        print("🎯 DEBUG: No call record filters applied")
+
+    # ---- Get total count before pagination ----
+    print(f"\n📊 DEBUG: Getting total count...")
+    count_pipeline = pipeline + [{"$count": "total"}]
+    print(f"📊 DEBUG: Count pipeline length: {len(count_pipeline)}")
+    
+    count_result = list(db.candidates.aggregate(count_pipeline))
+    total_candidates = count_result[0]["total"] if count_result else 0
+    print(f"📊 DEBUG: Total candidates after all filters: {total_candidates}")
+    print(f"📊 DEBUG: Count result: {count_result}")
+
+    # ---- Add pagination and projection ----
+    pipeline.extend([
+        {"$skip": skip},
+        {"$limit": limit},
+        {"$project": {
+            "_id": 1,
+            "name": 1,
+            "email": 1,
+            "phone_number": 1,
+            "candidate_status": 1,
+            "job_id": 1,
+            "call_record.interest_level": 1,
+            "call_record.years_experience": 1,
+            "call_record.current_ctc": 1,
+            "call_record.avg_communication_score": 1
+        }}
+    ])
+
+    print(f"📄 DEBUG: Final pipeline length: {len(pipeline)}")
+    print(f"📄 DEBUG: Running final aggregation...")
+
+    candidate_list = list(db.candidates.aggregate(pipeline))
+    print(f"📋 DEBUG: Final candidate list length: {len(candidate_list)}")
+
+    # ---- Format response ----
     candidates = []
-    for c in candidate_list:
+    print(f"🔧 DEBUG: Formatting response...")
+    
+    for i, c in enumerate(candidate_list):
+        print(f"🔧 DEBUG: Processing candidate {i+1}: {c.get('name')}")
+        
         job_id = c.get("job_id")
         job_title = None
         if job_id:
             job = db.jobs.find_one({"_id": job_id}, {"job_title": 1})
             job_title = job["job_title"] if job else None
+            print(f"   Job lookup: job_id={job_id}, job_title={job_title}")
 
-        candidates.append({
+        call_rec = c.get("call_record") or {}
+        print(f"   Call record: {call_rec}")
+        
+        candidate_data = {
             "id": str(c["_id"]),
             "candidate_name": c.get("name"),
             "email": c.get("email"),
             "candidate_status": c.get("candidate_status"),
             "phone_number": c.get("phone_number"),
             "job_id": str(job_id) if job_id else None,
-            "job_title": job_title
-        })
+            "job_title": job_title,
+            "interest_level": call_rec.get("interest_level"),
+            "years_experience": call_rec.get("years_experience"),
+            "current_ctc": call_rec.get("current_ctc"),
+            "avg_communication_score": call_rec.get("avg_communication_score"),
+        }
+        candidates.append(candidate_data)
+        print(f"   Final candidate data: {candidate_data}")
 
-    return {
+    final_response = {
         "page": page,
         "page_limit": limit,
         "total_candidates": total_candidates,
         "candidates": candidates
     }
+    
+    print(f"🎉 DEBUG: Final response: page={page}, limit={limit}, total={total_candidates}, candidates_count={len(candidates)}")
+    print(f"🎉 DEBUG: Returning response...")
+    
+    return final_response
 
 # Updating candidate status 
 @router.patch("/candidates/{candidate_id}/status-update")
