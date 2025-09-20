@@ -318,10 +318,10 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
 
             # Step 2: Get latest call_log for candidate
             call_log = db.call_logs.find_one(
-                {"candidate_id": candidate_id, "project_id": project_id},
+                {"candidate_id": candidate_id, "project_id": str(project_id)},
                 sort=[("created_at", -1)]
             )
-
+            print("call_log",call_log)
             # Step 3: Get call_report if exists
             report = db.call_reports.find_one({"candidate_id": candidate_id})
             report_doc = convert_objectid_to_str(report) if report else {}
