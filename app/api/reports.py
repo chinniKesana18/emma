@@ -318,7 +318,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
 
             # Step 2: Get latest call_log for candidate
             call_log = db.call_logs.find_one(
-                {"candidate_id": candidate_id, "project_id": str(project_id)},
+                {"candidate_id": candidate_id, "project_id": project_id},
                 sort=[("created_at", -1)]
             )
             print("call_log",call_log)
@@ -333,7 +333,8 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                 "candidate_email": candidate_doc.get("email"),
                 "candidate_status": candidate_doc.get("candidate_status"),
                 "call_log_status": call_log.get("status") if call_log else None,
-                "call_status": call_log.get("call_status") if call_log else None
+                "reason_for_pending": call_log.get("exe_status") if (call_log and call_log.get("status") != "completed") else None
+
             }
 
             # Add report fields only if available and pre-screening done
@@ -389,7 +390,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
             "candidate_email",
             "candidate_status",
             "call_log_status",       # <-- added
-            "call_status",
+            "reason_for_pending",
             "emma_suggestion",
             "emma_reasoning",
             "interest_level",
