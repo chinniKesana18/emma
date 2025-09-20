@@ -333,11 +333,14 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                 "candidate_email": candidate_doc.get("email"),
                 "candidate_status": candidate_doc.get("candidate_status"),
                 "call_log_status": call_log.get("status") if call_log else None,
-                "reason_for_failed": call_log.get("call_status") if call_log else None
+                "call_status": call_log.get("call_status") if call_log else None
             }
 
             # Add report fields only if available and pre-screening done
-            if report_doc and report_doc.get("pre_screening_status") != "pending":
+            if (
+                report_doc 
+                and candidate_doc.get("candidate_status") == "Pre-Screening Completed"
+            ):
                 emma = report_doc.get("emma_suggestion", {})
                 fit_decision = emma.get("fit_decision")
                 reasoning_list = emma.get("reasoning", [])
@@ -386,7 +389,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
             "candidate_email",
             "candidate_status",
             "call_log_status",       # <-- added
-            "reason_for_failed",
+            "call_status",
             "emma_suggestion",
             "emma_reasoning",
             "interest_level",
