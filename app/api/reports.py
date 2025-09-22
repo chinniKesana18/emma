@@ -298,6 +298,10 @@ def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
 
 
 def clean_value(val, is_current_ctc=False):
+    if isinstance(val, str):
+        # Replace Unicode EN DASH / EM DASH with ASCII hyphen
+        val = val.replace("–", "-").replace("—", "-").strip()
+        
     if is_current_ctc and val == "-":
         return "--"
     if val == "Not Disclosed" or val is None:
@@ -329,7 +333,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                 {"candidate_id": candidate_id, "project_id": project_id},
                 sort=[("created_at", -1)]
             )
-            print("call_log",call_log)
+            # print("call_log",call_log)
             # Step 3: Get call_report if exists
             report = db.call_reports.find_one({"candidate_id": candidate_id})
             report_doc = convert_objectid_to_str(report) if report else {}
@@ -344,6 +348,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                 "reason_for_pending": call_log.get("exe_status") if (call_log and call_log.get("status") != "completed") else None
 
             }
+            # print("candidate current ctc",report_doc.get("current_ctc"),type(report_doc.get("current_ctc")))
 
             # Add report fields only if available and pre-screening done
             if (
