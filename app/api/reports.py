@@ -297,8 +297,12 @@ def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
 
 
 
-def clean_value(val):
-    return "--" if val == "Not Disclosed" else val
+def clean_value(val, is_current_ctc=False):
+    if is_current_ctc and val == "-":
+        return "--"
+    if val == "Not Disclosed" or val is None:
+        return "--"
+    return val
 
 @router.post("/projects/{project_id}/export-reports")
 async def export_reports_by_project(project_id: str, db=Depends(get_db)):
@@ -358,7 +362,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                     "professional_experience": clean_value(report_doc.get("professional_experience")),
                     "years_experience": clean_value(report_doc.get("years_experience")),
                     "expected_ctc": clean_value(report_doc.get("expected_ctc")),
-                    "current_ctc": clean_value(report_doc.get("current_ctc")),
+                    "current_ctc": clean_value(report_doc.get("current_ctc"), is_current_ctc=True),
                     "shift_willingness": clean_value(report_doc.get("shift_willingness")),
                     "work_preference": clean_value(report_doc.get("work_preference")),
                     "avg_communication_score": clean_value(report_doc.get("avg_communication_score")),
@@ -411,18 +415,6 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
             "call_summary",
         ]
 
-        # output = io.StringIO()
-        # writer = csv.DictWriter(output, fieldnames=fieldnames)
-        # writer.writeheader()
-        # writer.writerows(rows)
-        # output.seek(0)
-
-        # return StreamingResponse(
-        #     output,
-        #     media_type="text/csv",
-        #     headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
-        # )
-
         output = io.StringIO()
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
@@ -434,9 +426,7 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
         return StreamingResponse(
             output,
             media_type="text/csv; charset=utf-8",
-            # headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
-            headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv",
-         "Content-Type": "text/csv; charset=utf-8"}
+            headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}   
         )
 
     except Exception as e:
