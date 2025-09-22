@@ -296,6 +296,10 @@ def get_reports_by_candidate(candidate_id:str,db=Depends(get_db)):
 #         raise HTTPException(status_code=500, detail=str(e))
 
 
+
+def clean_value(val):
+    return "--" if val == "Not Disclosed" else val
+
 @router.post("/projects/{project_id}/export-reports")
 async def export_reports_by_project(project_id: str, db=Depends(get_db)):
     """
@@ -328,9 +332,9 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
 
             # Step 4: Build row
             row = {
-                "candidate_name": candidate_doc.get("name"),
-                "candidate_phone_number": candidate_doc.get("phone_number"),
-                "candidate_email": candidate_doc.get("email"),
+                "name": candidate_doc.get("name"),
+                "phone_number": candidate_doc.get("phone_number"),
+                "email": candidate_doc.get("email"),
                 "candidate_status": candidate_doc.get("candidate_status"),
                 "call_log_status": call_log.get("status") if call_log else None,
                 "reason_for_pending": call_log.get("exe_status") if (call_log and call_log.get("status") != "completed") else None
@@ -349,18 +353,18 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
                 row.update({
                     "emma_suggestion": "Fit for Role" if fit_decision == "Fit for Role" else "Not Fit for Role",
                     "emma_reasoning": " | ".join(reasoning_list) if reasoning_list else None,
-                    "interest_level": report_doc.get("interest_level"),
-                    "education_background": report_doc.get("education_background"),
-                    "professional_experience": report_doc.get("professional_experience"),
-                    "years_experience": report_doc.get("years_experience"),
-                    "expected_ctc": report_doc.get("expected_ctc"),
-                    "current_ctc": report_doc.get("current_ctc"),
-                    "shift_willingness": report_doc.get("shift_willingness"),
-                    "work_preference": report_doc.get("work_preference"),
-                    "avg_communication_score": report_doc.get("avg_communication_score"),
-                    "score_justification": report_doc.get("score_justification"),
-                    "generated_at": report_doc.get("created_at"),
-                    "call_summary": report_doc.get("call_summary"),
+                    "interest_level": clean_value(report_doc.get("interest_level")),
+                    "education_background": clean_value(report_doc.get("education_background")),
+                    "professional_experience": clean_value(report_doc.get("professional_experience")),
+                    "years_experience": clean_value(report_doc.get("years_experience")),
+                    "expected_ctc": clean_value(report_doc.get("expected_ctc")),
+                    "current_ctc": clean_value(report_doc.get("current_ctc")),
+                    "shift_willingness": clean_value(report_doc.get("shift_willingness")),
+                    "work_preference": clean_value(report_doc.get("work_preference")),
+                    "avg_communication_score": clean_value(report_doc.get("avg_communication_score")),
+                    "score_justification": clean_value(report_doc.get("score_justification")),
+                    "generated_at": clean_value(report_doc.get("created_at")),
+                    "call_summary": clean_value(report_doc.get("call_summary")),
                 })
             else:
                 # leave Emma/report fields empty if no report or pre-screening pending
@@ -385,9 +389,9 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
 
         # Step 5: CSV export
         fieldnames = [
-            "candidate_name",
-            "candidate_phone_number",
-            "candidate_email",
+            "name",
+            "phone_number",
+            "email",
             "candidate_status",
             "call_log_status",       # <-- added
             "reason_for_pending",
@@ -407,15 +411,29 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
             "call_summary",
         ]
 
+        # output = io.StringIO()
+        # writer = csv.DictWriter(output, fieldnames=fieldnames)
+        # writer.writeheader()
+        # writer.writerows(rows)
+        # output.seek(0)
+
+        # return StreamingResponse(
+        #     output,
+        #     media_type="text/csv",
+        #     headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
+        # )
+
         output = io.StringIO()
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
-        output.seek(0)
+
+        csv_data = output.getvalue().encode("utf-8-sig")  # <-- add BOM
+        output = io.BytesIO(csv_data)  # switch to BytesIO
 
         return StreamingResponse(
             output,
-            media_type="text/csv",
+            media_type="text/csv; charset=utf-8",
             headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
         )
 
