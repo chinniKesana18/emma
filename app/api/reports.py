@@ -434,7 +434,9 @@ async def export_reports_by_project(project_id: str, db=Depends(get_db)):
         return StreamingResponse(
             output,
             media_type="text/csv; charset=utf-8",
-            headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
+            # headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv"}
+            headers={"Content-Disposition": f"attachment; filename=project_{project_id}_reports.csv",
+         "Content-Type": "text/csv; charset=utf-8"}
         )
 
     except Exception as e:
